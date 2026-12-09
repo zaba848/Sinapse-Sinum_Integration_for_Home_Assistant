@@ -19,6 +19,7 @@
 - [Update — aktualizacje](#update--aktualizacje)
 - [Alarm Control Panel — panel alarmowy](#alarm-control-panel--panel-alarmowy)
 - [Camera — kamera](#camera--kamera)
+- [Ładowarka EV — OCPP](#ładowarka-ev--ocpp)
 - [Dostępność urządzeń](#dostępność-urządzeń)
 
 ---
@@ -28,9 +29,9 @@
 | Platforma | Opis | Magistrale |
 |---|---|---|
 | `climate` | Termostaty, fan coile, regulatory, manager pompy ciepła | Virtual, WTP, SBUS |
-| `sensor` | Temperatura, wilgotność, CO₂, energia, diagnostyka i inne | Virtual, WTP, SBUS, LoRa, SLINK, Modbus |
-| `binary_sensor` | Zalanie, ruch, otwarcie, dym, stan zaworu, łączność | WTP, SBUS, LoRa |
-| `switch` | Przekaźniki, elektrozaczep, pompa zaworu, zawór wspólny | Virtual, WTP, SBUS, LoRa |
+| `sensor` | Temperatura, wilgotność, CO₂, energia, diagnostyka, wartości ładowarki EV i inne | Virtual, WTP, SBUS, LoRa, SLINK, Modbus, OCPP |
+| `binary_sensor` | Zalanie, ruch, otwarcie, dym, stan zaworu, łączność, stan ładowania EV | WTP, SBUS, LoRa, OCPP |
+| `switch` | Przekaźniki, elektrozaczep, pompa zaworu, zawór wspólny, ładowanie EV | Virtual, WTP, SBUS, LoRa, OCPP |
 | `cover` | Sterowniki rolet, bramy | Virtual, WTP, SBUS |
 | `light` | Ściemniacze, sterowniki RGB | Virtual, WTP, SBUS |
 | `event` | Zdarzenia naciśnięcia fizycznych przycisków | WTP, SBUS |
@@ -417,6 +418,26 @@ Kamery IP i ONVIF (`ip_camera`, `onvif_camera`) skonfigurowane w Sinum są ekspo
 - **Marka**: pobierana z pola `variant` centrali (np. `hikvision`); typ `generic` nie wyświetla marki.
 - **Dodatkowe atrybuty**: `video_type`, `ip`, `port`, `url_path`, `mac`, `status`, `purpose`, `room_id` — dane uwierzytelniające nigdy nie są eksponowane.
 - **Dostępność**: wynika z `CoordinatorEntity.available` (flaga `last_update_success` koordynatora).
+
+---
+
+## Ładowarka EV — OCPP
+
+Punkty ładowania podłączone przez OCPP (magistrala `ocpp`, typ urządzenia `car_charger`) wymagają firmware, który udostępnia `/api/v1/devices/ocpp` (API Sinum 1.26). Starszy firmware odpowiada 404 i encje nie powstają. Zaimplementowane na podstawie dokumentacji API; jeszcze nie sprawdzone na prawdziwej ładowarce.
+
+| Encja | Platforma | Źródło | Uwagi |
+|---|---|---|---|
+| Status złącza | `sensor` (enum) | `connector_status` | available, preparing, charging, suspended_evse, suspended_ev, finishing, reserved, unavailable, faulted |
+| Moc ładowania | `sensor` | `charge_power` | mW → W |
+| Bateria pojazdu | `sensor` | `soc` | % |
+| Temperatura ładowarki | `sensor` (diagnostyczny) | `temperature` | ×0,1 °C |
+| Energia naładowana: razem, dziś | `sensor` | `energy_charged_total`, `energy_charged_today` | Wh, `total_increasing` |
+| Faza 1–3: moc, napięcie, prąd | `sensor` (diagnostyczny) | `phase_N.active_power`, `.voltage`, `.current` | mW, mV, mA → W, V, A. Faza 1 jest włączona domyślnie; faza, której ładowarka nie zgłasza, nie dostaje encji |
+| Ładowanie, Pojazd podłączony, Problem | `binary_sensor` | `connector_status` | Problem = `faulted` |
+| Ładowanie | `switch` | `connector_status`; komendy `start_charge` / `stop_charge` | Włączony podczas ładowania; bez stanu optymistycznego, stan aktualizuje odpowiedź centrali i zdarzenia WebSocket |
+| Automatyczne ładowanie | `switch` (konfiguracja) | `auto_charge` punktu ładowania (urządzenia nadrzędnego) | `PATCH /parent-devices/ocpp/{id}`; tylko gdy punkt ładowania zgłasza to ustawienie |
+
+Urządzenie ładowarki ma identyfikator punktu ładowania jako numer seryjny i wersję oprogramowania; punkt ładowania jest jego urządzeniem nadrzędnym.
 
 ---
 

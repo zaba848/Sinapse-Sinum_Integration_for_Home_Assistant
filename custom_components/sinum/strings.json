@@ -357,6 +357,53 @@
       },
       "energy_storage_status": {
         "name": "Battery Status"
+      },
+      "connector_status": {
+        "name": "Connector status",
+        "state": {
+          "available": "Available",
+          "preparing": "Preparing",
+          "charging": "Charging",
+          "suspended_evse": "Suspended by charger",
+          "suspended_ev": "Suspended by vehicle",
+          "finishing": "Finishing",
+          "reserved": "Reserved",
+          "unavailable": "Unavailable",
+          "faulted": "Faulted"
+        }
+      },
+      "ev_soc": {
+        "name": "Vehicle battery"
+      },
+      "charger_temperature": {
+        "name": "Charger temperature"
+      },
+      "ocpp_phase_1_power": {
+        "name": "Phase 1 power"
+      },
+      "ocpp_phase_1_voltage": {
+        "name": "Phase 1 voltage"
+      },
+      "ocpp_phase_1_current": {
+        "name": "Phase 1 current"
+      },
+      "ocpp_phase_2_power": {
+        "name": "Phase 2 power"
+      },
+      "ocpp_phase_2_voltage": {
+        "name": "Phase 2 voltage"
+      },
+      "ocpp_phase_2_current": {
+        "name": "Phase 2 current"
+      },
+      "ocpp_phase_3_power": {
+        "name": "Phase 3 power"
+      },
+      "ocpp_phase_3_voltage": {
+        "name": "Phase 3 voltage"
+      },
+      "ocpp_phase_3_current": {
+        "name": "Phase 3 current"
       }
     },
     "binary_sensor": {
@@ -380,11 +427,26 @@
           "on": "Reached",
           "off": "Not reached"
         }
+      },
+      "ocpp_charging": {
+        "name": "Charging"
+      },
+      "ocpp_vehicle_connected": {
+        "name": "Vehicle connected"
+      },
+      "ocpp_problem": {
+        "name": "Problem"
       }
     },
     "switch": {
       "dhw_control": {
         "name": "Hot water"
+      },
+      "ocpp_charging": {
+        "name": "Charging"
+      },
+      "ocpp_auto_charge": {
+        "name": "Auto charge"
       }
     },
     "update": {

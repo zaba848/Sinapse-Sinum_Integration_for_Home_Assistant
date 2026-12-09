@@ -78,6 +78,9 @@ API_DEVICE = "/api/v1/devices/{bus}/{id}"
 API_DEVICE_COMMAND = "/api/v1/devices/{bus}/{id}/command/{command}"
 API_LORA_DEVICES = "/api/v1/devices/lora"
 API_LORA_DEVICE = "/api/v1/devices/lora/{id}"
+API_OCPP_DEVICES = "/api/v1/devices/ocpp"
+API_OCPP_DEVICE = "/api/v1/devices/ocpp/{id}"
+API_OCPP_PARENT = "/api/v1/parent-devices/ocpp/{id}"
 API_MODBUS_DEVICES = "/api/v1/devices/modbus"
 API_MODBUS_DEVICE = "/api/v1/devices/modbus/{id}"
 API_VIDEO_DEVICES = "/api/v1/devices/video"
@@ -163,6 +166,26 @@ LTYPE_TWO_STATE_INPUT_SENSOR = "two_state_input_sensor"
 LTYPE_SMOKE_SENSOR = "smoke_sensor"
 
 VTYPE_HEAT_PUMP_MANAGER = "heat_pump_manager"
+
+# ── OCPP car chargers (bus "ocpp", Sinum API 1.26) ─────────────────────────────
+OTYPE_CAR_CHARGER = "car_charger"
+OCPP_STATUS_CHARGING = "charging"
+OCPP_STATUS_FAULTED = "faulted"
+# Connector states in which an EV is plugged in (OCPP 1.6 connector status).
+OCPP_VEHICLE_CONNECTED_STATUSES = frozenset(
+    {"preparing", "charging", "suspended_evse", "suspended_ev", "finishing"}
+)
+OCPP_CONNECTOR_STATUSES = [
+    "available",
+    "preparing",
+    "charging",
+    "suspended_evse",
+    "suspended_ev",
+    "finishing",
+    "reserved",
+    "unavailable",
+    "faulted",
+]
 
 # ── Gate states ────────────────────────────────────────────────────────────────
 GATE_STATE_OPEN = "open"

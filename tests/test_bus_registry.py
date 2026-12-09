@@ -23,13 +23,14 @@ def _coordinator() -> MagicMock:
     coordinator.slink_devices = {5: {"id": 5}}
     coordinator.modbus_devices = {6: {"id": 6}}
     coordinator.video_devices = {7: {"id": 7}}
+    coordinator.ocpp_devices = {8: {"id": 8}}
     coordinator.client.patch_wtp_device = MagicMock()
     coordinator.client.patch_slink_device = MagicMock()
     return coordinator
 
 
-def test_bus_registry_has_seven_buses() -> None:
-    assert len(BUS_REGISTRY) == 7
+def test_bus_registry_has_eight_buses() -> None:
+    assert len(BUS_REGISTRY) == 8
     assert {spec.name for spec in BUS_REGISTRY} == {
         "virtual",
         "wtp",
@@ -38,6 +39,7 @@ def test_bus_registry_has_seven_buses() -> None:
         "slink",
         "modbus",
         "video",
+        "ocpp",
     }
 
 
@@ -80,3 +82,13 @@ def test_bus_spec_lookup() -> None:
     assert spec is not None
     assert spec.store_attr == "lora_devices"
     assert spec.track_removals is True
+
+
+def test_ocpp_bus_is_an_optional_bus_with_commands_and_no_device_patch() -> None:
+    coordinator = _coordinator()
+    spec = bus_spec("ocpp")
+    assert spec is not None
+    assert (spec.room_classified, spec.commands, spec.patch_getter) == (False, True, None)
+    assert bus_store(coordinator, "ocpp") is coordinator.ocpp_devices
+    assert bus_patch_method(coordinator, "ocpp") is None
+

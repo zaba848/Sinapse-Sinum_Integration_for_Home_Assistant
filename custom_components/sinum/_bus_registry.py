@@ -81,6 +81,16 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         commands=True,
     ),
     BusSpec(
+        "ocpp",
+        room_classified=False,
+        track_removals=True,
+        store_attr="ocpp_devices",
+        list_getter="get_ocpp_devices",
+        item_getter="get_ocpp_device",
+        collection_label="OCPP",
+        commands=True,
+    ),
+    BusSpec(
         "modbus",
         room_classified=False,
         track_removals=False,

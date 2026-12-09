@@ -357,6 +357,53 @@
       },
       "energy_storage_status": {
         "name": "Stan baterii"
+      },
+      "connector_status": {
+        "name": "Status złącza",
+        "state": {
+          "available": "Dostępne",
+          "preparing": "Przygotowanie",
+          "charging": "Ładowanie",
+          "suspended_evse": "Wstrzymane przez ładowarkę",
+          "suspended_ev": "Wstrzymane przez pojazd",
+          "finishing": "Kończenie",
+          "reserved": "Zarezerwowane",
+          "unavailable": "Niedostępne",
+          "faulted": "Awaria"
+        }
+      },
+      "ev_soc": {
+        "name": "Bateria pojazdu"
+      },
+      "charger_temperature": {
+        "name": "Temperatura ładowarki"
+      },
+      "ocpp_phase_1_power": {
+        "name": "Moc fazy 1"
+      },
+      "ocpp_phase_1_voltage": {
+        "name": "Napięcie fazy 1"
+      },
+      "ocpp_phase_1_current": {
+        "name": "Prąd fazy 1"
+      },
+      "ocpp_phase_2_power": {
+        "name": "Moc fazy 2"
+      },
+      "ocpp_phase_2_voltage": {
+        "name": "Napięcie fazy 2"
+      },
+      "ocpp_phase_2_current": {
+        "name": "Prąd fazy 2"
+      },
+      "ocpp_phase_3_power": {
+        "name": "Moc fazy 3"
+      },
+      "ocpp_phase_3_voltage": {
+        "name": "Napięcie fazy 3"
+      },
+      "ocpp_phase_3_current": {
+        "name": "Prąd fazy 3"
       }
     },
     "binary_sensor": {
@@ -380,11 +427,26 @@
           "on": "Osiągnięty",
           "off": "Nie osiągnięty"
         }
+      },
+      "ocpp_charging": {
+        "name": "Ładowanie"
+      },
+      "ocpp_vehicle_connected": {
+        "name": "Pojazd podłączony"
+      },
+      "ocpp_problem": {
+        "name": "Problem"
       }
     },
     "switch": {
       "dhw_control": {
         "name": "Ciepła woda"
+      },
+      "ocpp_charging": {
+        "name": "Ładowanie"
+      },
+      "ocpp_auto_charge": {
+        "name": "Automatyczne ładowanie"
       }
     },
     "update": {

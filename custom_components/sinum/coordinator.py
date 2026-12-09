@@ -42,6 +42,7 @@ class _DeviceStoreResults:
     modbus_list: list[Any] | None
     video_list: list[Any] | None
     slink_list: list[Any] | None
+    ocpp_list: list[Any] | None = None
 
 
 # Re-export helpers so existing importers (tests, other modules) continue to work
@@ -94,6 +95,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.slink_devices: dict[int, dict[str, Any]] = {}
         self.modbus_devices: dict[int, dict[str, Any]] = {}
         self.video_devices: dict[int, dict[str, Any]] = {}
+        self.ocpp_devices: dict[int, dict[str, Any]] = {}
         self.rooms: list[dict[str, Any]] = []
         self.floors: dict[int, dict[str, Any]] = {}  # floor_id → {id, name, level}
         self.hub_info: dict[str, Any] = {}  # from /api/v1/info
@@ -286,6 +288,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _safe_fetch(self.client.get_modbus_devices, "modbus devices", default=None),
             _safe_fetch(self.client.get_video_devices, "video devices", default=None),
             _safe_fetch(self.client.get_slink_devices, "slink devices", default=None),
+            _safe_fetch(self.client.get_ocpp_devices, "OCPP devices", default=None),
         )
 
     async def _finish_device_stores(
@@ -303,7 +306,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """
         n = len(ROOM_CLASSIFIED_BUSES)
         room_bulk_results = bulk[:n]
-        alarm_list, modbus_list, video_list, slink_list = bulk[n:]
+        alarm_list, modbus_list, video_list, slink_list, ocpp_list = bulk[n:]
 
         finish_tasks = []
         for spec, (collection, bulk_ok) in zip(ROOM_CLASSIFIED_BUSES, room_bulk_results):
@@ -322,7 +325,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         virtual, wtp, sbus, lora = await asyncio.gather(*finish_tasks)
         return _DeviceStoreResults(
-            virtual, wtp, sbus, lora, alarm_list, modbus_list, video_list, slink_list
+            virtual, wtp, sbus, lora, alarm_list, modbus_list, video_list, slink_list, ocpp_list
         )
 
     def _apply_device_store_results(
@@ -335,7 +338,12 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.sbus_devices = stores.sbus
         self.lora_devices = stores.lora
         _apply_optional_stores(
-            self, stores.alarm_list, stores.modbus_list, stores.video_list, stores.slink_list
+            self,
+            stores.alarm_list,
+            stores.modbus_list,
+            stores.video_list,
+            stores.slink_list,
+            stores.ocpp_list,
         )
         self.removed_ids = {
             spec.name: prev_by_bus[spec.name] - frozenset(getattr(self, spec.store_attr))
@@ -353,6 +361,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         _inject_parent_models(wtp, "wtp", parent_maps, parent_class_maps)
         _inject_parent_models(sbus, "sbus", parent_maps, parent_class_maps)
         _inject_parent_models(lora, "lora", parent_maps, parent_class_maps)
+        _inject_parent_models(self.ocpp_devices, "ocpp", parent_maps, parent_class_maps)
 
     def _coordinator_data_payload(self, stores: _DeviceStoreResults) -> dict[str, Any]:
         return {
@@ -363,6 +372,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "slink": self.slink_devices,
             "modbus": self.modbus_devices,
             "video": self.video_devices,
+            "ocpp": self.ocpp_devices,
             "scenes": self.scenes,
             "schedules": self.schedules,
             "automations": self.automations,
