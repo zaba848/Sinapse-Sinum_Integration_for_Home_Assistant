@@ -210,7 +210,7 @@ class TestSinumGateCover:
     @pytest.mark.asyncio
     async def test_open_sets_state_opening_optimistically(self):
         entity = _make_gate(state="open")
-        entity.coordinator.client.command_device = AsyncMock(return_value={})
+        entity.coordinator.client.command_device = AsyncMock(return_value={"state": "open"})
         await entity.async_open_cover()
         assert entity.coordinator.virtual_devices[14]["state"] == GATE_STATE_OPENING
 
@@ -224,7 +224,7 @@ class TestSinumGateCover:
     @pytest.mark.asyncio
     async def test_close_sets_state_closing_optimistically(self):
         entity = _make_gate(state="open")
-        entity.coordinator.client.command_device = AsyncMock(return_value={})
+        entity.coordinator.client.command_device = AsyncMock(return_value={"state": "open"})
         await entity.async_close_cover()
         assert entity.coordinator.virtual_devices[14]["state"] == GATE_STATE_CLOSING
 
@@ -359,6 +359,26 @@ class TestSinumBlindCoverIsOpeningClosing:
         # Snapshot disappears after coordinator refresh failure.
         coord.virtual_devices = {}
         assert entity.current_cover_position == 42
+
+
+class TestSinumGateCommandNotApplied:
+    """Hardware, fw 1.26.0-alpha.9: a command that does not apply answers 304 (empty answer)."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("service", "state"), [("async_close_cover", "open"), ("async_open_cover", "closing")]
+    )
+    async def test_empty_answer_keeps_the_real_state(self, service, state):
+        entity = _make_gate(state=state)
+        entity.coordinator.client.command_device = AsyncMock(return_value={})
+        await getattr(entity, service)()
+        assert entity.coordinator.virtual_devices[14]["state"] == state
+        entity.async_write_ha_state.assert_called_once()
+
+    @pytest.mark.parametrize("state", ["no_move", "moving"])
+    def test_position_is_unknown_without_a_close_sensor(self, state):
+        entity = _make_gate(state=state)
+        assert entity.is_closed is None
 
 
 class TestSinumGateCoverStop:

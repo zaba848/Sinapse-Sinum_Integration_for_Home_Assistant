@@ -74,7 +74,8 @@ def _make_gate_cover(device_data: dict[str, Any]):
     coordinator = MagicMock()
     coordinator.virtual_devices = {device_data["id"]: device_data}
     coordinator.client.patch_virtual_device = AsyncMock(return_value={})
-    coordinator.client.command_device = AsyncMock(return_value={})
+    # An accepted command answers with the gate as it was (the state flips later).
+    coordinator.client.command_device = AsyncMock(return_value=dict(device_data))
     coordinator.client.get_virtual_device = AsyncMock(return_value=device_data)
     entity = SinumGateCover(coordinator, device_data["id"], "entry")
     entity.hass = MagicMock()
