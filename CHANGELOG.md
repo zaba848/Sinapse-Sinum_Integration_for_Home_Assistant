@@ -30,6 +30,7 @@ Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum lo
 
 ### Fixed
 - **Blind, gate and wicket commands did nothing on firmware 1.26** — the hub ignores the old `PATCH {"command": ...}` body (HTTP 304, no effect) and the client counted that as success, so Home Assistant showed no error while the blind stayed put. Commands now use the documented `POST /devices/<bus>/<id>/command/<command>`: `up`, `down`, `stop`, `open {open}` and `tilt {tilt}` for blinds and virtual blind integrators, `full_open` / `close` / `stop` for gates, `lock` / `unlock` for wickets. Hubs without that endpoint (404) still get the old PATCH. Verified on a WTP blind, an SBUS blind and a virtual integrator (firmware 1.26.0-alpha.9).
+- **Gate showed "opening"/"closing" for commands the hub ignored** — a gate command that does not apply (for example `close` while the gate waits for the next step of its step-by-step cycle) is answered with HTTP 304 and no longer sets a made-up state; a gate without a close-status sensor (`no_move` / `moving`) reports an unknown position instead of "open".
 - **WTP blinds never showed opening/closing** — firmware 1.26 sends no `action_in_progress` for blind controllers. Movement is now derived from target vs. current opening unless the hub reports an explicit idle flag.
 - **Blind tilt offered or hidden wrongly** — tilt is offered when the hub advertises `percent_tilt_control` (or reports tilt values), now also for virtual blind integrators, which also snap positions to 0/50/100 % when they lack `percent_opening_control`.
 - **Uncalibrated blinds silently ignored commands** — when the hub reports `configuration_completed: false`, open/close/position/tilt now raise a clear "not calibrated" error instead of sending a command the hub drops. Stop is still allowed.
@@ -43,7 +44,7 @@ Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum lo
 - **WTP/SBUS blind entities** share one `cover_bus.SinumBusBlindCover` base (store/PATCH via `_bus_registry`); `cover_wtp.py`/`cover_sbus.py` are thin subclasses.
 
 ### Quality
-- 2070 tests passing, 5 skipped; 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
+- 2074 tests passing, 5 skipped; 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
 
 ## [0.8.2] — 2026-07-15
 

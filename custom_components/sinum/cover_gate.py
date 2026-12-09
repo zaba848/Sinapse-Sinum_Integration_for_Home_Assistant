@@ -12,8 +12,17 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import virtual_command_method
 from ._cover_helpers import _virtual_device_info
-from .const import GATE_STATE_CLOSED, GATE_STATE_CLOSING, GATE_STATE_OPENING
+from .const import (
+    GATE_STATE_CLOSED,
+    GATE_STATE_CLOSING,
+    GATE_STATE_MOVING,
+    GATE_STATE_NO_MOVE,
+    GATE_STATE_OPENING,
+)
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+
+# Without a close-status sensor the hub cannot tell where the gate is.
+_POSITION_UNKNOWN = (GATE_STATE_MOVING, GATE_STATE_NO_MOVE)
 
 
 class SinumGateCover(
@@ -54,7 +63,9 @@ class SinumGateCover(
     def is_closed(self) -> bool | None:
         if self._device:
             state = self._device.get("state")
-            return state == GATE_STATE_CLOSED if state is not None else None
+            if state is None or state in _POSITION_UNKNOWN:
+                return None
+            return state == GATE_STATE_CLOSED
         return self._restored_closed
 
     @property
@@ -69,15 +80,19 @@ class SinumGateCover(
         device = self.coordinator.virtual_devices.get(self._device_id)
         if device is not None:
             device.update(updated)
-            if next_state is not None:
+            if next_state is not None and updated:
                 device["state"] = next_state
         self.async_write_ha_state()
 
     async def _command(self, command: str, err_msg: str, next_state: str | None = None) -> None:
         """Send a documented gate command and apply the hub's answer.
 
-        The hub answers with the updated gate; ``next_state`` is set optimistically on top
-        because the relay pulse is asynchronous and the answer may still show the old state.
+        A command the hub accepts answers with the gate as it was: the relay pulse is
+        asynchronous and the state flips about a second later, so ``next_state`` is set on top
+        of the answer. A command that does not apply (for example ``close`` while the gate
+        waits for the next step of its step-by-step cycle) answers 304, which arrives here as
+        an empty answer; the real state is kept then. Verified on a lab gate, firmware
+        1.26.0-alpha.9.
         """
         try:
             updated = await virtual_command_method(self.coordinator)(self._device_id, command, None)
