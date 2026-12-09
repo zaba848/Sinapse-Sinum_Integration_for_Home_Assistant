@@ -41,6 +41,7 @@ from .sensor_schedule import (
     SinumScheduleSensor,
     SinumScheduleTargetTempSensor,
 )
+from .sensor_video import build_video_sensors
 from .sensor_virtual import (
     ENERGY_SENSORS,
     VIRTUAL_SENSORS,
@@ -198,6 +199,7 @@ async def async_setup_entry(
     entities.extend(build_modbus_sensor_entities(coordinator, entry.entry_id))
     entities.extend(build_slink_sensor_entities(coordinator, entry.entry_id))
     entities.extend(build_ocpp_sensor_entities(coordinator, entry.entry_id))
+    entities.extend(build_video_sensors(coordinator, entry.entry_id))
     await _add_optional_sensors(coordinator, entities, entry.entry_id)
     _add_schedule_sensors(coordinator, entities, entry.entry_id)
     _add_automation_sensors(coordinator, entities, entry.entry_id)

@@ -92,3 +92,11 @@ def test_ocpp_bus_is_an_optional_bus_with_commands_and_no_device_patch() -> None
     assert bus_store(coordinator, "ocpp") is coordinator.ocpp_devices
     assert bus_patch_method(coordinator, "ocpp") is None
 
+
+def test_video_bus_takes_patch_and_commands() -> None:
+    coordinator = _coordinator()
+    coordinator.client.patch_video_device = MagicMock()
+    spec = bus_spec("video")
+    assert spec is not None and spec.commands is True
+    assert bus_patch_method(coordinator, "video") is coordinator.client.patch_video_device
+

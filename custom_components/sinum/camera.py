@@ -28,6 +28,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._video_helpers import INTERCOM_PART_TYPES
 from .const import DOMAIN
 from .coordinator import SinumCoordinator, hub_prefixed_name
 
@@ -152,7 +153,8 @@ async def async_setup_entry(
     coordinator: SinumCoordinator = entry.runtime_data
     entities = [
         SinumCamera(coordinator, device_id, entry.entry_id)
-        for device_id in coordinator.video_devices
+        for device_id, device in coordinator.video_devices.items()
+        if device.get("type") not in INTERCOM_PART_TYPES
     ]
     if entities:
         _LOGGER.debug("Setting up %d Sinum camera entities", len(entities))

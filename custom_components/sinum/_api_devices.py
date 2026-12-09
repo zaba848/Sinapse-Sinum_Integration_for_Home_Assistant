@@ -220,6 +220,10 @@ class DevicesMixin:
 
     # --------------------------------------------------------------- video
 
+    async def patch_video_device(self, device_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        """PATCH a video bus device (an intercom relay's ``state``)."""
+        return await self._request("PATCH", API_VIDEO_DEVICE.format(id=device_id), json=payload)
+
     async def get_video_devices(self) -> list[dict[str, Any]]:
         result = await self._request("GET", API_VIDEO_DEVICES)
         return _list_result(result, "video", "devices")

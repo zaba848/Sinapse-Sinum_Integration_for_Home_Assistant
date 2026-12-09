@@ -19,6 +19,7 @@
 - [Update — aktualizacje](#update--aktualizacje)
 - [Alarm Control Panel — panel alarmowy](#alarm-control-panel--panel-alarmowy)
 - [Camera — kamera](#camera--kamera)
+- [Domofon i NVR — magistrala wideo](#domofon-i-nvr--magistrala-wideo)
 - [Ładowarka EV — OCPP](#ładowarka-ev--ocpp)
 - [Dostępność urządzeń](#dostępność-urządzeń)
 
@@ -30,8 +31,8 @@
 |---|---|---|
 | `climate` | Termostaty, fan coile, regulatory, manager pompy ciepła | Virtual, WTP, SBUS |
 | `sensor` | Temperatura, wilgotność, CO₂, energia, diagnostyka, wartości ładowarki EV i inne | Virtual, WTP, SBUS, LoRa, SLINK, Modbus, OCPP |
-| `binary_sensor` | Zalanie, ruch, otwarcie, dym, stan zaworu, łączność, stan ładowania EV | WTP, SBUS, LoRa, OCPP |
-| `switch` | Przekaźniki, elektrozaczep, pompa zaworu, zawór wspólny, ładowanie EV | Virtual, WTP, SBUS, LoRa, OCPP |
+| `binary_sensor` | Zalanie, ruch, otwarcie, dym, stan zaworu, łączność, stan ładowania EV, detekcje domofonu i NVR | WTP, SBUS, LoRa, OCPP, Video |
+| `switch` | Przekaźniki, elektrozaczep, pompa zaworu, zawór wspólny, ładowanie EV, przekaźnik domofonu, przełączniki detekcji NVR | Virtual, WTP, SBUS, LoRa, OCPP, Video |
 | `cover` | Sterowniki rolet, bramy | Virtual, WTP, SBUS |
 | `light` | Ściemniacze, sterowniki RGB | Virtual, WTP, SBUS |
 | `event` | Zdarzenia naciśnięcia fizycznych przycisków | WTP, SBUS |
@@ -410,7 +411,7 @@ Dostępny tylko gdy centrala ma system alarmowy (`/api/v1/devices/alarm-system` 
 
 ## Camera — kamera
 
-Kamery IP i ONVIF (`ip_camera`, `onvif_camera`) skonfigurowane w Sinum są eksponowane jako encje kamery HA.
+Kamery IP i ONVIF (`ip_camera`, `onvif_camera`), kanały NVR (`nvr_camera`) i domofony (`intercom`) skonfigurowane w Sinum są eksponowane jako encje kamery HA (pozostałe części domofonu nie są kamerami, patrz niżej).
 
 - **Snapshoty**: pobierane przez endpoint proxy centrali `/api/v1/devices/video/{id}/snapshot` (JPEG odkodowany z base64).
 - **Transmisja na żywo**: włączona dla typów `ip_camera` i `onvif_camera` przez `CameraEntityFeature.STREAM`. HA obsługuje połączenie RTSP wewnętrznie — adres URL nie jest przesyłany do przeglądarki. Przy starcie transmisji odpytywany jest endpoint `/api/v1/devices/video/{id}` celem pobrania niezamaskowanych danych uwierzytelniających. Jeśli centrala nadal maskuje hasło, HA wraca do trybu snapshot.
@@ -418,6 +419,23 @@ Kamery IP i ONVIF (`ip_camera`, `onvif_camera`) skonfigurowane w Sinum są ekspo
 - **Marka**: pobierana z pola `variant` centrali (np. `hikvision`); typ `generic` nie wyświetla marki.
 - **Dodatkowe atrybuty**: `video_type`, `ip`, `port`, `url_path`, `mac`, `status`, `purpose`, `room_id` — dane uwierzytelniające nigdy nie są eksponowane.
 - **Dostępność**: wynika z `CoordinatorEntity.available` (flaga `last_update_success` koordynatora).
+
+---
+
+## Domofon i NVR — magistrala wideo
+
+Magistrala wideo (`/api/v1/devices/video`) przenosi kamery, a także części domofonu i kanały rejestratora (NVR). Tylko kamery (`ip_camera`, `onvif_camera`, `nvr_camera`, `intercom`) stają się encjami kamery; przekaźniki i czujniki domofonu pojawiały się dotąd także jako kamery, co było błędem.
+
+| Typ urządzenia | Encje | Uwagi |
+|---|---|---|
+| `intercom` | kamera, sensor binarny **Połączenie** | Włączony, gdy domofon trzyma ofertę WebRTC (ktoś dzwoni; ok. 30 s) |
+| `relay` (wyjście domofonu) | `switch` | `PATCH state`; sprawdzone na domofonie laboratoryjnym |
+| `two_state_input_sensor` | `binary_sensor` Wejście | |
+| `motion_sensor` | `binary_sensor` Ruch | PIR lub radar |
+| `light_sensor` | `sensor` natężenie światła (lx) | |
+| `nvr_camera` (kanał NVR) | kamera, po jednym `binary_sensor` na detekcję zgłaszaną przez kanał (`supported_detections`: ruch, osoba, pojazd, przekroczenie linii, włamanie, wejście/wyjście ze strefy, sabotaż, wejście alarmowe, twarz, tablica rejestracyjna), `sensor` Ostatnia detekcja (enum, wiek w sekundach jako atrybut), po jednym `switch` na detekcję z `detections_enabled` | Przełączniki detekcji używają `enable_detection` / `disable_detection`; rejestrator stosuje je w tle, więc przełącznik podąża za `detections_enabled`, gdy rejestrator to zgłosi |
+
+Części domofonu są grupowane pod urządzeniem domofonu. Encje kanałów NVR **nie** były sprawdzone na prawdziwym rejestratorze (brak na tablicach laboratoryjnych); encje domofonu były. Jeszcze nie zaimplementowane: komendy PTZ (`ptz_move`, `ptz_stop`, `ptz_preset`, `ptz_cruise`), `set_record_mode`, status i informacje rejestratora (`/parent-devices/video/{id}/nvr/status`, `/nvr/info`).
 
 ---
 

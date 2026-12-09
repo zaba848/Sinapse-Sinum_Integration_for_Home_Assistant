@@ -121,7 +121,7 @@ class TestLegacyCommandPayload:
 
 
 class TestBusCommandMethod:
-    @pytest.mark.parametrize("bus", ["virtual", "wtp", "sbus", "slink", "lora", "ocpp"])
+    @pytest.mark.parametrize("bus", ["virtual", "wtp", "sbus", "slink", "lora", "ocpp", "video"])
     async def test_binds_the_bus_name(self, bus):
         coordinator = MagicMock()
         coordinator.client.command_device = AsyncMock(return_value={"id": 1})
@@ -136,6 +136,6 @@ class TestBusCommandMethod:
         await send(4, "open", {"open": 10})
         coordinator.client.command_device.assert_awaited_once_with("wtp", 4, "open", {"open": 10})
 
-    @pytest.mark.parametrize("bus", ["modbus", "video", "no_such_bus"])
+    @pytest.mark.parametrize("bus", ["modbus", "no_such_bus"])
     def test_buses_without_commands(self, bus):
         assert bus_command_method(MagicMock(), bus) is None

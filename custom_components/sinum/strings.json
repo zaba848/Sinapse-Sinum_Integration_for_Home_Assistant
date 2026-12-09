@@ -404,6 +404,22 @@
       },
       "ocpp_phase_3_current": {
         "name": "Phase 3 current"
+      },
+      "nvr_last_detection": {
+        "name": "Last detection",
+        "state": {
+          "motion": "Motion",
+          "human": "Person",
+          "vehicle": "Vehicle",
+          "line_crossing": "Line crossing",
+          "intrusion": "Intrusion",
+          "region_enter": "Region enter",
+          "region_exit": "Region exit",
+          "video_tamper": "Tamper",
+          "alarm_in": "Alarm input",
+          "face": "Face",
+          "plate": "License plate"
+        }
       }
     },
     "binary_sensor": {
@@ -436,6 +452,36 @@
       },
       "ocpp_problem": {
         "name": "Problem"
+      },
+      "video_input": {
+        "name": "Input"
+      },
+      "intercom_call": {
+        "name": "Call"
+      },
+      "nvr_detection_vehicle": {
+        "name": "Vehicle"
+      },
+      "nvr_detection_line_crossing": {
+        "name": "Line crossing"
+      },
+      "nvr_detection_intrusion": {
+        "name": "Intrusion"
+      },
+      "nvr_detection_region_enter": {
+        "name": "Region enter"
+      },
+      "nvr_detection_region_exit": {
+        "name": "Region exit"
+      },
+      "nvr_detection_alarm_in": {
+        "name": "Alarm input"
+      },
+      "nvr_detection_face": {
+        "name": "Face"
+      },
+      "nvr_detection_plate": {
+        "name": "License plate"
       }
     },
     "switch": {
@@ -447,6 +493,9 @@
       },
       "ocpp_auto_charge": {
         "name": "Auto charge"
+      },
+      "nvr_detection": {
+        "name": "Detection {detection}"
       }
     },
     "update": {
