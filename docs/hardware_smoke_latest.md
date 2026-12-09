@@ -1,33 +1,23 @@
 # Hardware Smoke Test (Latest)
 
-Generated: 2026-07-13 03:56:28Z
+Generated: 2026-12-09 14:57:41Z
 
 | Hub | Login | /info | /devices/wtp | /devices/sbus | /devices/virtual | /devices/lora | /devices/slink | /devices/modbus |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | WTP | TOKEN | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| SBUS | TOKEN | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| VIDEO | TOKEN | ERR | ERR | ERR | ERR | ERR | ERR | ERR |
+| SBUS2 | TOKEN | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
 | KLIMAK | TOKEN | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| SBUS2 | TOKEN | ERR | ERR | ERR | ERR | ERR | ERR | ERR |
-| LORA | TOKEN | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-
-## LoRa Devices
-
-### LORA
-  EUI=70B3D59BA000A200 name='Temperature sensor 1'
-  EUI=70B3D59BA000A200 name='Humidity sensor 1'
 
 ## Result
 
-FAIL
+PASS
 
-## Diagnosis (2026-07-13)
+## Hubs not covered in this run
 
-| Hub | Status | Likely cause | Remediation |
-|---|---|---|---|
-| VIDEO (`<VIDEO_HUB_IP>`, alt `<VIDEO_HUB_INTERNAL_IP>`) | ERR — no TCP | Hub offline or wrong IP | Power/network check; update `SINUM_SMOKE_HUBS` if IP changed |
-| SBUS2 (`<SBUS2_HUB_IP>`) | ERR — no TCP | Hub offline | Same as VIDEO |
+| Hub | Why |
+|---|---|
+| SBUS (sinum-tablica-sbus-1) | The address in the lab list now answers as another device (a Wi-Fi RS module): the board moved |
+| VIDEO (tablica-video-nowa) | No TCP connection (offline) |
+| LORA (sinum-lora) | Not part of the lab list on this day |
 
-**Note:** Smoke run from local workstation on LAN — WTP, SBUS, KLIMAK, LORA all 200. HA entries for VIDEO/SBUS2 confirmed `setup_retry` via live HA API query. Tokens are valid and configured; issue is hub reachability, not integration code. Unchanged since 2026-07-09.
-
-**Runner:** GitHub Actions `sinum-lan` still unregistered. RPi Docker blocked by HA SSH add-on Protection Mode; backup runner host still offline.
+The three hubs above ran firmware 1.26.0-alpha.7 (SBUS2), alpha.9 (WTP) and alpha.10 (KLIMAK). Live end-to-end checks through Home Assistant: see `HARDWARE_TEST_PLAN.md`.

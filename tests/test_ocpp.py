@@ -1,7 +1,7 @@
 """OCPP car chargers (bus ``ocpp``, Sinum API 1.26): client, coordinator, sensors, switches.
 
 Built from the API documentation (OpenAPI 1.26.0, Device.OCPP.CarCharger / Parent.OCPP). The lab
-boards run firmware 1.26.0-alpha.9, which answers 404 on /devices/ocpp, so nothing here has been
+boards run firmware 1.26.0-alpha.7 to alpha.10, which answers 404 on /devices/ocpp, so nothing here has been
 checked against a real charger yet.
 """
 

@@ -47,7 +47,7 @@ def _gear_payload(gear: str) -> dict[str, Any]:
 
     ``fan`` is an object in the API; a dotted ``"fan.manual_fan_gear"`` key is not
     recognised and the hub answers HTTP 304 without changing anything (checked on a
-    lab SBUS fan coil, firmware 1.26.0-alpha.9).
+    lab SBUS fan coil, firmware 1.26.0-alpha.10).
     """
     return {"fan": {"manual_fan_gear": gear}}
 

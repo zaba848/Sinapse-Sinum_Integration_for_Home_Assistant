@@ -362,7 +362,7 @@ class TestSinumBlindCoverIsOpeningClosing:
 
 
 class TestSinumGateCommandNotApplied:
-    """Hardware, fw 1.26.0-alpha.9: a command that does not apply answers 304 (empty answer)."""
+    """Hardware, fw 1.26.0-alpha.7: a command that does not apply answers 304 (empty answer)."""
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

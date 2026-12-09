@@ -1,6 +1,6 @@
 """Video bus: intercom parts, NVR channel detections (Sinum API 1.26).
 
-The intercom payloads follow a lab board (firmware 1.26.0-alpha.9, addresses replaced). NVR
+The intercom payloads follow a lab board (firmware 1.26.0-alpha.7, addresses replaced). NVR
 channels follow the OpenAPI 1.26.0 documentation (Device.Video.Nvr.Camera); no recorder is
 available on the lab boards, so the NVR entities have not been checked against real hardware.
 """

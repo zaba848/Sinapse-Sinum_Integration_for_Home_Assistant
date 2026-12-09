@@ -336,7 +336,7 @@ class TestSinumFanCoilClimate:
 
 
 class TestGearPayload:
-    """Hardware, firmware 1.26.0-alpha.9: ``fan`` is an object. PATCH {"fan.manual_fan_gear": ...}
+    """Hardware, firmware 1.26.0-alpha.10: ``fan`` is an object. PATCH {"fan.manual_fan_gear": ...}
     answers HTTP 304 and changes nothing; PATCH {"fan": {"manual_fan_gear": ...}} sets the gear."""
 
     @pytest.mark.parametrize("gear", ["first", "second", "third"])

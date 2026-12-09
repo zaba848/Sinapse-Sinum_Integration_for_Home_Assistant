@@ -75,6 +75,37 @@ Dodatkowo:
 
 ---
 
+## Testy end-to-end na żywo (2026-12-09)
+
+Pakiet `tests/hardware_in_loop/test_ha_end_to_end.py` uruchamia prawdziwy rdzeń Home Assistant z integracją na prawdziwej centrali. Wywołuje usługi HA (cover, light, switch, climate, fan), odczytuje centralę surowym API i przywraca stan urządzeń. Odczyt surowym API jest konieczny: PATCH z nieznanym kluczem kończy się cicho (centrala odpowiada HTTP 304, a HA nie pokazuje błędu). Pakiet jest opt-in i **zapisuje do centrali**: bez `SINUM_HIL_HOST` i `SINUM_HIL_TOKEN` wszystkie testy są pomijane, a każdy scenariusz potrzebuje identyfikatora urządzenia z `SINUM_HIL_*` (lista w nagłówku pliku). Używaj centrali testowej.
+
+```bash
+export SINUM_HIL_HOST="<IP-centrali>"
+export SINUM_HIL_TOKEN="<token-API>"
+export SINUM_HIL_SBUS_BLIND=<id> SINUM_HIL_SBUS_DIMMER=<id> SINUM_HIL_SBUS_RELAY=<id>
+python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
+```
+
+Wykonano na trzech centralach (firmware 1.26.0-alpha.7, alpha.9, alpha.10) z Home Assistant 2026.6.4 (wersja testowego RPi) i 2026.2.3 (przypięta w CI):
+
+| Obszar | Scenariusz | Wynik |
+|---|---|---|
+| Cover | pozycja, stop w trakcie ruchu, zamykanie, stan opening/closing, tilt żaluzji | OK |
+| Cover | komendy przez `POST /command`; stary `PATCH {"command": ...}` centrala ignoruje (HTTP 304) | znalezione i naprawione |
+| Cover | brama: komenda, której centrala nie przyjęła, nie zmienia stanu | naprawione |
+| Light | dimmer: jasność i wyłączanie; wirtualny integrator RGB: kolor, temperatura barwowa i jasność przez komendy (`led_color` i `white_temperature` są tylko do odczytu) | OK po naprawie |
+| Switch | przekaźnik SBUS i WTP, integrator przekaźników, przekaźnik domofonu | OK |
+| Climate | termostat wirtualny, regulatory SBUS i WTP: temperatura i tryb | OK |
+| Fan | bieg wentylokonwektora SBUS (obiekt `fan`, klucz z kropką jest ignorowany) | znalezione i naprawione |
+| WebSocket | HA widzi końcową pozycję rolety bez ręcznego odświeżenia (ok. 6 s) | OK |
+| Video | tylko kamery są encjami kamery (8 → 2 na tablicy z domofonem) | naprawione |
+| Start HA | nieosiągalna centrala nie blokuje startu (257 s → 65 s na RPi z sześcioma martwymi wpisami) | naprawione |
+| OCPP, NVR | brak sprzętu: firmware 1.26.0-alpha.7–10 odpowiada 404 na `/devices/ocpp`, brak rejestratora | niesprawdzone |
+
+Uwaga: rolety WTP na `tablica-wtp` przyjmują komendę (HTTP 200), ale centrala po ok. 4 s cofa cel bez ruchu (stanowisko testowe); rolety SBUS się poruszają.
+
+---
+
 ## Bramka wydania (CC + sprzęt)
 
 Ten projekt traktuje testy jako walidację funkcji, nie "liczbę testów".

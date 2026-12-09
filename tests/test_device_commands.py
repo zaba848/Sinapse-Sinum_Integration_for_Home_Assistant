@@ -1,6 +1,6 @@
 """Documented device commands: POST /devices/<bus>/<id>/command/<command> (Sinum API 1.26.0).
 
-Hardware check, 2026-12-09, firmware 1.26.0-alpha.9: a blind controller answers the legacy
+Hardware check, 2026-12-09, firmware 1.26.0-alpha.7 and alpha.9: a blind controller answers the legacy
 ``PATCH {"command": "open", "opening_percentage": N}`` with HTTP 304 and does nothing, while
 ``POST .../command/open`` (body ``{"open": N}``) returns 200 with the updated device and moves it.
 The old client sent the legacy body and treated 304 as success, so blind commands failed
@@ -61,7 +61,7 @@ class TestCommandDevice:
         assert session.request.await_args.args[1].endswith("/api/v1/devices/sbus/3/command/stop")
 
     async def test_nothing_to_do_is_accepted(self):
-        """stop on an idle blind: the hub answers 304 (hardware, fw 1.26.0-alpha.9)."""
+        """stop on an idle blind: the hub answers 304 (hardware, fw 1.26.0-alpha.7)."""
         client, session = _client(_response(304))
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
             result = await client.command_device("sbus", 3, "stop")

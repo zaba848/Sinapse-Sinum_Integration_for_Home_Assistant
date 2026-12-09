@@ -92,7 +92,7 @@ class SinumGateCover(
         of the answer. A command that does not apply (for example ``close`` while the gate
         waits for the next step of its step-by-step cycle) answers 304, which arrives here as
         an empty answer; the real state is kept then. Verified on a lab gate, firmware
-        1.26.0-alpha.9.
+        1.26.0-alpha.7.
         """
         try:
             updated = await virtual_command_method(self.coordinator)(self._device_id, command, None)
