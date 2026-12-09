@@ -71,7 +71,11 @@ Hardware check (firmware 1.26.0-alpha.9, API 1.4; a WTP blind, an SBUS blind, a 
 
 Done: `SinumClient.command_device` (404 → legacy PATCH fallback for older firmware); blinds (WTP/SBUS/virtual), gates and wickets use it; motion detection works without `action_in_progress`; tilt follows `percent_tilt_control`; the protocol contract tests pin the documented form.
 
-Open — audit every other write and read path the same way. A PATCH with an unrecognised key is a silent no-op (304), so each write must be checked against the 1.26.0 OpenAPI spec and, where a write is possible, on a lab board: climate/fan, light/RGB, switch/number/select, sensors (read side), alarm/scene/camera endpoints, WebSocket events. Gate `state` can also be `no_move` / `moving` (no close-status sensor): `is_closed` should then be unknown, not "open".
+Also found the same way (2026-12-09, live): the fan coil gear was sent as the dotted key `fan.manual_fan_gear` (ignored, HTTP 304; now the nested `{"fan": {"manual_fan_gear": ...}}`), and virtual RGB integrators PATCHed the read-only `led_color` / `white_temperature` (now `set_color` / `set_temperature` / `set_brightness` commands).
+
+Verified end to end (real Home Assistant core 2026.6.4 + this integration + lab boards, hub read back over the raw API): blinds (position, stop, tilt, closing), dimmers, relays, a virtual relay integrator, a virtual RGB integrator, a gate, climate (virtual thermostat, SBUS and WTP regulators: temperature and mode), fan coil gear, WebSocket real-time updates.
+
+Still open — check against the 1.26.0 spec and, where a write is possible, on a lab board: heat pump manager (`enabled`, `work_mode`), DHW switch, SBUS common valve (`enabled`; the spec only lists TECH common valves), PWM / analog output numbers (`duty_cycle`, `value`), selects (`work_mode`), WTP RGB `color`, SBUS RGB (Lua scene path), alarm arm/disarm, scenes, camera/WebRTC endpoints, notifications, and the read side of the sensors. `fan` `turn_on` sends `work_mode: automatic`, which the WTP fan coil V2 enum does not contain (it answers with a visible validation error).
 
 ### Lua manual Rev. 2026-12-09 (1505 pp) — delta against Rev. 2026-09-28
 
