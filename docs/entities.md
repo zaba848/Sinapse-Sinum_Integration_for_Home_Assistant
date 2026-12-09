@@ -19,6 +19,7 @@
 - [Update](#update)
 - [Alarm Control Panel](#alarm-control-panel)
 - [Camera](#camera)
+- [Intercom and NVR — video bus](#intercom-and-nvr--video-bus)
 - [EV Charger — OCPP](#ev-charger--ocpp)
 - [Device Availability](#device-availability)
 
@@ -30,8 +31,8 @@
 |---|---|---|
 | `climate` | Thermostats, fan coils, regulators, heat pump manager | Virtual, WTP, SBUS |
 | `sensor` | Temperature, humidity, CO₂, energy, diagnostics, EV charger values, and more | Virtual, WTP, SBUS, LoRa, SLINK, Modbus, OCPP |
-| `binary_sensor` | Flood, motion, opening, smoke, valve state, connectivity, EV charging state | WTP, SBUS, LoRa, OCPP |
-| `switch` | Relays, electric strike, valve pump, common valve, EV charging | Virtual, WTP, SBUS, LoRa, OCPP |
+| `binary_sensor` | Flood, motion, opening, smoke, valve state, connectivity, EV charging state, intercom and NVR detections | WTP, SBUS, LoRa, OCPP, Video |
+| `switch` | Relays, electric strike, valve pump, common valve, EV charging, intercom relay, NVR detection switches | Virtual, WTP, SBUS, LoRa, OCPP, Video |
 | `cover` | Blind controllers, gates | Virtual, WTP, SBUS |
 | `light` | Dimmers, RGB controllers | Virtual, WTP, SBUS |
 | `event` | Physical button press events | WTP, SBUS |
@@ -410,7 +411,7 @@ Present only when the hub has an alarm system (`/api/v1/devices/alarm-system` re
 
 ## Camera
 
-IP and ONVIF cameras (`ip_camera`, `onvif_camera`) configured in Sinum are exposed as HA camera entities.
+IP and ONVIF cameras (`ip_camera`, `onvif_camera`), NVR channels (`nvr_camera`) and intercoms (`intercom`) configured in Sinum are exposed as HA camera entities (the other parts of an intercom are not cameras, see below).
 
 - **Snapshots**: fetched through the hub's proxy endpoint `/api/v1/devices/video/{id}/snapshot` (JPEG decoded from base64).
 - **Live streaming**: enabled for `ip_camera` and `onvif_camera` types via `CameraEntityFeature.STREAM`. HA's internal stream proxy handles the RTSP connection — the URL is never sent to the browser. The individual device endpoint `/api/v1/devices/video/{id}` is queried for unmasked credentials at stream start. If the hub still masks the password, HA falls back to snapshot-only mode.
@@ -418,6 +419,23 @@ IP and ONVIF cameras (`ip_camera`, `onvif_camera`) configured in Sinum are expos
 - **Brand**: populated from hub `variant` field (e.g. `hikvision`); `generic` variants show no brand.
 - **Extra attributes**: `video_type`, `ip`, `port`, `url_path`, `mac`, `status`, `purpose`, `room_id` — credentials are never exposed.
 - **Availability**: follows `CoordinatorEntity.available` (coordinator `last_update_success`).
+
+---
+
+## Intercom and NVR — video bus
+
+The video bus (`/api/v1/devices/video`) carries cameras and also the parts of an intercom and the channels of a recorder (NVR). Only cameras (`ip_camera`, `onvif_camera`, `nvr_camera`, `intercom`) become camera entities; relays and sensors of an intercom used to appear as cameras as well, which was wrong.
+
+| Device type | Entities | Notes |
+|---|---|---|
+| `intercom` | camera, binary sensor **Call** | Call is on while the intercom holds a WebRTC offer (somebody is calling; about 30 s) |
+| `relay` (intercom output) | `switch` | `PATCH state`; checked on a lab intercom |
+| `two_state_input_sensor` | `binary_sensor` Input | |
+| `motion_sensor` | `binary_sensor` Motion | PIR or radar |
+| `light_sensor` | `sensor` illuminance (lx) | |
+| `nvr_camera` (NVR channel) | camera, one `binary_sensor` per detection the channel reports (`supported_detections`: motion, person, vehicle, line crossing, intrusion, region enter/exit, tamper, alarm input, face, license plate), `sensor` Last detection (enum, with the age in seconds as an attribute), one `switch` per detection in `detections_enabled` | Detection switches use `enable_detection` / `disable_detection`; the recorder applies them in the background, so the switch follows `detections_enabled` once the recorder reports it |
+
+The parts of an intercom are grouped under the intercom's device. NVR channel entities have **not** been checked against a real recorder (none on the lab boards); the intercom entities have. Not implemented yet: PTZ commands (`ptz_move`, `ptz_stop`, `ptz_preset`, `ptz_cruise`), `set_record_mode`, recorder status and info (`/parent-devices/video/{id}/nvr/status`, `/nvr/info`).
 
 ---
 

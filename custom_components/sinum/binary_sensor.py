@@ -17,6 +17,7 @@ from . import SinumConfigEntry
 from ._bus_registry import bus_store
 from .binary_sensor_ocpp import build_ocpp_binary_sensors
 from .binary_sensor_parent import SinumParentErrorSensor, SinumParentOnlineSensor  # noqa: F401
+from .binary_sensor_video import build_video_binary_sensors
 from .const import (
     DOMAIN,
     LTYPE_FLOOD_SENSOR,
@@ -267,6 +268,7 @@ async def async_setup_entry(
     _add_bus_binary_sensors(coordinator, entities, entry.entry_id)
     _add_parent_binary_sensors(coordinator, entities, entry.entry_id)
     entities.extend(build_ocpp_binary_sensors(coordinator, entry.entry_id))
+    entities.extend(build_video_binary_sensors(coordinator, entry.entry_id))
     async_add_entities(entities)
 
 

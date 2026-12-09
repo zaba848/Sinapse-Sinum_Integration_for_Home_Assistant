@@ -19,6 +19,7 @@ from .const import (
 from .coordinator import SinumCoordinator
 from .switch_bus import SinumBusRelaySwitch, SinumCommonValveSwitch  # noqa: F401
 from .switch_ocpp import build_ocpp_switches
+from .switch_video import build_video_switches
 from .switch_virtual import SinumDhwSwitch, SinumRelaySwitch, SinumWicketSwitch  # noqa: F401
 
 PARALLEL_UPDATES = 0
@@ -148,4 +149,5 @@ async def async_setup_entry(
     _add_virtual_switches(coordinator, entities, entry.entry_id)
     _add_bus_switches(coordinator, entities, entry.entry_id)
     entities.extend(build_ocpp_switches(coordinator, entry.entry_id))
+    entities.extend(build_video_switches(coordinator, entry.entry_id))
     async_add_entities(entities)

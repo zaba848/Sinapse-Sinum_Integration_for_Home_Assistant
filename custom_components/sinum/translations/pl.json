@@ -404,6 +404,22 @@
       },
       "ocpp_phase_3_current": {
         "name": "Prąd fazy 3"
+      },
+      "nvr_last_detection": {
+        "name": "Ostatnia detekcja",
+        "state": {
+          "motion": "Ruch",
+          "human": "Osoba",
+          "vehicle": "Pojazd",
+          "line_crossing": "Przekroczenie linii",
+          "intrusion": "Włamanie",
+          "region_enter": "Wejście w strefę",
+          "region_exit": "Wyjście ze strefy",
+          "video_tamper": "Sabotaż",
+          "alarm_in": "Wejście alarmowe",
+          "face": "Twarz",
+          "plate": "Tablica rejestracyjna"
+        }
       }
     },
     "binary_sensor": {
@@ -436,6 +452,36 @@
       },
       "ocpp_problem": {
         "name": "Problem"
+      },
+      "video_input": {
+        "name": "Wejście"
+      },
+      "intercom_call": {
+        "name": "Połączenie"
+      },
+      "nvr_detection_vehicle": {
+        "name": "Pojazd"
+      },
+      "nvr_detection_line_crossing": {
+        "name": "Przekroczenie linii"
+      },
+      "nvr_detection_intrusion": {
+        "name": "Włamanie"
+      },
+      "nvr_detection_region_enter": {
+        "name": "Wejście w strefę"
+      },
+      "nvr_detection_region_exit": {
+        "name": "Wyjście ze strefy"
+      },
+      "nvr_detection_alarm_in": {
+        "name": "Wejście alarmowe"
+      },
+      "nvr_detection_face": {
+        "name": "Twarz"
+      },
+      "nvr_detection_plate": {
+        "name": "Tablica rejestracyjna"
       }
     },
     "switch": {
@@ -447,6 +493,9 @@
       },
       "ocpp_auto_charge": {
         "name": "Automatyczne ładowanie"
+      },
+      "nvr_detection": {
+        "name": "Detekcja {detection}"
       }
     },
     "update": {

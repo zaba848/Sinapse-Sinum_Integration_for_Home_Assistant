@@ -103,6 +103,8 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         track_removals=False,
         store_attr="video_devices",
         list_getter="get_video_devices",
+        patch_getter="patch_video_device",
+        commands=True,
     ),
 )
 
