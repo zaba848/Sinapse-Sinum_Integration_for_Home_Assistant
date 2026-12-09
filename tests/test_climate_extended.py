@@ -679,7 +679,7 @@ class TestSinumFanCoilClimateExtended:
         c.client.patch_sbus_device = AsyncMock(return_value={})
         await entity.async_set_fan_mode("2")
         payload = c.client.patch_sbus_device.await_args.args[1]
-        assert payload["fan.manual_fan_gear"] == "second"
+        assert payload["fan"] == {"manual_fan_gear": "second"}
 
     @pytest.mark.asyncio
     async def test_set_fan_mode_unknown_logs_warning(self, caplog):

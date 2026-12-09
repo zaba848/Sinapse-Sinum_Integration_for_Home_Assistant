@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import SinumConfigEntry
 from ._bus_registry import bus_patch_method
 from ._bus_registry import bus_store as _shared_bus_store
-from .climate_fan_coil import _fan_coil_device_info
+from .climate_fan_coil import _fan_coil_device_info, _gear_payload
 from .const import (
     STYPE_FAN_COIL,
     WTYPE_FAN_COIL,
@@ -198,7 +198,7 @@ class SinumFanCoilFan(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordina
             _LOGGER.warning("Unknown fan preset mode: %s", preset_mode)
             return
         try:
-            updated = await self._patch({"fan.manual_fan_gear": gear})
+            updated = await self._patch(_gear_payload(gear))
         except Exception as err:
             raise HomeAssistantError(f"Cannot set fan gear: {err}") from err
         if updated:
@@ -210,7 +210,7 @@ class SinumFanCoilFan(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordina
         if preset_mode:
             gear = _PRESET_TO_GEAR.get(preset_mode)
             if gear:
-                payload["fan.manual_fan_gear"] = gear
+                payload.update(_gear_payload(gear))
         if not self.is_on:
             payload["work_mode"] = "automatic"
         return payload
