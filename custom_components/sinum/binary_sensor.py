@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
 from ._bus_registry import bus_store
+from .binary_sensor_ocpp import build_ocpp_binary_sensors
 from .binary_sensor_parent import SinumParentErrorSensor, SinumParentOnlineSensor  # noqa: F401
 from .const import (
     DOMAIN,
@@ -265,6 +266,7 @@ async def async_setup_entry(
     entities: list[BinarySensorEntity] = []
     _add_bus_binary_sensors(coordinator, entities, entry.entry_id)
     _add_parent_binary_sensors(coordinator, entities, entry.entry_id)
+    entities.extend(build_ocpp_binary_sensors(coordinator, entry.entry_id))
     async_add_entities(entities)
 
 

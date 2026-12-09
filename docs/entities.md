@@ -19,6 +19,7 @@
 - [Update](#update)
 - [Alarm Control Panel](#alarm-control-panel)
 - [Camera](#camera)
+- [EV Charger — OCPP](#ev-charger--ocpp)
 - [Device Availability](#device-availability)
 
 ---
@@ -28,9 +29,9 @@
 | Platform | Description | Buses |
 |---|---|---|
 | `climate` | Thermostats, fan coils, regulators, heat pump manager | Virtual, WTP, SBUS |
-| `sensor` | Temperature, humidity, CO₂, energy, diagnostics, and more | Virtual, WTP, SBUS, LoRa, SLINK, Modbus |
-| `binary_sensor` | Flood, motion, opening, smoke, valve state, connectivity | WTP, SBUS, LoRa |
-| `switch` | Relays, electric strike, valve pump, common valve | Virtual, WTP, SBUS, LoRa |
+| `sensor` | Temperature, humidity, CO₂, energy, diagnostics, EV charger values, and more | Virtual, WTP, SBUS, LoRa, SLINK, Modbus, OCPP |
+| `binary_sensor` | Flood, motion, opening, smoke, valve state, connectivity, EV charging state | WTP, SBUS, LoRa, OCPP |
+| `switch` | Relays, electric strike, valve pump, common valve, EV charging | Virtual, WTP, SBUS, LoRa, OCPP |
 | `cover` | Blind controllers, gates | Virtual, WTP, SBUS |
 | `light` | Dimmers, RGB controllers | Virtual, WTP, SBUS |
 | `event` | Physical button press events | WTP, SBUS |
@@ -417,6 +418,26 @@ IP and ONVIF cameras (`ip_camera`, `onvif_camera`) configured in Sinum are expos
 - **Brand**: populated from hub `variant` field (e.g. `hikvision`); `generic` variants show no brand.
 - **Extra attributes**: `video_type`, `ip`, `port`, `url_path`, `mac`, `status`, `purpose`, `room_id` — credentials are never exposed.
 - **Availability**: follows `CoordinatorEntity.available` (coordinator `last_update_success`).
+
+---
+
+## EV Charger — OCPP
+
+Charge points connected over OCPP (bus `ocpp`, device type `car_charger`) need firmware that exposes `/api/v1/devices/ocpp` (Sinum API 1.26). Older firmware answers 404 and no entities are created. Implemented from the API documentation; not yet checked against a real charger.
+
+| Entity | Platform | Source | Notes |
+|---|---|---|---|
+| Connector status | `sensor` (enum) | `connector_status` | available, preparing, charging, suspended_evse, suspended_ev, finishing, reserved, unavailable, faulted |
+| Charge power | `sensor` | `charge_power` | mW → W |
+| Vehicle battery | `sensor` | `soc` | % |
+| Charger temperature | `sensor` (diagnostic) | `temperature` | ×0.1 °C |
+| Energy charged: total, today | `sensor` | `energy_charged_total`, `energy_charged_today` | Wh, `total_increasing` |
+| Phase 1–3 power, voltage, current | `sensor` (diagnostic) | `phase_N.active_power`, `.voltage`, `.current` | mW, mV, mA → W, V, A. Phase 1 is enabled by default; a phase the charger does not report gets no entity |
+| Charging, Vehicle connected, Problem | `binary_sensor` | `connector_status` | Problem = `faulted` |
+| Charging | `switch` | `connector_status`; commands `start_charge` / `stop_charge` | On while charging; no optimistic state, the hub answer and WebSocket events update it |
+| Auto charge | `switch` (config) | charge point (parent) `auto_charge` | `PATCH /parent-devices/ocpp/{id}`; only when the charge point reports the setting |
+
+The charger device carries the charge point id as serial number and its software version; the charge point is its parent device.
 
 ---
 

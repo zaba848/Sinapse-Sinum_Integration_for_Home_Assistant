@@ -26,6 +26,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum local API 1.26.0 documentation (2026-12-09).
 
 ### Added
+- **OCPP car chargers** (Sinum API 1.26, bus `ocpp`) — per charger: connector status, charge power, vehicle battery, temperature, energy charged (total and today), per-phase power/voltage/current, binary sensors (charging, vehicle connected, problem), a charging switch (`start_charge` / `stop_charge`) and the charge point's `auto_charge` switch. Firmware without `/devices/ocpp` (404) creates nothing. Implemented from the API documentation; not yet checked against a real charger (the lab boards run firmware alpha.9, which has no such endpoint).
 - **WTP blind tilt** — WTP `blind_controller` now exposes `SET_TILT_POSITION` when the hub reports `current_tilt`/`target_tilt` (same auto-detection as SBUS).
 
 ### Fixed
@@ -47,7 +48,7 @@ Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum lo
 - **WTP/SBUS blind entities** share one `cover_bus.SinumBusBlindCover` base (store/PATCH via `_bus_registry`); `cover_wtp.py`/`cover_sbus.py` are thin subclasses.
 
 ### Quality
-- 2092 tests passing, 5 skipped; 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
+- 2158 tests passing, 5 skipped; 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
 
 ## [0.8.2] — 2026-07-15
 

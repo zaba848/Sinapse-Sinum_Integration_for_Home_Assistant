@@ -121,7 +121,7 @@ class TestLegacyCommandPayload:
 
 
 class TestBusCommandMethod:
-    @pytest.mark.parametrize("bus", ["virtual", "wtp", "sbus", "slink", "lora"])
+    @pytest.mark.parametrize("bus", ["virtual", "wtp", "sbus", "slink", "lora", "ocpp"])
     async def test_binds_the_bus_name(self, bus):
         coordinator = MagicMock()
         coordinator.client.command_device = AsyncMock(return_value={"id": 1})

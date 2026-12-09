@@ -19,6 +19,9 @@ from .const import (
     API_MODBUS_DEVICE,
     API_MODBUS_DEVICES,
     API_NOTIFICATIONS,
+    API_OCPP_DEVICE,
+    API_OCPP_DEVICES,
+    API_OCPP_PARENT,
     API_PARENT_DEVICES,
     API_ROOMS,
     API_SBUS_DEVICE,
@@ -180,6 +183,19 @@ class DevicesMixin:
             API_ALARM_COMMAND.format(id=device_id, command=command),
             json=payload,
         )
+
+    # ------------------------------------------------------------ OCPP chargers
+
+    async def get_ocpp_devices(self) -> list[dict[str, Any]]:
+        result = await self._request("GET", API_OCPP_DEVICES)
+        return _list_result(result, "ocpp", "devices")
+
+    async def get_ocpp_device(self, device_id: int) -> dict[str, Any]:
+        return await self._request("GET", API_OCPP_DEVICE.format(id=device_id))
+
+    async def patch_ocpp_parent(self, parent_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        """PATCH a charge point (parent device): ``auto_charge`` is its writable setting."""
+        return await self._request("PATCH", API_OCPP_PARENT.format(id=parent_id), json=payload)
 
     # ------------------------------------------------------------ LoRa devices
 

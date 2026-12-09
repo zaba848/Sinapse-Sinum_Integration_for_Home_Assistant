@@ -47,12 +47,14 @@ def _apply_optional_stores(
     modbus: list[Any] | None,
     video: list[Any] | None,
     slink: list[Any] | None = None,
+    ocpp: list[Any] | None = None,
 ) -> None:
     updates = {
         "alarm_zones": alarm,
         "modbus_devices": modbus,
         "video_devices": video,
         "slink_devices": slink,
+        "ocpp_devices": ocpp,
     }
     for attr, raw in updates.items():
         indexed = _maybe_index_list(raw)
