@@ -27,3 +27,6 @@ diagnose_*.py
 test_live_*.py
 *_live_*.py
 .claude/
+
+# Internal Sinum Lua manual — local reference only, not for the public repo
+docs/reference/

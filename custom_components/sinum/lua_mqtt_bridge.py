@@ -9,7 +9,7 @@ at runtime (HACS installations do not necessarily ship lua_scripts/).
 from __future__ import annotations
 
 _TEMPLATE = """\
--- Sinapse MQTT Bridge v0.8.1 (Full Device Coverage)
+-- Sinapse MQTT Bridge v0.8.3 (Full Device Coverage)
 -- Creator: zaba848 (Home Assistant Sinum Integration)
 --
 -- LICENSE: Proprietary Software
@@ -72,7 +72,8 @@ local OPTIONAL_FIELDS = {{
     "schedule_id",
     "brightness", "led_color", "white_temperature", "color_mode", "target_level",
     "last_set_target_opening", "action_in_progress", "last_set_target_tilt",
-    "current_opening", "target_opening",
+    "current_opening", "target_opening", "current_tilt", "target_tilt",
+    "configuration_completed", "labels",
     "co2", "pm1", "pm25", "pm10", "illuminance", "pressure",
     "total_active_power", "energy_consumed_total",
     "fan_operation_mode",
@@ -119,11 +120,23 @@ local function device_snapshot(device)
     return snap
 end
 
-local function find_device(device_id)
+local function lookup(container, device_id)
+    local ok, device = pcall(function() return container[device_id] end)
+    if ok and device then return device end
+    return nil
+end
+
+-- Device IDs are only unique within one bus (wtp[5] ~= sbus[5]), so resolve the
+-- container from event.source.type. Firmware without source.type falls back to
+-- the first container holding the ID.
+local function find_device(source)
+    local wanted = source.type
     for _, container_entry in ipairs(CONTAINERS) do
         local source_type, container = container_entry[1], container_entry[2]
-        local ok, device = pcall(function() return container[device_id] end)
-        if ok and device then return device, source_type end
+        if wanted == nil or wanted == "" or wanted == source_type then
+            local device = lookup(container, source.id)
+            if device then return device, source_type end
+        end
     end
     return nil, nil
 end
@@ -152,7 +165,7 @@ if event.type == EVENTS.INIT then
 end
 
 if event.type == EVENTS.CHANGE and event.source and event.source.id ~= 0 then
-    local device, source_type = find_device(event.source.id)
+    local device, source_type = find_device(event.source)
     if device and source_type then
         local snap = device_snapshot(device)
         snap.source = source_type

@@ -88,7 +88,8 @@ http_server:on("GET", "/sinapse/floors", function(req, res)
             return {
                 id    = f:getValue("id"),
                 name  = f:getValue("name"),
-                level = f:getValue("level"),
+                -- floor.level was removed in Lua API v1.26; reading it raises
+                level = safe_get(f, "level"),
             }
         end)
         if ok and entry and entry.id then
@@ -96,9 +97,10 @@ http_server:on("GET", "/sinapse/floors", function(req, res)
         end
     end
 
-    -- Sort by level so ground floor (0) comes first
+    -- Sort by level (older firmware) so ground floor (0) comes first, then by id
     table.sort(floors, function(a, b)
-        return (a.level or 0) < (b.level or 0)
+        if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+        return a.id < b.id
     end)
 
     res:body(JSON:encode(floors))
