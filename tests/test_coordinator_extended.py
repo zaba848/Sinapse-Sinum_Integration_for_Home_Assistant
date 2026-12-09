@@ -5,8 +5,14 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from custom_components.sinum.api import SinumConnectionError
+from custom_components.sinum.api import (
+    SinumAuthError,
+    SinumConnectionError,
+    SinumNotSupportedError,
+)
 from custom_components.sinum.coordinator import (
     SinumCoordinator,
     _build_parent_maps,
@@ -538,3 +544,65 @@ class TestCoordinatorWebRTCMethods:
         coordinator = self._make_coordinator()
         coordinator.video_devices = {}
         assert coordinator.video_device_ips == frozenset()
+
+
+class TestUnreachableHubFailsFast:
+    """An unreachable hub used to hold the whole cycle for 17 connect timeouts (~224 s)."""
+
+    def _make_coordinator(self, mock_client):
+        hass = MagicMock()
+        with patch("homeassistant.helpers.frame.report_usage", return_value=None):
+            return SinumCoordinator(hass, mock_client, scan_interval=30)
+
+    @pytest.mark.asyncio
+    async def test_first_refresh_stops_after_one_request(self, mock_client):
+        mock_client.get_hub_info = AsyncMock(side_effect=SinumConnectionError("Host is down"))
+        coordinator = self._make_coordinator(mock_client)
+        with pytest.raises(UpdateFailed, match="Cannot reach Sinum hub: Host is down"):
+            await coordinator._async_update_data()
+        assert mock_client.get_hub_info.await_count == 1
+        mock_client.get_rooms.assert_not_awaited()
+        mock_client.get_wtp_devices.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_hub_without_the_info_endpoint_fails_fast_too(self, mock_client):
+        mock_client.get_hub_info = AsyncMock(side_effect=SinumNotSupportedError("404"))
+        coordinator = self._make_coordinator(mock_client)
+        with pytest.raises(UpdateFailed, match="Cannot reach Sinum hub"):
+            await coordinator._async_update_data()
+        mock_client.get_rooms.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_rejected_credentials_still_start_reauth(self, mock_client):
+        mock_client.get_hub_info = AsyncMock(side_effect=SinumAuthError("401"))
+        coordinator = self._make_coordinator(mock_client)
+        with pytest.raises(ConfigEntryAuthFailed):
+            await coordinator._async_update_data()
+
+    @pytest.mark.asyncio
+    async def test_healthy_cycles_pay_no_extra_request(self, mock_client):
+        coordinator = self._make_coordinator(mock_client)
+        await coordinator._async_update_data()  # hub unknown: probe + the cycle's own request
+        assert mock_client.get_hub_info.await_count == 2
+        await coordinator._async_update_data()  # hub known, last cycle fine: no probe
+        assert mock_client.get_hub_info.await_count == 3
+
+    @pytest.mark.asyncio
+    async def test_probe_runs_again_after_a_failed_cycle(self, mock_client):
+        coordinator = self._make_coordinator(mock_client)
+        await coordinator._async_update_data()  # hub info is now cached
+        coordinator.last_update_success = False
+        mock_client.get_hub_info = AsyncMock(side_effect=SinumConnectionError("still down"))
+        mock_client.get_rooms.reset_mock()
+        with pytest.raises(UpdateFailed, match="still down"):
+            await coordinator._async_update_data()
+        mock_client.get_rooms.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_recovery_after_a_failed_cycle(self, mock_client):
+        coordinator = self._make_coordinator(mock_client)
+        await coordinator._async_update_data()
+        coordinator.last_update_success = False
+        data = await coordinator._async_update_data()  # hub answers again
+        assert data is not None
+
