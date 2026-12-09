@@ -266,7 +266,7 @@ class TestFanCoilFanAnalogOutput:
         entity.async_write_ha_state = MagicMock()
         await entity.async_set_percentage(65)
         entity.coordinator.client.patch_sbus_device.assert_called_once_with(
-            1, {"fan.manual_fan_gear": "second"}
+            1, {"fan": {"manual_fan_gear": "second"}}
         )
 
     @pytest.mark.asyncio
@@ -293,7 +293,7 @@ class TestFanCoilFanCommands:
         entity.async_write_ha_state = MagicMock()
         await entity.async_set_preset_mode("2")
         entity.coordinator.client.patch_sbus_device.assert_called_once_with(
-            1, {"fan.manual_fan_gear": "second"}
+            1, {"fan": {"manual_fan_gear": "second"}}
         )
 
     @pytest.mark.asyncio
@@ -303,7 +303,7 @@ class TestFanCoilFanCommands:
         entity.async_write_ha_state = MagicMock()
         await entity.async_set_preset_mode("3")
         entity.coordinator.client.patch_wtp_device.assert_called_once_with(
-            1, {"fan.manual_fan_gear": "third"}
+            1, {"fan": {"manual_fan_gear": "third"}}
         )
 
     @pytest.mark.asyncio
@@ -339,7 +339,7 @@ class TestFanCoilFanCommands:
         entity.async_write_ha_state = MagicMock()
         await entity.async_turn_on(preset_mode="2")
         call_args = entity.coordinator.client.patch_sbus_device.call_args[0][1]
-        assert call_args["fan.manual_fan_gear"] == "second"
+        assert call_args["fan"] == {"manual_fan_gear": "second"}
 
     @pytest.mark.asyncio
     async def test_turn_on_already_on_no_preset_is_noop(self):
@@ -356,7 +356,7 @@ class TestFanCoilFanCommands:
         entity.async_write_ha_state = MagicMock()
         await entity.async_turn_on(preset_mode="99")
         call_args = entity.coordinator.client.patch_sbus_device.call_args[0][1]
-        assert "fan.manual_fan_gear" not in call_args
+        assert "fan" not in call_args
         assert call_args["work_mode"] == "automatic"
 
     @pytest.mark.asyncio
@@ -455,7 +455,7 @@ class TestFanCoilFanCommands:
     def test_turn_on_payload_with_preset_and_on(self):
         entity = _make_fan_entity(_fan_coil_device(work_mode="automatic"))
         payload = entity._turn_on_payload("2")
-        assert payload == {"fan.manual_fan_gear": "second"}
+        assert payload == {"fan": {"manual_fan_gear": "second"}}
 
     def test_turn_on_payload_off_no_preset(self):
         entity = _make_fan_entity(_fan_coil_device(work_mode="off"))

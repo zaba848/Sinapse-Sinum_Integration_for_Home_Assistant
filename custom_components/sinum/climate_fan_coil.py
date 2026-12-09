@@ -42,6 +42,16 @@ _FAN_MODE_TO_GEAR: dict[str, str] = {v: k for k, v in _GEAR_TO_FAN_MODE.items()}
 _FAN_MODES: list[str] = ["1", "2", "3"]
 
 
+def _gear_payload(gear: str) -> dict[str, Any]:
+    """Body that sets the manual fan gear.
+
+    ``fan`` is an object in the API; a dotted ``"fan.manual_fan_gear"`` key is not
+    recognised and the hub answers HTTP 304 without changing anything (checked on a
+    lab SBUS fan coil, firmware 1.26.0-alpha.9).
+    """
+    return {"fan": {"manual_fan_gear": gear}}
+
+
 def _fan_coil_features(device: dict[str, Any]) -> ClimateEntityFeature:
     features = ClimateEntityFeature(0)
     if "target_temperature" in device:
@@ -152,7 +162,7 @@ class SinumFanCoilClimate(_BusClimateMixin, CoordinatorEntity[SinumCoordinator],
             _LOGGER.warning("Unknown fan mode: %s", fan_mode)
             return
         try:
-            updated = await self._patch({"fan.manual_fan_gear": gear})
+            updated = await self._patch(_gear_payload(gear))
         except Exception as err:
             raise HomeAssistantError(f"Cannot set fan mode: {err}") from err
         if updated:

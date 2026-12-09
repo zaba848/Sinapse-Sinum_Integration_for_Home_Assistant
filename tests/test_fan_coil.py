@@ -161,7 +161,7 @@ class TestSinumFanCoilClimate:
         await entity.async_set_fan_mode("3")
 
         coordinator.client.patch_sbus_device.assert_called_once_with(
-            13, {"fan.manual_fan_gear": "third"}
+            13, {"fan": {"manual_fan_gear": "third"}}
         )
 
     @pytest.mark.asyncio
@@ -333,3 +333,20 @@ class TestSinumFanCoilClimate:
         entity, _ = _make_fan_coil(device, source="wtp", device_id=25)
 
         assert entity._attr_supported_features == ClimateEntityFeature.FAN_MODE
+
+
+class TestGearPayload:
+    """Hardware, firmware 1.26.0-alpha.9: ``fan`` is an object. PATCH {"fan.manual_fan_gear": ...}
+    answers HTTP 304 and changes nothing; PATCH {"fan": {"manual_fan_gear": ...}} sets the gear."""
+
+    @pytest.mark.parametrize("gear", ["first", "second", "third"])
+    def test_gear_is_sent_as_a_nested_object(self, gear):
+        from custom_components.sinum.climate_fan_coil import _gear_payload
+
+        assert _gear_payload(gear) == {"fan": {"manual_fan_gear": gear}}
+
+    def test_no_dotted_key_is_ever_sent(self):
+        from custom_components.sinum.climate_fan_coil import _gear_payload
+
+        assert not any("." in key for key in _gear_payload("second"))
+
