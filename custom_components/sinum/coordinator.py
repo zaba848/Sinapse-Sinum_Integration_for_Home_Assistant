@@ -26,7 +26,7 @@ from ._coordinator_helpers import (
     _unique_ids,
 )
 from ._webrtc import WebRtcSessionManager
-from .api import SinumAuthError, SinumClient, SinumConnectionError
+from .api import SinumAuthError, SinumClient, SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -209,7 +209,22 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_update_success_time = datetime.now()
         return data
 
+    async def _probe_hub(self) -> None:
+        """Fail fast when the hub cannot be reached.
+
+        Every request of a cycle waits for its own connect timeout, so an unreachable hub held
+        Home Assistant's startup for minutes (17 requests, two at a time, 25 s each). One request
+        settles it. Only done while the hub is still unknown or the last cycle failed.
+        """
+        if self.hub_info and self.last_update_success:
+            return
+        try:
+            await self.client.get_hub_info()
+        except (SinumConnectionError, SinumNotSupportedError) as err:
+            raise UpdateFailed(f"Cannot reach Sinum hub: {err}") from err
+
     async def _fetch_all(self) -> dict[str, Any]:
+        await self._probe_hub()
         prev_by_bus = self._removal_snapshots()
         # Metadata (rooms, scenes, ...) and device-bulk-list HTTP calls are
         # independent requests — the bulk calls only need `rooms` to process
