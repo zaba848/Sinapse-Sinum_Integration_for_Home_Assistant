@@ -14,6 +14,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._bus_registry import virtual_command_method
 from ._light_helpers import (
     _color_mode,
     _hs_to_hex,
@@ -95,40 +96,44 @@ class SinumDimmerLight(
     def color_temp_kelvin(self) -> int | None:
         return self._device.get("white_temperature")
 
-    def _turn_on_payload(self, kwargs: dict[str, Any]) -> dict[str, Any]:
-        payload: dict[str, Any] = {"state": True}
-        if ATTR_BRIGHTNESS in kwargs:
-            payload["brightness"] = round(kwargs[ATTR_BRIGHTNESS] / 255 * 100)
+    # ``led_color`` and ``white_temperature`` are read-only properties of the integrator: a PATCH
+    # is refused ("Parameter is read only"). Colour, temperature and brightness are commands.
+
+    def _color_commands(self, kwargs: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
         if ATTR_HS_COLOR in kwargs:
             h, s = kwargs[ATTR_HS_COLOR]
-            payload["led_color"] = _hs_to_hex(h, s)
-        self._apply_color_temp_payload(payload, kwargs)
-        return payload
-
-    def _apply_color_temp_payload(self, payload: dict[str, Any], kwargs: dict[str, Any]) -> None:
+            return [("set_color", {"set_color": [_hs_to_hex(h, s)]})]
         if ATTR_COLOR_TEMP_KELVIN not in kwargs:
-            return
+            return []
         kelvin = kwargs[ATTR_COLOR_TEMP_KELVIN]
         if self._device.get("led_strip_type", "").lower() == "rgb":
-            payload["led_color"] = _kelvin_to_hex(kelvin)
-            return
-        payload["white_temperature"] = kelvin
+            return [("set_color", {"set_color": [_kelvin_to_hex(kelvin)]})]
+        return [("set_temperature", {"set_temperature": [kelvin]})]
+
+    def _turn_on_commands(self, kwargs: dict[str, Any]) -> list[tuple[str, dict[str, Any] | None]]:
+        commands: list[tuple[str, dict[str, Any] | None]] = (
+            [] if self.is_on else [("turn_on", None)]
+        )
+        commands += self._color_commands(kwargs)
+        if ATTR_BRIGHTNESS in kwargs:
+            level = max(1, round(kwargs[ATTR_BRIGHTNESS] / 255 * 100))
+            commands.append(("set_brightness", {"set_brightness": [level]}))
+        return commands or [("turn_on", None)]
+
+    async def _send(self, commands: list[tuple[str, dict[str, Any] | None]], err_msg: str) -> None:
+        send = virtual_command_method(self.coordinator)
+        try:
+            for command, body in commands:
+                updated = await send(self._device_id, command, body)
+                device = self.coordinator.virtual_devices.get(self._device_id)
+                if device is not None:
+                    device.update(updated)
+        except Exception as err:
+            raise HomeAssistantError(f"{err_msg}: {err}") from err
+        self.async_write_ha_state()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        payload = self._turn_on_payload(kwargs)
-        try:
-            updated = await self.coordinator.client.patch_virtual_device(self._device_id, payload)
-        except Exception as err:
-            raise HomeAssistantError(f"Cannot turn on: {err}") from err
-        self.coordinator.virtual_devices[self._device_id].update(updated)
-        self.async_write_ha_state()
+        await self._send(self._turn_on_commands(kwargs), "Cannot turn on")
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        try:
-            updated = await self.coordinator.client.patch_virtual_device(
-                self._device_id, {"state": False}
-            )
-        except Exception as err:
-            raise HomeAssistantError(f"Cannot turn off: {err}") from err
-        self.coordinator.virtual_devices[self._device_id].update(updated)
-        self.async_write_ha_state()
+        await self._send([("turn_off", None)], "Cannot turn off")

@@ -273,52 +273,100 @@ class TestSinumDimmerLight:
         )
         assert entity.color_mode == ColorMode.HS
 
+    # Hardware, firmware 1.26.0-alpha.9: PATCH led_color / white_temperature is refused
+    # ("Parameter is read only"); colour, temperature and brightness are commands.
+
+    @staticmethod
+    def _sent(coordinator) -> list[tuple]:
+        return [c.args for c in coordinator.client.command_device.await_args_list]
+
+    def _make_off(self, **extra):
+        entity, coordinator = self._make(
+            {"id": 1, "type": VTYPE_DIMMER_RGB, "name": "D", "state": False} | extra
+        )
+        coordinator.client.command_device = AsyncMock(return_value={"state": True})
+        return entity, coordinator
+
     @pytest.mark.asyncio
     async def test_async_turn_on_basic(self):
-        entity, coordinator = self._make(
-            {"id": 1, "type": VTYPE_DIMMER_RGB, "name": "D", "state": "off"}
-        )
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={"state": True})
+        entity, coordinator = self._make_off()
         await entity.async_turn_on()
-        coordinator.client.patch_virtual_device.assert_awaited_once()
-        payload = coordinator.client.patch_virtual_device.await_args.args[1]
-        assert payload["state"] is True
+        assert self._sent(coordinator) == [("virtual", 1, "turn_on", None)]
+        assert coordinator.virtual_devices[1]["state"] is True
+
+    @pytest.mark.asyncio
+    async def test_turn_on_an_already_on_light_without_attributes_still_sends_turn_on(self):
+        entity, coordinator = self._make_off(state=True)
+        await entity.async_turn_on()
+        assert self._sent(coordinator) == [("virtual", 1, "turn_on", None)]
 
     @pytest.mark.asyncio
     async def test_async_turn_on_with_brightness(self):
-        entity, coordinator = self._make(
-            {"id": 1, "type": VTYPE_DIMMER_RGB, "name": "D", "state": "off"}
-        )
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+        entity, coordinator = self._make_off()
         await entity.async_turn_on(**{ATTR_BRIGHTNESS: 128})
-        payload = coordinator.client.patch_virtual_device.await_args.args[1]
-        assert "brightness" in payload
-        assert payload["brightness"] == round(128 / 255 * 100)
+        assert self._sent(coordinator) == [
+            ("virtual", 1, "turn_on", None),
+            ("virtual", 1, "set_brightness", {"set_brightness": [50]}),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_brightness_is_at_least_one_percent(self):
+        entity, coordinator = self._make_off(state=True)
+        await entity.async_turn_on(**{ATTR_BRIGHTNESS: 1})
+        assert self._sent(coordinator) == [("virtual", 1, "set_brightness", {"set_brightness": [1]})]
 
     @pytest.mark.asyncio
     async def test_async_turn_on_with_hs_color(self):
-        entity, coordinator = self._make({"id": 1, "type": VTYPE_DIMMER_RGB, "name": "D"})
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+        entity, coordinator = self._make_off(state=True)
         await entity.async_turn_on(**{ATTR_HS_COLOR: (0.0, 100.0)})
-        payload = coordinator.client.patch_virtual_device.await_args.args[1]
-        assert "led_color" in payload
-        assert "color_mode" not in payload
-        entity, coordinator = self._make({"id": 1, "type": VTYPE_DIMMER_RGB, "name": "D"})
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+        assert self._sent(coordinator) == [("virtual", 1, "set_color", {"set_color": ["#FF0000"]})]
+
+    @pytest.mark.asyncio
+    async def test_colour_is_sent_before_brightness(self):
+        entity, coordinator = self._make_off(state=True)
+        await entity.async_turn_on(**{ATTR_HS_COLOR: (240.0, 100.0), ATTR_BRIGHTNESS: 255})
+        assert [c[2] for c in self._sent(coordinator)] == ["set_color", "set_brightness"]
+
+    @pytest.mark.asyncio
+    async def test_color_temperature_is_a_command(self):
+        entity, coordinator = self._make_off(state=True)
         await entity.async_turn_on(**{ATTR_COLOR_TEMP_KELVIN: 4000})
-        payload = coordinator.client.patch_virtual_device.await_args.args[1]
-        assert payload["white_temperature"] == 4000
-        assert "color_mode" not in payload
+        assert self._sent(coordinator) == [
+            ("virtual", 1, "set_temperature", {"set_temperature": [4000]})
+        ]
+
+    @pytest.mark.asyncio
+    async def test_color_temperature_on_an_rgb_strip_becomes_a_colour(self):
+        entity, coordinator = self._make_off(state=True, led_strip_type="rgb")
+        await entity.async_turn_on(**{ATTR_COLOR_TEMP_KELVIN: 4000})
+        [(_, _, command, body)] = self._sent(coordinator)
+        assert command == "set_color"
+        assert body["set_color"][0].startswith("#")
 
     @pytest.mark.asyncio
     async def test_async_turn_off(self):
-        entity, coordinator = self._make(
-            {"id": 1, "type": VTYPE_DIMMER_RGB, "name": "D", "state": "on"}
-        )
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+        entity, coordinator = self._make_off(state=True)
         await entity.async_turn_off()
-        payload = coordinator.client.patch_virtual_device.await_args.args[1]
-        assert payload["state"] is False
+        assert self._sent(coordinator) == [("virtual", 1, "turn_off", None)]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("method", "kwargs"), [("async_turn_on", {}), ("async_turn_off", {})])
+    async def test_hub_error_is_a_homeassistant_error(self, method, kwargs):
+        from homeassistant.exceptions import HomeAssistantError
+
+        entity, coordinator = self._make_off()
+        coordinator.client.command_device = AsyncMock(
+            side_effect=Exception("Validation error: led_color: Parameter is read only")
+        )
+        with pytest.raises(HomeAssistantError, match="read only"):
+            await getattr(entity, method)(**kwargs)
+
+    @pytest.mark.asyncio
+    async def test_device_removed_while_commanding_does_not_crash(self):
+        entity, coordinator = self._make_off()
+        coordinator.virtual_devices.clear()
+        await entity.async_turn_on()
+        entity.async_write_ha_state.assert_called_once()
 
 
 class TestSinumBusDimmerLight:
@@ -1337,7 +1385,7 @@ class TestRemainingLightCoverage:
     async def test_dimmer_turn_on_kelvin_non_rgb_uses_white_temperature(self):
         device = {"id": 1, "type": VTYPE_DIMMER_RGB, "state": False, "led_strip_type": "rgbww"}
         coordinator = _make_coordinator(virtual={1: device})
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         from unittest.mock import patch as _patch
 
         with _patch("homeassistant.helpers.frame.report_usage", return_value=None):
@@ -1345,15 +1393,16 @@ class TestRemainingLightCoverage:
 
         await entity.async_turn_on(**{ATTR_COLOR_TEMP_KELVIN: 3200})
 
-        coordinator.client.patch_virtual_device.assert_awaited_once_with(
-            1, {"state": True, "white_temperature": 3200}
-        )
+        assert [c.args for c in coordinator.client.command_device.await_args_list] == [
+            ("virtual", 1, "turn_on", None),
+            ("virtual", 1, "set_temperature", {"set_temperature": [3200]}),
+        ]
 
     @pytest.mark.asyncio
     async def test_dimmer_turn_on_kelvin_rgb_uses_led_color(self):
         device = {"id": 1, "type": VTYPE_DIMMER_RGB, "state": False, "led_strip_type": "rgb"}
         coordinator = _make_coordinator(virtual={1: device})
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         from unittest.mock import patch as _patch
 
         with _patch("homeassistant.helpers.frame.report_usage", return_value=None):
@@ -1361,9 +1410,9 @@ class TestRemainingLightCoverage:
 
         await entity.async_turn_on(**{ATTR_COLOR_TEMP_KELVIN: 3200})
 
-        called_payload = coordinator.client.patch_virtual_device.await_args.args[1]
-        assert called_payload["state"] is True
-        assert called_payload["led_color"].startswith("#")
+        sent = [c.args for c in coordinator.client.command_device.await_args_list]
+        assert [c[2] for c in sent] == ["turn_on", "set_color"]
+        assert sent[1][3]["set_color"][0].startswith("#")
 
     @pytest.mark.asyncio
     async def test_bus_dimmer_restore_returns_early_when_device_present(self):
