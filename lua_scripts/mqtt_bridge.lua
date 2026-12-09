@@ -1,11 +1,11 @@
--- Sinapse MQTT Bridge v0.8.1 (Full Device Coverage)
+-- Sinapse MQTT Bridge v0.8.3 (Full Device Coverage)
 -- Creator: zaba848 (Home Assistant Sinum Integration)
 --
 -- LICENSE: Proprietary Software
 -- Copyright (c) 2026 Tomasz Panek. All Rights Reserved.
 -- See LICENSE file for full terms. Commercial licensing: zaba9214@gmail.com
 --
--- Last updated: 2026-06-18
+-- Last updated: 2026-09-28
 --
 -- Supported device types:
 -- ✅ Virtual: thermostat, relay_integrator, blind_controller_integrator, gate, wicket,
@@ -72,7 +72,8 @@ local OPTIONAL_FIELDS = {
     "brightness", "led_color", "white_temperature", "color_mode", "target_level",
     -- Window coverings (blinds, roller shades)
     "last_set_target_opening", "action_in_progress", "last_set_target_tilt",
-    "current_opening", "target_opening",
+    "current_opening", "target_opening", "current_tilt", "target_tilt",
+    "configuration_completed", "labels",
     -- Sensors (air quality, environmental)
     "co2", "pm1", "pm25", "pm10", "illuminance", "pressure",
     -- Energy monitoring
@@ -128,11 +129,23 @@ local function device_snapshot(device)
     return snap
 end
 
-local function find_device(device_id)
+local function lookup(container, device_id)
+    local ok, device = pcall(function() return container[device_id] end)
+    if ok and device then return device end
+    return nil
+end
+
+-- Device IDs are only unique within one bus (wtp[5] ~= sbus[5]), so resolve the
+-- container from event.source.type. Firmware without source.type falls back to
+-- the first container holding the ID.
+local function find_device(source)
+    local wanted = source.type
     for _, container_entry in ipairs(CONTAINERS) do
         local source_type, container = container_entry[1], container_entry[2]
-        local ok, device = pcall(function() return container[device_id] end)
-        if ok and device then return device, source_type end
+        if wanted == nil or wanted == "" or wanted == source_type then
+            local device = lookup(container, source.id)
+            if device then return device, source_type end
+        end
     end
     return nil, nil
 end
@@ -162,7 +175,7 @@ if event.type == EVENTS.INIT then
 end
 
 if event.type == EVENTS.CHANGE and event.source and event.source.id ~= 0 then
-    local device, source_type = find_device(event.source.id)
+    local device, source_type = find_device(event.source)
     if device and source_type then
         local snap = device_snapshot(device)
         snap.source = source_type

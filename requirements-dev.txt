@@ -4,3 +4,5 @@ aioresponses==0.7.9
 ruff==0.15.20
 mypy==2.2.0
 radon==6.0.1
+# Executes the embedded Lua scripts in tests (tests/test_lua_scripts_runtime.py)
+lupa==2.8
