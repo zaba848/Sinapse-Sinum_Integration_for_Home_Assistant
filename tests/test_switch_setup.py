@@ -275,16 +275,16 @@ class TestSinumWicketSwitch:
     @pytest.mark.asyncio
     async def test_async_turn_on_sends_unlock(self):
         entity, coordinator = self._make("locked")
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={"state": "unlocked"})
+        coordinator.client.command_device = AsyncMock(return_value={"state": "unlocked"})
         await entity.async_turn_on()
-        coordinator.client.patch_virtual_device.assert_awaited_once_with(2, {"command": "unlock"})
+        coordinator.client.command_device.assert_awaited_once_with("virtual", 2, "unlock", None)
 
     @pytest.mark.asyncio
     async def test_async_turn_off_sends_lock(self):
         entity, coordinator = self._make("unlocked")
-        coordinator.client.patch_virtual_device = AsyncMock(return_value={"state": "locked"})
+        coordinator.client.command_device = AsyncMock(return_value={"state": "locked"})
         await entity.async_turn_off()
-        coordinator.client.patch_virtual_device.assert_awaited_once_with(2, {"command": "lock"})
+        coordinator.client.command_device.assert_awaited_once_with("virtual", 2, "lock", None)
 
 
 class TestSinumBusRelaySwitch:

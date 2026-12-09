@@ -10,6 +10,9 @@ Bus types covered:
   - LoRa (relay)
   - Alarm (arm/disarm commands with PIN)
   - MQTT bridge (state topic routing, event firing)
+
+Blind, gate and wicket commands go to POST /devices/<bus>/<id>/command/<command>
+(documented API). The pre-1.26 PATCH {"command": ...} form is ignored by the hub (HTTP 304).
 """
 
 from __future__ import annotations
@@ -93,21 +96,26 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(7, {"command": "unlock"})
+            await client.command_device("virtual", 7, "unlock")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "unlock"}
+        call_args = session.request.await_args
+        assert call_args.args[0] == "POST"
+        assert call_args.args[1] == f"{BASE}/api/v1/devices/virtual/7/command/unlock"
+        assert call_args.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_virtual_wicket_lock(self):
         session = MagicMock(spec=aiohttp.ClientSession)
-        resp = _make_response(200, {"data": {"id": 7}})
+        resp = _make_response(200, {"data": {"id": 7, "state": "locked"}})
         session.request = AsyncMock(return_value=resp)
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(7, {"command": "lock"})
+            await client.command_device("virtual", 7, "lock")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "lock"}
+        call_args = session.request.await_args
+        assert call_args.args[0] == "POST"
+        assert call_args.args[1] == f"{BASE}/api/v1/devices/virtual/7/command/lock"
 
     @pytest.mark.asyncio
     async def test_virtual_dimmer_on_with_brightness(self):
@@ -142,12 +150,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(13, {"command": "open", "opening_percentage": 100})
+            await client.command_device("virtual", 13, "up")
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 100,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/13/command/up"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_virtual_blind_close_0_percent(self):
@@ -157,12 +165,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(13, {"command": "open", "opening_percentage": 0})
+            await client.command_device("virtual", 13, "down")
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 0,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/13/command/down"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_virtual_blind_stop(self):
@@ -172,9 +180,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(13, {"command": "stop"})
+            await client.command_device("virtual", 13, "stop")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "stop"}
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/13/command/stop"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_virtual_blind_set_position(self):
@@ -184,12 +195,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(13, {"command": "open", "opening_percentage": 60})
+            await client.command_device("virtual", 13, "open", {'open': 60})
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 60,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/13/command/open"
+        assert call.kwargs["json"] == {'open': 60}
 
     @pytest.mark.asyncio
     async def test_virtual_blind_tilt(self):
@@ -199,12 +210,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(13, {"command": "tilt", "tilt_percentage": 30})
+            await client.command_device("virtual", 13, "tilt", {'tilt': 30})
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "tilt",
-            "tilt_percentage": 30,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/13/command/tilt"
+        assert call.kwargs["json"] == {'tilt': 30}
 
     @pytest.mark.asyncio
     async def test_virtual_gate_full_open(self):
@@ -214,10 +225,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(14, {"command": "full_open"})
+            await client.command_device("virtual", 14, "full_open")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "full_open"}
-        assert session.request.await_args.args[1] == f"{BASE}/api/v1/devices/virtual/14"
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/14/command/full_open"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_virtual_gate_close(self):
@@ -227,9 +240,12 @@ class TestVirtualBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_virtual_device(14, {"command": "close"})
+            await client.command_device("virtual", 14, "close")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "close"}
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/virtual/14/command/close"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_virtual_climate_set_temperature(self):
@@ -342,12 +358,12 @@ class TestWtpBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_wtp_device(102, {"command": "open", "opening_percentage": 100})
+            await client.command_device("wtp", 102, "up")
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 100,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/wtp/102/command/up"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_wtp_blind_set_position(self):
@@ -357,12 +373,12 @@ class TestWtpBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_wtp_device(102, {"command": "open", "opening_percentage": 35})
+            await client.command_device("wtp", 102, "open", {'open': 35})
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 35,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/wtp/102/command/open"
+        assert call.kwargs["json"] == {'open': 35}
 
     @pytest.mark.asyncio
     async def test_wtp_blind_stop(self):
@@ -372,9 +388,12 @@ class TestWtpBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_wtp_device(102, {"command": "stop"})
+            await client.command_device("wtp", 102, "stop")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "stop"}
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/wtp/102/command/stop"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_wtp_fan_coil_set_temperature(self):
@@ -464,13 +483,12 @@ class TestSbusBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_sbus_device(201, {"command": "open", "opening_percentage": 100})
+            await client.command_device("sbus", 201, "up")
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 100,
-        }
-        assert session.request.await_args.args[1] == f"{BASE}/api/v1/devices/sbus/201"
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/sbus/201/command/up"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_sbus_blind_close(self):
@@ -480,12 +498,12 @@ class TestSbusBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_sbus_device(201, {"command": "open", "opening_percentage": 0})
+            await client.command_device("sbus", 201, "down")
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 0,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/sbus/201/command/down"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_sbus_blind_stop(self):
@@ -495,9 +513,12 @@ class TestSbusBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_sbus_device(201, {"command": "stop"})
+            await client.command_device("sbus", 201, "stop")
 
-        assert session.request.await_args.kwargs["json"] == {"command": "stop"}
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/sbus/201/command/stop"
+        assert call.kwargs["json"] == {}
 
     @pytest.mark.asyncio
     async def test_sbus_blind_set_position_45(self):
@@ -507,12 +528,12 @@ class TestSbusBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_sbus_device(201, {"command": "open", "opening_percentage": 45})
+            await client.command_device("sbus", 201, "open", {'open': 45})
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "open",
-            "opening_percentage": 45,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/sbus/201/command/open"
+        assert call.kwargs["json"] == {'open': 45}
 
     @pytest.mark.asyncio
     async def test_sbus_blind_tilt(self):
@@ -522,12 +543,12 @@ class TestSbusBusContracts:
         client = _make_client(session)
 
         with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
-            await client.patch_sbus_device(201, {"command": "tilt", "tilt_percentage": 50})
+            await client.command_device("sbus", 201, "tilt", {'tilt': 50})
 
-        assert session.request.await_args.kwargs["json"] == {
-            "command": "tilt",
-            "tilt_percentage": 50,
-        }
+        call = session.request.await_args
+        assert call.args[0] == "POST"
+        assert call.args[1] == f"{BASE}/api/v1/devices/sbus/201/command/tilt"
+        assert call.kwargs["json"] == {'tilt': 50}
 
     @pytest.mark.asyncio
     async def test_sbus_fan_coil_set_temperature(self):

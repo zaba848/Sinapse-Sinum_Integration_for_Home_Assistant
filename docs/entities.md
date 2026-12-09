@@ -203,11 +203,13 @@ Relays tagged with the `managed_by_thermostat` label in Sinum are **excluded** f
 
 ### Blind Controller — WTP (`blind_controller`)
 
-- **Features**: open, close, stop, set position (0–100%)
+- **Features**: open, close, stop, set position (0–100%), tilt when the hub reports `current_tilt`/`target_tilt`
 - **State**: `open`, `closed`, `opening`, `closing`, `stopped`
 - **Position tracking**: from hub `current_opening` field
 - **Moving detection**: `is_opening` / `is_closing` compare `target_opening` vs `current_opening`
-- **Restore on restart**: position restored from HA last-known state
+- **Restore on restart**: position and tilt restored from HA last-known state
+- **Not calibrated**: when the hub reports `configuration_completed: false`, movement commands fail with a "not calibrated" error (the hub would ignore them); stop still works
+- **Coarse positioning**: controllers without the `percent_opening_control` label only accept 0/50/100% — requested positions are snapped to the nearest step (also applies to SBUS)
 
 ### Blind Controller — Virtual Integrator (`blind_controller_integrator`)
 

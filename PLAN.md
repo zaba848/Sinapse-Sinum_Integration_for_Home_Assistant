@@ -1,7 +1,7 @@
 # Sinapse — Maintenance & Release Plan
 
 **Current release:** 0.8.2  
-**Last updated:** 2026-07-15
+**Last updated:** 2026-12-09
 
 ---
 
@@ -43,6 +43,81 @@
 | LoRa relay PATCH live validation | Blocked — no relay hardware |
 | Schedule editing UI | Not planned — `update_schedule` service + read-only sensors already cover this; a dedicated UI isn't idiomatic HA (service calls are the standard pattern) unless a concrete user ask surfaces |
 | Performance metrics / observability | **Done — 0.8.2** — `diagnostics.py` now includes `last_update_duration_ms`, `last_update_success_time`, `fetch_failure_count`, HTTP request/retry/coalescing counters, and WS `ws_connect_count`/`ws_reconnect_count`; verified live on `sinum-tablica-sbus-1` |
+
+---
+
+## Lua API Manual v1.26.0 (rev. 2026-09-28) — gap analysis & plan
+
+Previous reference: public `LUA_user_manual.pdf` rev. 2025-04-01 (667 pp). New: v1.26.0, 1298 pp.
+Local copy (gitignored, internal source): `docs/reference/LUA_user_manual.{pdf,txt}`.
+
+### P0 — bugs found against the new manual (small, ship in 0.8.3)
+
+**Status 2026-12-09:** #1–#5 committed; blind behaviour checked live on firmware 1.26.0-alpha.9 (see P0b). Pending: bridge re-upload to the hubs (manual: `sinum.upload_mqtt_bridge`).
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | WTP blind: `configuration_completed=false` → hub silently ignores open/close. Surface it: entity `available=False` (or raise `HomeAssistantError` with a "calibrate first" message) + expose as diagnostic attribute | `cover_wtp.py`, `mqtt_bridge.lua` `OPTIONAL_FIELDS` | uncalibrated → unavailable/error; field absent (old fw) → unchanged behaviour |
+| 2 | Blind `percent_opening_control` label: without it the hub clamps target to 0/50/100 %. Snap `set_cover_position` to nearest allowed step (or drop `SET_POSITION`) when label missing | `_cover_helpers.py` (shared helper), `cover_wtp.py`, `cover_sbus.py` | label present/absent/labels missing |
+| 3 | WTP blind tilt: manual documents `target_tilt`/`current_tilt` (label `percent_tilt_control`) for WTP too — `cover_wtp.py` is position-only. Reuse `_sbus_blind_features` logic (move to `_cover_helpers`) instead of duplicating | `cover_wtp.py`, `cover_sbus.py`, `_cover_helpers.py` | WTP with/without tilt; bridge publishes `current_tilt`/`target_tilt` |
+| 4 | `mqtt_bridge.lua::find_device()` looks up by `id` across all containers and ignores `event.source.type` — IDs overlap between buses (wtp[5] ≠ sbus[5]), so a change on one bus can publish the other bus's device under the wrong `source`. Use `event.source.type` → container map | `lua_scripts/mqtt_bridge.lua` | Lua render test + HA-side test for overlapping IDs |
+| 5 | `floor.level` removed from API — `sinapse_api.lua` reads it inside `pcall`, so every floor entry fails and `/sinapse/floors` returns `[]` on new firmware. Read via safe getter, sort by `id` fallback | `lua_scripts/sinapse_api.lua` | (endpoint not consumed by HA yet — low impact) |
+
+Complexity guard: items 1–3 must go through `_cover_helpers.py` so `cover_wtp`/`cover_sbus` stay thin (no new branches duplicated per bus; keep radon CC ≤ B).
+
+### P0b — device commands use the documented endpoint (found 2026-12-09)
+
+Hardware check (firmware 1.26.0-alpha.9, API 1.4; a WTP blind, an SBUS blind, a virtual blind integrator): the hub answers the legacy `PATCH {"command": "open", "opening_percentage": N}` with HTTP 304 and does nothing, while the documented `POST /devices/<bus>/<id>/command/<command>` (`up`, `down`, `stop`, `open {open}`, `tilt {tilt}`) returns 200 and moves the blind. The client counted 304 as success, so blinds failed silently. `stop` on an idle blind also returns 304 (nothing to do), so 304 stays accepted on the command endpoint. A no-op `down` / `open` to the current position returns 200.
+
+Done: `SinumClient.command_device` (404 → legacy PATCH fallback for older firmware); blinds (WTP/SBUS/virtual), gates and wickets use it; motion detection works without `action_in_progress`; tilt follows `percent_tilt_control`; the protocol contract tests pin the documented form.
+
+Open — audit every other write and read path the same way. A PATCH with an unrecognised key is a silent no-op (304), so each write must be checked against the 1.26.0 OpenAPI spec and, where a write is possible, on a lab board: climate/fan, light/RGB, switch/number/select, sensors (read side), alarm/scene/camera endpoints, WebSocket events. Gate `state` can also be `no_move` / `moving` (no close-status sensor): `is_closed` should then be unknown, not "open".
+
+### Lua manual Rev. 2026-12-09 (1505 pp) — delta against Rev. 2026-09-28
+
+- New OCPP bus (container `ocpp`: `car_charger`; parent `ocpp_parent_device`) — not in `BUS_REGISTRY` or the bridge.
+- TECH RS type names changed: `ch_pump_additional` → `common_ch_additional`, `common_dhw` → `common_dhw_main`; new `common_protect_pump_additional` (the P1 list below still uses the old names).
+- New SMesh types (button, co2/co/gas/pressure sensors, rgb_controller, signal_repeater); SBUS/SLINK gain `air_conditioner` and `wind_sensor`; LoRa gains gps_tracker, light_sensor, smoke_sensor; new SBUS parent `weather_station`.
+- `set_visibility(visible)` (label `visibility_change_support`) on SBUS/SLINK devices; the integration never reads `visible`, so hidden devices stay entities.
+- Blind controllers: new `lift_control_mode` value `remote`; integrator `sync_policy` gains `two_way`.
+- Lua runtime: MQTT `publish()` and WebSocket `send()` silently drop messages while not connected (the bridge's startup snapshot can be lost if sent before the broker connection is up); reading a nonexistent property now returns nil instead of raising (weakens the premise of P0 #5, keep the safe getters); event types 51 → 56.
+
+### P1 — new buses / parents not covered (0.9.0)
+
+| Bus / area | Device types (manual) | Notes |
+|---|---|---|
+| TECH RS (`tech`) | `common_heat_buffer`, `ch_pump_additional`, `common_dhw`, `heat_pump`, `pellet_boiler`, `pellet_ch_main`, `solar`, `ventilation`, `valve`, relays, sensors, `parameters_container` | Whole new bus — add `BusSpec` in `_bus_registry.py`, coordinator fetch, bridge container. Needs REST endpoint check on apidocs + test hub |
+| SMesh (`smesh`) | dimmer, energy meter, flood/humidity/light/motion/opening/smoke/temp, `moisture_sensor`, relay | Mostly reuses existing entity classes via `BUS_REGISTRY` |
+| Modbus/system modules | `modbus_extender`, `modbus_transceiver`, `lora_gateway`, `ir_remote`, `rf_remote`, `smesh_coordinator`, `techrs_*`, `wtp/sbus_*` extenders/transceivers | Diagnostic-only devices (connectivity, fw) in device registry |
+| Event source types | `parent_device_state_changed`, `tech`, `smesh`, `modbus`, `system_module` | Extend bridge containers + parent-device handling |
+
+### P2 — new device types on existing buses
+
+| Type | Bus | HA mapping |
+|---|---|---|
+| `air_conditioner` | custom device modules | `climate` (modes, fan) |
+| `ir_heater` | WTP | `climate`/`switch` |
+| `fan_control`, `throttle`, `radiator_actuator` (verify — not referenced in code) | WTP | `fan` / `number` / `sensor` |
+| `irrigation`, `irrigation_circuit` | SBUS/SLINK | `valve`/`switch` + duration service |
+| `mbus_meter`, `heat_meter`, `water_meter`, `gas_meter`, `inputs_card_with_mbus` | SBUS/SLINK | `sensor` (energy dashboard: water/gas `total_increasing`) |
+| `valve_analog_pid`, `switching_valve`, `buffer`, `mpec_valve`, `mpec_module`, `ehi_01_valve`, `ehi_02_valves` | SBUS/SLINK/TECH RS | `valve`/`sensor` |
+| `simple_fan_coil` (WTP parent) | WTP | reuse `climate_fan_coil.py` |
+| `scene_control_panel` | SBUS/SLINK parent | `event` entities per button |
+| Video: `nvr`, `nvr_camera`, `intercom` (+ relay/camera/motion/light/2-state) | video | `camera`, `lock`/`button` (door relay), `binary_sensor` |
+| Alarm: `satel_alarm_system`, `virtual_alarm_system`, `alarm_zone`, `two_state_output` | alarm | extend `alarm_control_panel.py` |
+
+### P3 — Lua-only features worth evaluating
+
+- `Websocket client` + `ws_client_*` events — could replace MQTT bridge for hubs without a broker.
+- New blind properties: `obstacle_detection_enabled`, `overload_detection_enabled`, `keylock_enabled`, `open_duration`/`close_duration`, `calibrate(calibration_command)` → `switch`/`number`/`button` config entities.
+- README: keep public manual link; bump to v1.26.0 link once TECH publishes it.
+
+### Execution order
+
+1. P0 #1–#3 (blinds) — one PR, helper-first, then live check on `tablica-wtp` + `sinum-tablica-sbus-1`.
+2. P0 #4–#5 (Lua) — bump bridge version, re-upload via `upload_mqtt_bridge` service.
+3. P1 TECH RS bus spike: confirm REST endpoints on a hub with TECH RS devices before coding.
+4. P2 meters/irrigation (highest user value), then video/alarm.
 
 ---
 

@@ -312,14 +312,14 @@ class TestSwitchErrors:
     @pytest.mark.asyncio
     async def test_wicket_turn_on_raises_homeassistant_error(self):
         entity, c = self._make_wicket()
-        c.client.patch_virtual_device = AsyncMock(side_effect=_BUS_ERR)
+        c.client.command_device = AsyncMock(side_effect=_BUS_ERR)
         with pytest.raises(HomeAssistantError, match="Cannot unlock"):
             await entity.async_turn_on()
 
     @pytest.mark.asyncio
     async def test_wicket_turn_off_raises_homeassistant_error(self):
         entity, c = self._make_wicket()
-        c.client.patch_virtual_device = AsyncMock(side_effect=_BUS_ERR)
+        c.client.command_device = AsyncMock(side_effect=_BUS_ERR)
         with pytest.raises(HomeAssistantError, match="Cannot lock"):
             await entity.async_turn_off()
 
