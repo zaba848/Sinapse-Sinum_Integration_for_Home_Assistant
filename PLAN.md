@@ -1,20 +1,20 @@
 # Sinapse — Maintenance & Release Plan
 
-**Current release:** 0.8.2  
+**Current release:** 0.8.3  
 **Last updated:** 2026-12-09 (roadmap section added)
 
 ---
 
 ## Roadmap after the 2026-12-09 session
 
-What is on `main` but not released yet (CHANGELOG, `[Unreleased]`): blinds, gates and wickets through the documented command endpoint; fan coil gear and virtual RGB integrator writes; gate state; fail-fast start with an unreachable hub (Raspberry Pi start 257 s → 65 s); MQTT bridge v0.8.3; **OCPP chargers**; **intercom parts and NVR channel entities** (and only real cameras as cameras).
+Released as 0.8.3 on 2026-12-09 (CHANGELOG): blinds, gates and wickets through the documented command endpoint; fan coil gear and virtual RGB integrator writes; gate state; fail-fast start with an unreachable hub (Raspberry Pi start 257 s → 65 s); MQTT bridge v0.8.3; **OCPP chargers**; **intercom parts and NVR channel entities** (and only real cameras as cameras).
 
 ### Next, in order
 
 | # | Item | Why now | Needs |
 |---|---|---|---|
-| 1 | **Release v0.8.3** | Three kinds of silent write failures are fixed (blinds, fan gear, RGB integrator); users get them only with a release | Owner's go; version bump through a PR (the ruleset blocks pushes to `main`), tag, check the release job |
-| 2 | **Hardware checks** | OCPP chargers and NVR channels follow the documentation only; the writes (commands, `auto_charge` PATCH, `enable_detection`) are exactly the kind that fail silently | A board with firmware that has `/devices/ocpp` (lab boards answer 404 on alpha.9) and a charger; an NVR; repoint the Raspberry Pi's six Sinum entries (they hold old addresses, so nothing is verified on the Pi itself) |
+| 1 | ~~Release v0.8.3~~ | **Done 2026-12-09** (version bump through a PR because the ruleset blocks pushes to `main`, then the tag) | |
+| 2 | **Hardware checks** | OCPP chargers and NVR channels follow the documentation only; the writes (commands, `auto_charge` PATCH, `enable_detection`) are exactly the kind that fail silently | A board with firmware that has `/devices/ocpp` (lab boards answer 404 on alpha.7 to alpha.10) and a charger; an NVR; repoint the Raspberry Pi's six Sinum entries (they hold old addresses, so nothing is verified on the Pi itself) |
 | 3 | **Finish the write-path audit** | The live harness found three bugs of one class in a day | Heat pump manager (`enabled`, `work_mode`), DHW switch, SBUS common valve, PWM / analog numbers, selects, WTP and SBUS RGB (Lua scene path), alarm arm/disarm, scenes, notifications; read side of the sensors |
 | 4 | **NVR follow-ups** | PTZ is the main reason to own an NVR camera | `ptz_move`, `ptz_stop`, `ptz_preset`, `ptz_cruise` as entity services on NVR cameras; `set_record_mode`; `/parent-devices/video/{id}/nvr/status` and `/nvr/info` (capabilities decide whether PTZ is offered) |
 | 5 | **`custom_device_module` bus** | Largest functional gap: Lua custom devices (relay → switch, dimmer/RGB → light, sensors, meters, heat pump, air conditioner, blind controller) are not exposed at all; the lab has online dimmers and relays on `tablica-wtp` and two blind modules on `TablicaKlimakonwektory` | `BusSpec` + `/devices/custom-device-module`; reuse the existing entity classes through the registry |
@@ -93,7 +93,7 @@ Local copy (gitignored, internal source): `docs/reference/LUA_user_manual.{pdf,t
 
 ### P0 — bugs found against the new manual (small, ship in 0.8.3)
 
-**Status 2026-12-09:** #1–#5 committed; blind behaviour checked live on firmware 1.26.0-alpha.9 (see P0b). Pending: bridge re-upload to the hubs (manual: `sinum.upload_mqtt_bridge`).
+**Status 2026-12-09:** #1–#5 committed; blind behaviour checked live on firmware 1.26.0-alpha.7 and alpha.9 (see P0b). Pending: bridge re-upload to the hubs (manual: `sinum.upload_mqtt_bridge`).
 
 | # | Item | Where | Tests |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Complexity guard: items 1–3 must go through `_cover_helpers.py` so `cover_wtp`
 
 ### P0b — device commands use the documented endpoint (found 2026-12-09)
 
-Hardware check (firmware 1.26.0-alpha.9, API 1.4; a WTP blind, an SBUS blind, a virtual blind integrator): the hub answers the legacy `PATCH {"command": "open", "opening_percentage": N}` with HTTP 304 and does nothing, while the documented `POST /devices/<bus>/<id>/command/<command>` (`up`, `down`, `stop`, `open {open}`, `tilt {tilt}`) returns 200 and moves the blind. The client counted 304 as success, so blinds failed silently. `stop` on an idle blind also returns 304 (nothing to do), so 304 stays accepted on the command endpoint. A no-op `down` / `open` to the current position returns 200.
+Hardware check (firmware 1.26.0-alpha.7 and alpha.9, API 1.4; a WTP blind, an SBUS blind, a virtual blind integrator): the hub answers the legacy `PATCH {"command": "open", "opening_percentage": N}` with HTTP 304 and does nothing, while the documented `POST /devices/<bus>/<id>/command/<command>` (`up`, `down`, `stop`, `open {open}`, `tilt {tilt}`) returns 200 and moves the blind. The client counted 304 as success, so blinds failed silently. `stop` on an idle blind also returns 304 (nothing to do), so 304 stays accepted on the command endpoint. A no-op `down` / `open` to the current position returns 200.
 
 Done: `SinumClient.command_device` (404 → legacy PATCH fallback for older firmware); blinds (WTP/SBUS/virtual), gates and wickets use it; motion detection works without `action_in_progress`; tilt follows `percent_tilt_control`; the protocol contract tests pin the documented form.
 

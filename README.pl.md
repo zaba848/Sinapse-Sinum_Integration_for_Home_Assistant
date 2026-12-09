@@ -8,18 +8,18 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue.svg)](https://www.home-assistant.io)
 [![Tests](https://img.shields.io/badge/testy-1970%2B%20OK-brightgreen.svg)](tests/)
 [![CC Gate](https://img.shields.io/badge/CC-%E2%89%A44%20everywhere-brightgreen.svg)](tests/test_code_quality.py)
-[![Version](https://img.shields.io/badge/wersja-0.8.2-blue.svg)](custom_components/sinum/manifest.json)
+[![Version](https://img.shields.io/badge/wersja-0.8.3-blue.svg)](custom_components/sinum/manifest.json)
 [![License](https://img.shields.io/badge/licencja-Source%20Available-lightgrey.svg)](LICENSE)
 
 ---
 
 ## Co zyskujesz
 
-- **5 produkcyjnych central** skonfigurowanych w Home Assistant; ponad 3 800 encji Sinum w registry
+- **Prawdziwe centrale, prawdziwy Home Assistant**: sześć central laboratoryjnych na firmware 1.24 (lipiec 2026); 2026-12-09 trzy z nich ponownie na firmware 1.26.0-alpha.7 do alpha.10 z prawdziwym rdzeniem Home Assistant (ok. 2 500 encji Sinum)
 - **15 platform encji**: climate, sensor, binary\_sensor, switch, cover, light, event, button, number, select, fan, notify, update, alarm\_control\_panel, camera
-- **7 lokalnych powierzchni API**: Virtual, WTP, SBUS, LoRa, SLINK, Modbus, Video — odpytywane równolegle co 30 s
+- **8 lokalnych powierzchni API**: Virtual, WTP, SBUS, LoRa, SLINK, Modbus, Video, OCPP — odpytywane równolegle co 30 s
 - **Aktualizacje w czasie rzeczywistym** przez WebSocket (opóźnienie \< 1 s), most MQTT jako wariant awaryjny
-- **1 940+ przechodzących testów** w 56 plikach, 100% pokrycia linii, CC ≤ 4 w każdej funkcji, czysty ruff i mypy
+- **2 200+ przechodzących testów** w 60+ plikach (plus opcjonalny pakiet na żywo z prawdziwą centralą), 100% pokrycia linii, CC ≤ 4 w każdej funkcji, czysty ruff i mypy
 
 ---
 
@@ -95,9 +95,9 @@ SinumCoordinator (coordinator.py)
 | Platforma | Zakres |
 |---|---|
 | `climate` | Termostaty wirtualne · fan coile WTP/SBUS · regulatory temperatury · manager pompy ciepła |
-| `sensor` | Temperatura · wilgotność · CO₂ · ciśnienie · natężenie światła · PM · IAQ · moc · energia · napięcie · prąd · pogoda · diagnostyka centrali · Energy Center · status automatyzacji · harmonogramy |
-| `binary_sensor` | Zalanie · ruch · otwarcie · dym · wejście dwustanowe · stan zaworu fan coila WTP · łączność urządzeń nadrzędnych |
-| `switch` | Integratory przekaźników · przekaźniki WTP/SBUS · elektrozaczep · pompa zaworu · zawór wspólny |
+| `sensor` | Temperatura · wilgotność · CO₂ · ciśnienie · natężenie światła · PM · IAQ · moc · energia · napięcie · prąd · pogoda · diagnostyka centrali · Energy Center · status automatyzacji · harmonogramy · wartości ładowarki EV (OCPP) · czujnik światła domofonu |
+| `binary_sensor` | Zalanie · ruch · otwarcie · dym · wejście dwustanowe · stan zaworu fan coila WTP · łączność urządzeń nadrzędnych · stan ładowania EV · wejścia, ruch i połączenie domofonu · detekcje NVR |
+| `switch` | Integratory przekaźników · przekaźniki WTP/SBUS · elektrozaczep · pompa zaworu · zawór wspólny · ładowanie EV i automatyczne ładowanie · przekaźnik domofonu · przełączniki detekcji NVR |
 | `cover` | Integratory rolet wirtualnych · brama · sterowniki rolet WTP/SBUS |
 | `light` | Integratory ściemniaczy/RGB · ściemniacze WTP/SBUS · sterowniki RGB WTP/SBUS |
 | `event` | Zdarzenia przycisków fizycznych — idealne do automatyzacji HA |
@@ -105,7 +105,7 @@ SinumCoordinator (coordinator.py)
 | `number` | Numeryczne zmienne środowiskowe Lua · wyjście analogowe SBUS (0–10 V) |
 | `update` | Śledzenie firmware urządzeń nadrzędnych |
 | `alarm_control_panel` | System alarmowy (jeśli dostępny w centrali) |
-| `camera` | Kamery IP/ONVIF — klatki RTSP (gdy dostępne dane logowania) + snapshot przez centralę (fallback) + widok na żywo WebRTC |
+| `camera` | Kamery IP/ONVIF · kanały NVR · domofony — klatki RTSP (gdy dostępne dane logowania) + snapshot przez centralę (fallback) + widok na żywo WebRTC |
 
 ### Typy urządzeń na magistralach
 
@@ -116,6 +116,10 @@ SinumCoordinator (coordinator.py)
 **SBUS** — `temperature_sensor` · `humidity_sensor` · `light_sensor` · `motion_sensor` · `two_state_input_sensor` · `analog_input` · `analog_output` · `impulse_meter` · `relay` · `dimmer` · `rgb_controller` · `fan_coil` · `temperature_regulator` · `button` · `valve_pump` · `common_valve` · `pulse_width_modulation` · `blind_controller` · `energy_meter`
 
 **LoRa** — `temperature_sensor` · `humidity_sensor` · `opening_sensor` · `flood_sensor` · `relay` · `two_state_input_sensor` · `smoke_sensor`
+
+**OCPP** (API 1.26, firmware z `/devices/ocpp`) — `car_charger`; punkt ładowania jest jego urządzeniem nadrzędnym
+
+**Video** — `ip_camera` · `onvif_camera` · `nvr_camera` · `intercom` oraz części domofonu: `relay` · `two_state_input_sensor` · `motion_sensor` · `light_sensor`
 
 ---
 
@@ -189,16 +193,16 @@ data:
 
 | Centrala | Firmware | Virtual | WTP | SBUS | LoRa | SLINK | Modbus | Video | Alarm |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| tablica-wtp | 1.24.0-alpha.2 | 30 | 254 | 8 | 0 | 2 | 0 | 0 | 1 |
-| sinum-tablica-sbus-1 | 1.24.0-alpha.4 | 171 | 35 | 436 | 0 | 0 | 1 | 0 | 3 |
-| tablica-video-nowa | 1.24.0-alpha.4 | 6 | 21 | 77 | 0 | 0 | 1 | 6 | 0 |
-| tablicaKlimak | 1.24.0-alpha.4 | 13 | 41 | 25 | 0 | 0 | 5 | 0 | 0 |
-| sinum-tablica-sbus2 | 1.24.0-alpha.3 | 29 | 50 | 191 | 0 | 2 | 3 | 0 | 16 |
-| sinum-lora | 1.24.0-alpha.4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| tablica-wtp | 1.26.0-alpha.9 | 52 | 262 | 8 | 0 | 2 | 1 | 0 | 1 |
+| sinum-tablica-sbus2 | 1.26.0-alpha.7 | 54 | 54 | 213 | 0 | 5 | 0 | 8 | 16 |
+| tablicaKlimak | 1.26.0-alpha.10 | 30 | 59 | 38 | 0 | 0 | 0 | 0 | 0 |
+| sinum-tablica-sbus-1 | 1.24.0-alpha.4 (2026-07, bez ponownego testu) | 171 | 35 | 436 | 0 | 0 | 1 | 0 | 3 |
+| tablica-video-nowa | 1.24.0-alpha.4 (2026-07, bez ponownego testu) | 6 | 21 | 77 | 0 | 0 | 1 | 6 | 0 |
+| sinum-lora | 1.24.0-alpha.4 (2026-07, bez ponownego testu) | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 
-Read-only smoke, API coverage, HIL smoke i testy WebSocket przeszły na żywym sprzęcie (2026-07-01).
+2026-12-09, trzy pierwsze wiersze (liczby to urządzenia na centrali): testy smoke tylko do odczytu oraz testy end-to-end na żywo z prawdziwym rdzeniem Home Assistant (2026.6.4, wersja testowego Raspberry Pi; uruchamiane też na przypiętej w CI 2026.2.3), które wywołują usługi Home Assistant, odczytują centralę surowym API i przywracają stan. Home Assistant ładuje z tych trzech central odpowiednio 1 270, 812 i 448 encji Sinum (w kolejności tabeli) bez ostrzeżeń. Sprawdzone na sprzęcie: rolety (pozycja, stop, tilt, stan opening/closing), ściemniacze, przekaźniki, wirtualny integrator przekaźników, wirtualny integrator RGB, brama, klimat (termostat wirtualny, regulatory SBUS i WTP), bieg wentylokonwektora SBUS, przekaźnik i czujniki domofonu, aktualizacje w czasie rzeczywistym przez WebSocket. Wiersze 1.24 przeszły testy smoke tylko do odczytu, API coverage, HIL smoke i WebSocket 2026-07-01 i nie były powtarzane. **Niesprawdzone na sprzęcie:** ładowarki OCPP (firmware 1.26.0-alpha.7 do alpha.10 odpowiada 404 na `/devices/ocpp`) i kanały NVR (brak rejestratora).
 
-`tablica-wtp` (instalacja WTP-heavy): 108 przekaźników WTP, 18 sterowników rolet, 15 regulatorów temperatury, 28 przycisków, pełny zestaw czujników (temperatura/wilgotność/CO₂/IAQ/ciśnienie/światło/ruch/zalanie), 1 fan coil, 1 licznik energii.
+`tablica-wtp` (instalacja WTP-heavy): 108 przekaźników WTP, 17 sterowników rolet, 15 regulatorów temperatury, 28 przycisków, pełny zestaw czujników (temperatura/wilgotność/CO₂/IAQ/ciśnienie/światło/ruch/zalanie), 2 fan coile, 1 licznik energii. Jej rolety przyjmują komendę, ale centrala po ok. 4 s cofa cel bez ruchu (stanowisko testowe); rolety SBUS na `sinum-tablica-sbus2` się poruszają.
 
 `sinum-tablica-sbus-1` (instalacja SBUS-heavy): 83 termostaty wirtualne, 51 regulatorów SBUS, 69 przekaźników SBUS, 38 ściemniaczy SBUS, 6 sterowników RGB SBUS, 30 przycisków SBUS, 134 czujniki temperatury SBUS, 46 czujników wilgotności SBUS, 1 manager pompy ciepła.
 
@@ -218,7 +222,8 @@ Read-only smoke, API coverage, HIL smoke i testy WebSocket przeszły na żywym s
 | **Energy Center** | Sensory pojawiają się tylko gdy firmware eksponuje `/api/v1/energy-center/*`. |
 | **Harmonogramy** | Tylko odczyt + usługa `sinum.update_schedule`. Pełny edytor UI harmonogramów nie jest zaimplementowany. |
 | **Czujniki LoRa** | Encje temperature, humidity, opening, flood, smoke i two-state-input zweryfikowane na sprzęcie (czujnik ACW THO). EUI widoczne jako numer seryjny, `software_version` jako firmware w rejestrze urządzeń HA. Zapis LoRa (przekaźnik) jest zaimplementowany, ale nie zweryfikowany sprzętowo. |
-| **SLINK / Video** | Wymagają specyficznych modułów sprzętowych. Przekaźniki i liczniki energii SLINK są mapowane; kamery używają RTSP dla miniatur (gdy dane logowania są dostępne) i WebRTC dla widoku na żywo, ze snapshotem przez hub jako fallback. |
+| **SLINK / Video** | Wymagają specyficznych modułów sprzętowych. Przekaźniki i liczniki energii SLINK są mapowane; kamery używają RTSP dla miniatur (gdy dane logowania są dostępne) i WebRTC dla widoku na żywo, ze snapshotem przez centralę jako fallback. Części domofonu (przekaźnik, wejścia, czujnik ruchu i światła) mają własne encje i nie są kamerami. |
+| **Ładowarki OCPP, kanały NVR** | Zaimplementowane na podstawie dokumentacji API, jeszcze niesprawdzone na sprzęcie: centrale laboratoryjne (firmware 1.26.0-alpha.7 do alpha.10) nie mają `/devices/ocpp`, a rejestratora brak. Firmware bez endpointu po prostu nie tworzy encji ładowarek. PTZ i tryb nagrywania NVR nie są jeszcze zaimplementowane. |
 | **Błędy 408 firmware alpha** | Sporadyczne przy odpytywaniu magistral. Integracja ponawia raz, potem serwuje stan z cache. |
 
 ---

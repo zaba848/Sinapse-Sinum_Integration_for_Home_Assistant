@@ -273,7 +273,7 @@ class TestSinumDimmerLight:
         )
         assert entity.color_mode == ColorMode.HS
 
-    # Hardware, firmware 1.26.0-alpha.9: PATCH led_color / white_temperature is refused
+    # Hardware, firmware 1.26.0-alpha.7: PATCH led_color / white_temperature is refused
     # ("Parameter is read only"); colour, temperature and brightness are commands.
 
     @staticmethod

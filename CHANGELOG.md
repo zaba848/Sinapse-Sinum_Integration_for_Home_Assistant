@@ -23,15 +23,17 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+## [0.8.3] — 2026-12-09
+
 Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum local API 1.26.0 documentation (2026-12-09).
 
 ### Added
 - **Intercom and NVR (video bus)** — an intercom's relay is a switch (`PATCH state`, checked on a lab intercom), its inputs and motion sensor are binary sensors, its light sensor a sensor, and a binary sensor shows an incoming call (WebRTC offer). NVR channels (`nvr_camera`) get a binary sensor per reported detection (motion, person, vehicle, line crossing, intrusion, region enter/exit, tamper, alarm input, face, plate), a Last detection sensor and a switch per detection in `detections_enabled` (`enable_detection` / `disable_detection`). The NVR part follows the API documentation and has not been checked against a real recorder.
-- **OCPP car chargers** (Sinum API 1.26, bus `ocpp`) — per charger: connector status, charge power, vehicle battery, temperature, energy charged (total and today), per-phase power/voltage/current, binary sensors (charging, vehicle connected, problem), a charging switch (`start_charge` / `stop_charge`) and the charge point's `auto_charge` switch. Firmware without `/devices/ocpp` (404) creates nothing. Implemented from the API documentation; not yet checked against a real charger (the lab boards run firmware alpha.9, which has no such endpoint).
+- **OCPP car chargers** (Sinum API 1.26, bus `ocpp`) — per charger: connector status, charge power, vehicle battery, temperature, energy charged (total and today), per-phase power/voltage/current, binary sensors (charging, vehicle connected, problem), a charging switch (`start_charge` / `stop_charge`) and the charge point's `auto_charge` switch. Firmware without `/devices/ocpp` (404) creates nothing. Implemented from the API documentation; not yet checked against a real charger (the lab boards run firmware 1.26.0-alpha.7 to alpha.10, which have no such endpoint).
 - **WTP blind tilt** — WTP `blind_controller` now exposes `SET_TILT_POSITION` when the hub reports `current_tilt`/`target_tilt` (same auto-detection as SBUS).
 
 ### Fixed
-- **Blind, gate and wicket commands did nothing on firmware 1.26** — the hub ignores the old `PATCH {"command": ...}` body (HTTP 304, no effect) and the client counted that as success, so Home Assistant showed no error while the blind stayed put. Commands now use the documented `POST /devices/<bus>/<id>/command/<command>`: `up`, `down`, `stop`, `open {open}` and `tilt {tilt}` for blinds and virtual blind integrators, `full_open` / `close` / `stop` for gates, `lock` / `unlock` for wickets. Hubs without that endpoint (404) still get the old PATCH. Verified on a WTP blind, an SBUS blind and a virtual integrator (firmware 1.26.0-alpha.9).
+- **Blind, gate and wicket commands did nothing on firmware 1.26** — the hub ignores the old `PATCH {"command": ...}` body (HTTP 304, no effect) and the client counted that as success, so Home Assistant showed no error while the blind stayed put. Commands now use the documented `POST /devices/<bus>/<id>/command/<command>`: `up`, `down`, `stop`, `open {open}` and `tilt {tilt}` for blinds and virtual blind integrators, `full_open` / `close` / `stop` for gates, `lock` / `unlock` for wickets. Hubs without that endpoint (404) still get the old PATCH. Verified on a WTP blind, an SBUS blind and a virtual integrator (firmware 1.26.0-alpha.7 and alpha.9).
 - **Fan coil gear did nothing** — climate fan mode and fan presets sent the gear as a dotted key (`fan.manual_fan_gear`), which the hub ignores (HTTP 304), so Home Assistant showed no error while the gear stayed put. It is now sent as the nested object `{"fan": {"manual_fan_gear": ...}}`. Verified on SBUS fan coils (climate and fan entities).
 - **Colour, colour temperature and brightness of virtual dimmer/RGB integrators failed** — `led_color` and `white_temperature` are read-only (the hub answered "Parameter is read only"). The integrator light now uses the documented `set_color`, `set_temperature`, `set_brightness`, `turn_on` and `turn_off` commands. Verified on a lab integrator.
 - **An unreachable hub held Home Assistant's startup for minutes** — the first refresh sent every endpoint request and each waited for its own connect timeout (17 requests, two at a time, 25 s each: about 224 s per dead hub, seen on a Raspberry Pi with six unreachable hubs). While the hub is unknown or the last cycle failed, the coordinator now asks for the hub info first and stops there when the hub cannot be reached; healthy cycles are unchanged.
@@ -50,7 +52,8 @@ Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum lo
 - **WTP/SBUS blind entities** share one `cover_bus.SinumBusBlindCover` base (store/PATCH via `_bus_registry`); `cover_wtp.py`/`cover_sbus.py` are thin subclasses.
 
 ### Quality
-- 2205 tests passing, 5 skipped; 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
+- **Live end-to-end suite** (`tests/hardware_in_loop/test_ha_end_to_end.py`, opt-in): a real Home Assistant core against a real hub; it calls Home Assistant services, reads the hub back over the raw API and restores the state. Run on three lab boards (firmware 1.26.0-alpha.7, alpha.9, alpha.10) with Home Assistant 2026.6.4. Hardware docs and the README tested-hubs table are refreshed.
+- 2205 tests passing, 15 skipped (10 are the opt-in live suite); 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
 
 ## [0.8.2] — 2026-07-15
 

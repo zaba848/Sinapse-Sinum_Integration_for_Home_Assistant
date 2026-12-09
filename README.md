@@ -8,18 +8,18 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue.svg)](https://www.home-assistant.io)
 [![Tests](https://img.shields.io/badge/tests-1970%2B%20passing-brightgreen.svg)](tests/)
 [![CC Gate](https://img.shields.io/badge/CC-≤4%20everywhere-brightgreen.svg)](tests/test_code_quality.py)
-[![Version](https://img.shields.io/badge/version-0.8.2-blue.svg)](custom_components/sinum/manifest.json)
+[![Version](https://img.shields.io/badge/version-0.8.3-blue.svg)](custom_components/sinum/manifest.json)
 [![License](https://img.shields.io/badge/license-Source%20Available-lightgrey.svg)](LICENSE)
 
 ---
 
 ## What You Get
 
-- **5 live production hubs** configured in Home Assistant; over 3 800 Sinum registry entities
+- **Real hubs, real Home Assistant**: six lab hubs on firmware 1.24 (July 2026); on 2026-12-09 three of them again on firmware 1.26.0-alpha.7 to alpha.10 with a real Home Assistant core (about 2 500 Sinum entities)
 - **15 entity platforms**: climate, sensor, binary\_sensor, switch, cover, light, event, button, number, select, fan, notify, update, alarm\_control\_panel, camera
-- **7 local surfaces**: Virtual, WTP, SBUS, LoRa, SLINK, Modbus, Video — polled in parallel every 30 s
+- **8 local surfaces**: Virtual, WTP, SBUS, LoRa, SLINK, Modbus, Video, OCPP — polled in parallel every 30 s
 - **Real-time push** via WebSocket (\< 1 s latency), MQTT bridge as fallback
-- **1 940+ passing tests** across 56 test files, 100% line coverage, CC ≤ 4 on every function, ruff and mypy clean
+- **2 200+ passing tests** across 60+ test files (plus an opt-in live suite against a real hub), 100% line coverage, CC ≤ 4 on every function, ruff and mypy clean
 
 ---
 
@@ -95,9 +95,9 @@ SinumCoordinator (coordinator.py)
 | Platform | Description |
 |---|---|
 | `climate` | Virtual thermostats · WTP/SBUS fan coils · temperature regulators · heat pump manager |
-| `sensor` | Temperature · humidity · CO₂ · pressure · illuminance · PM · IAQ · power · energy · voltage · current · weather · hub diagnostics · Energy Center · automation status · schedule summaries |
-| `binary_sensor` | Flood · motion · opening · smoke · two-state input · WTP fan coil valve state · parent device connectivity |
-| `switch` | Virtual relay integrators · WTP/SBUS relays · wicket (electric strike) · valve\_pump · common\_valve |
+| `sensor` | Temperature · humidity · CO₂ · pressure · illuminance · PM · IAQ · power · energy · voltage · current · weather · hub diagnostics · Energy Center · automation status · schedule summaries · EV charger values (OCPP) · intercom light sensor |
+| `binary_sensor` | Flood · motion · opening · smoke · two-state input · WTP fan coil valve state · parent device connectivity · EV charging state · intercom inputs, motion and call · NVR detections |
+| `switch` | Virtual relay integrators · WTP/SBUS relays · wicket (electric strike) · valve\_pump · common\_valve · EV charging and auto charge · intercom relay · NVR detection switches |
 | `cover` | Virtual blind integrators · gate · WTP/SBUS blind controllers |
 | `light` | Virtual dimmer/RGB integrators · WTP/SBUS dimmers · WTP/SBUS RGB controllers |
 | `event` | Physical button press events — fires per press, ideal for HA automations |
@@ -105,7 +105,7 @@ SinumCoordinator (coordinator.py)
 | `number` | Numeric Lua environment variables · SBUS analog output (0–10 V) |
 | `update` | Parent device firmware tracker |
 | `alarm_control_panel` | Alarm system (when present on hub) |
-| `camera` | IP/ONVIF cameras — RTSP stills (when credentials available) + hub snapshot fallback + WebRTC live view |
+| `camera` | IP/ONVIF cameras · NVR channels · intercoms — RTSP stills (when credentials available) + hub snapshot fallback + WebRTC live view |
 
 ### Device Types per Bus
 
@@ -116,6 +116,10 @@ SinumCoordinator (coordinator.py)
 **SBUS bus** — `temperature_sensor` · `humidity_sensor` · `light_sensor` · `motion_sensor` · `two_state_input_sensor` · `analog_input` · `analog_output` · `impulse_meter` · `relay` · `dimmer` · `rgb_controller` · `fan_coil` · `temperature_regulator` · `button` · `valve_pump` · `common_valve` · `pulse_width_modulation` · `blind_controller` · `energy_meter`
 
 **LoRa bus** — `temperature_sensor` · `humidity_sensor` · `opening_sensor` · `flood_sensor` · `relay` · `two_state_input_sensor` · `smoke_sensor`
+
+**OCPP bus** (API 1.26, firmware with `/devices/ocpp`) — `car_charger`; the charge point is its parent device
+
+**Video bus** — `ip_camera` · `onvif_camera` · `nvr_camera` · `intercom`, and the parts of an intercom: `relay` · `two_state_input_sensor` · `motion_sensor` · `light_sensor`
 
 ---
 
@@ -189,16 +193,16 @@ data:
 
 | Hub | Firmware | Virtual | WTP | SBUS | LoRa | SLINK | Modbus | Video | Alarm |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| tablica-wtp | 1.24.0-alpha.2 | 30 | 254 | 8 | 0 | 2 | 0 | 0 | 1 |
-| sinum-tablica-sbus-1 | 1.24.0-alpha.4 | 171 | 35 | 436 | 0 | 0 | 1 | 0 | 3 |
-| tablica-video-nowa | 1.24.0-alpha.4 | 6 | 21 | 77 | 0 | 0 | 1 | 6 | 0 |
-| tablicaKlimak | 1.24.0-alpha.4 | 13 | 41 | 25 | 0 | 0 | 5 | 0 | 0 |
-| sinum-tablica-sbus2 | 1.24.0-alpha.3 | 29 | 50 | 191 | 0 | 2 | 3 | 0 | 16 |
-| sinum-lora | 1.24.0-alpha.4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| tablica-wtp | 1.26.0-alpha.9 | 52 | 262 | 8 | 0 | 2 | 1 | 0 | 1 |
+| sinum-tablica-sbus2 | 1.26.0-alpha.7 | 54 | 54 | 213 | 0 | 5 | 0 | 8 | 16 |
+| tablicaKlimak | 1.26.0-alpha.10 | 30 | 59 | 38 | 0 | 0 | 0 | 0 | 0 |
+| sinum-tablica-sbus-1 | 1.24.0-alpha.4 (2026-07, not re-tested) | 171 | 35 | 436 | 0 | 0 | 1 | 0 | 3 |
+| tablica-video-nowa | 1.24.0-alpha.4 (2026-07, not re-tested) | 6 | 21 | 77 | 0 | 0 | 1 | 6 | 0 |
+| sinum-lora | 1.24.0-alpha.4 (2026-07, not re-tested) | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 
-Read-only smoke, API coverage, HIL smoke and WebSocket checks passed on live hardware (2026-07-01).
+2026-12-09, the first three rows (counts are devices on the hub): read-only smoke checks, and live end-to-end checks with a real Home Assistant core (2026.6.4, the version of the test Raspberry Pi; also run on the CI-pinned 2026.2.3) that call Home Assistant services, read the hub back over the raw API and restore the state. Home Assistant loads 1 270, 812 and 448 Sinum entities from these three hubs (in table order) without warnings. Checked on hardware: blinds (position, stop, tilt, opening/closing state), dimmers, relays, a virtual relay integrator, a virtual RGB integrator, a gate, climate (virtual thermostat, SBUS and WTP regulators), SBUS fan coil gear, intercom relay and sensors, WebSocket real-time updates. The 1.24 rows passed the read-only smoke, API coverage, HIL smoke and WebSocket checks on 2026-07-01 and were not repeated. **Not checked on hardware:** OCPP chargers (firmware 1.26.0-alpha.7 to alpha.10 answers 404 on `/devices/ocpp`) and NVR channels (no recorder).
 
-`tablica-wtp` (WTP-heavy): 108 WTP relays, 18 blind controllers, 15 temperature regulators, 28 buttons, full sensor suite (temperature/humidity/CO₂/IAQ/pressure/light/motion/flood), 1 fan coil, 1 energy meter.
+`tablica-wtp` (WTP-heavy): 108 WTP relays, 17 blind controllers, 15 temperature regulators, 28 buttons, full sensor suite (temperature/humidity/CO₂/IAQ/pressure/light/motion/flood), 2 fan coils, 1 energy meter. Its blinds accept commands but the hub resets the target after about 4 s without movement (test rig); the SBUS blinds on `sinum-tablica-sbus2` move.
 
 `sinum-tablica-sbus-1` (SBUS-heavy): 83 virtual thermostats, 51 SBUS temperature regulators, 69 SBUS relays, 38 SBUS dimmers, 6 SBUS RGB controllers, 30 SBUS buttons, 134 SBUS temperature sensors, 46 SBUS humidity sensors, 1 heat pump manager.
 
@@ -231,7 +235,7 @@ python3 -m pytest -q tests/test_code_quality.py
 git diff --cached | grep -iE "password|token|api.?key|secret" || echo "✓ Safe to commit"
 ```
 
-### Post-Release Hardware Testing (5 live hubs)
+### Post-Release Hardware Testing (lab hubs)
 
 ```bash
 # Read-only smoke (no writes, no credentials needed)
@@ -247,17 +251,26 @@ python3 scripts/hardware_in_loop/websocket_listener.py \
   --hub=http://<SBUS_HUB> --token=<api-token> --duration=30
 ```
 
+Live end-to-end suite (opt-in, **writes to the hub and restores it**; use a test hub). It runs a real Home Assistant core, calls Home Assistant services and reads the hub back over the raw API, because a PATCH with an unknown key is a silent no-op (HTTP 304). Without `SINUM_HIL_HOST` and `SINUM_HIL_TOKEN` every test is skipped; each scenario also needs the id of a device it may operate (see the header of the file):
+
+```bash
+export SINUM_HIL_HOST="<hub-ip>"
+export SINUM_HIL_TOKEN="<api-token>"
+export SINUM_HIL_SBUS_BLIND=<id> SINUM_HIL_SBUS_DIMMER=<id> SINUM_HIL_SBUS_RELAY=<id>
+python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
+```
+
 ### Test Coverage
 
 | Metric | Value | Target |
 |---|---|---|
-| Test files | 46+ | ≥40 |
-| Test cases | 1912+ | ≥1600 |
+| Test files | 60+ | ≥40 |
+| Test cases | 2200+ | ≥1600 |
 | Ruff violations | 0 | 0 |
 | MyPy errors | 0 | 0 |
 | CC > 4 functions | 0 | 0 |
-| Fixture data coverage | All 7 buses | All 7 buses |
-| Hardware inventory | 5/5 hubs tested | 5/5 hubs PASS |
+| Fixture data coverage | All 8 buses | All 8 buses |
+| Hardware inventory | 3 of 6 hubs re-tested on firmware 1.26 (2026-12-09) | 3/3 PASS |
 
 ---
 
@@ -273,7 +286,8 @@ python3 scripts/hardware_in_loop/websocket_listener.py \
 | **Energy Center** | Sensors appear only when hub firmware exposes `/api/v1/energy-center/*`. |
 | **Schedules** | Read-only sensors + `sinum.update_schedule` service. Full schedule editing UI is not implemented. |
 | **LoRa sensors** | Temperature, humidity, opening, flood, smoke and two-state-input entities are verified on hardware (ACW THO sensor). EUI is exposed as the device serial number and `software_version` as firmware in the HA device registry. LoRa relay write support is implemented but not yet validated on hardware. |
-| **SLINK / Video** | Require specific hardware modules. SLINK relay and energy meter entities are mapped; video cameras use RTSP (when credentials are available) for thumbnail stills and WebRTC for live view, with hub snapshot as fallback. |
+| **SLINK / Video** | Require specific hardware modules. SLINK relay and energy meter entities are mapped; video cameras use RTSP (when credentials are available) for thumbnail stills and WebRTC for live view, with hub snapshot as fallback. The parts of an intercom (relay, inputs, motion and light sensor) have their own entities and are not cameras. |
+| **OCPP chargers, NVR channels** | Implemented from the API documentation, not yet checked on hardware: the lab hubs (firmware 1.26.0-alpha.7 to alpha.10) have no `/devices/ocpp` and there is no recorder. Firmware without the endpoint simply creates no charger entities. PTZ and recording mode of an NVR are not implemented yet. |
 | **Alpha firmware 408s** | Intermittent on bus polling. Integration retries once then serves cached state. |
 
 ---
