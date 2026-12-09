@@ -66,3 +66,40 @@ def _list_result(result: Any, *preferred_keys: str) -> list[dict[str, Any]]:
     if not isinstance(result, dict):
         return []
     return _list_result_from_dict(result, preferred_keys)
+
+
+# Pre-1.26 ``PATCH {"command": ...}`` bodies for commands that take no parameters.
+_LEGACY_FIXED: dict[str, dict[str, Any]] = {
+    "up": {"command": "open", "opening_percentage": 100},
+    "down": {"command": "open", "opening_percentage": 0},
+    "stop": {"command": "stop"},
+    "full_open": {"command": "full_open"},
+    "close": {"command": "close"},
+    "lock": {"command": "lock"},
+    "unlock": {"command": "unlock"},
+}
+
+# Commands whose single documented parameter maps onto a differently named legacy field.
+_LEGACY_PARAM: dict[str, tuple[str, str]] = {
+    "open": ("open", "opening_percentage"),
+    "tilt": ("tilt", "tilt_percentage"),
+}
+
+
+def _legacy_param_payload(command: str, body: dict[str, Any] | None) -> dict[str, Any] | None:
+    spec = _LEGACY_PARAM.get(command)
+    params = body or {}
+    if spec is None or spec[0] not in params:
+        return None
+    return {"command": command, spec[1]: params[spec[0]]}
+
+
+def _legacy_command_payload(command: str, body: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Translate a documented device command into the pre-1.26 PATCH body.
+
+    Only a fallback for hubs that answer 404 on ``/command/<command>``. Returns None
+    when the command never had a legacy equivalent.
+    """
+    if command in _LEGACY_FIXED:
+        return dict(_LEGACY_FIXED[command])
+    return _legacy_param_payload(command, body)

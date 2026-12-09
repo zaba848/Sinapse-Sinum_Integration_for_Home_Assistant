@@ -21,8 +21,11 @@ def _make_coordinator(lora=None, sbus=None, wtp=None, virtual=None):
     coordinator.virtual_devices = virtual or {}
     coordinator.client.patch_lora_device = AsyncMock(return_value={})
     coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+    coordinator.client.command_device = AsyncMock(return_value={})
     coordinator.client.patch_wtp_device = AsyncMock(return_value={})
+    coordinator.client.command_device = AsyncMock(return_value={})
     coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+    coordinator.client.command_device = AsyncMock(return_value={})
     coordinator.client.decode_temperature = lambda raw: raw / 10
     return coordinator
 
@@ -296,28 +299,27 @@ class TestSbusBlindCover:
         entity, coordinator = self._make()
         coordinator.sbus_devices[60] = dict(FIXTURES["sbus_blind_controller"])
         coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         await entity.async_open_cover()
-        coordinator.client.patch_sbus_device.assert_awaited_once_with(
-            60, {"command": "open", "opening_percentage": 100}
-        )
+        coordinator.client.command_device.assert_awaited_once_with("sbus", 60, "up", None)
 
     @pytest.mark.asyncio
     async def test_close_cover_sends_zero_percentage(self):
         entity, coordinator = self._make()
         coordinator.sbus_devices[60] = dict(FIXTURES["sbus_blind_controller"])
         coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         await entity.async_close_cover()
-        coordinator.client.patch_sbus_device.assert_awaited_once_with(
-            60, {"command": "open", "opening_percentage": 0}
-        )
+        coordinator.client.command_device.assert_awaited_once_with("sbus", 60, "down", None)
 
     @pytest.mark.asyncio
     async def test_stop_cover_sends_stop_command(self):
         entity, coordinator = self._make()
         coordinator.sbus_devices[60] = dict(FIXTURES["sbus_blind_controller"])
         coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         await entity.async_stop_cover()
-        coordinator.client.patch_sbus_device.assert_awaited_once_with(60, {"command": "stop"})
+        coordinator.client.command_device.assert_awaited_once_with("sbus", 60, "stop", None)
 
     @pytest.mark.asyncio
     async def test_set_cover_position(self):
@@ -326,10 +328,9 @@ class TestSbusBlindCover:
         entity, coordinator = self._make()
         coordinator.sbus_devices[60] = dict(FIXTURES["sbus_blind_controller"])
         coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         await entity.async_set_cover_position(**{ATTR_POSITION: 75})
-        coordinator.client.patch_sbus_device.assert_awaited_once_with(
-            60, {"command": "open", "opening_percentage": 75}
-        )
+        coordinator.client.command_device.assert_awaited_once_with("sbus", 60, "open", {'open': 75})
 
     @pytest.mark.asyncio
     async def test_set_cover_tilt_position(self):
@@ -338,10 +339,9 @@ class TestSbusBlindCover:
         entity, coordinator = self._make()
         coordinator.sbus_devices[60] = dict(FIXTURES["sbus_blind_controller"])
         coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+        coordinator.client.command_device = AsyncMock(return_value={})
         await entity.async_set_cover_tilt_position(**{ATTR_TILT_POSITION: 45})
-        coordinator.client.patch_sbus_device.assert_awaited_once_with(
-            60, {"command": "tilt", "tilt_percentage": 45}
-        )
+        coordinator.client.command_device.assert_awaited_once_with("sbus", 60, "tilt", {'tilt': 45})
 
     def test_sbus_blind_setup_creates_entity(self):
         from custom_components.sinum.cover import async_setup_entry

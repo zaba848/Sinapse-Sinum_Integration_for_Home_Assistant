@@ -9,6 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._bus_registry import virtual_command_method
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
 
@@ -81,6 +82,15 @@ class _SinumVirtualSwitch(
         except Exception as err:
             raise HomeAssistantError(f"{err_msg}: {err}") from err
 
+    async def _command(self, command: str, err_msg: str) -> None:
+        """Send a documented device command (POST .../command/<command>)."""
+        try:
+            updated = await virtual_command_method(self.coordinator)(self._device_id, command, None)
+            self.coordinator.virtual_devices[self._device_id].update(updated)
+            self.async_write_ha_state()
+        except Exception as err:
+            raise HomeAssistantError(f"{err_msg}: {err}") from err
+
 
 class SinumRelaySwitch(_SinumVirtualSwitch):
     _attr_icon = "mdi:electric-switch"
@@ -112,10 +122,10 @@ class SinumWicketSwitch(_SinumVirtualSwitch):
         return self._device.get("state") in ("unlocked", "open")
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._patch({"command": "unlock"}, "Cannot unlock wicket")
+        await self._command("unlock", "Cannot unlock wicket")
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._patch({"command": "lock"}, "Cannot lock wicket")
+        await self._command("lock", "Cannot lock wicket")
 
 
 class SinumDhwSwitch(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordinator], SwitchEntity):

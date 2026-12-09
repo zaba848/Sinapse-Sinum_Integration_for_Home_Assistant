@@ -7,7 +7,6 @@ from homeassistant.components.cover import (
     ATTR_TILT_POSITION,
     CoverDeviceClass,
     CoverEntity,
-    CoverEntityFeature,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -15,8 +14,11 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._bus_registry import virtual_command_method
 from ._cover_helpers import (
-    _cover_patch_and_apply,
+    _allowed_opening,
+    _blind_features,
+    _cover_command_and_apply,
     _restore_cover_from_last_state,
     _virtual_device_info,
 )
@@ -86,13 +88,6 @@ class SinumBlindCover(
     _attr_has_entity_name = True
     _attr_name = None
     _attr_device_class = CoverDeviceClass.BLIND
-    _attr_supported_features = (
-        CoverEntityFeature.OPEN
-        | CoverEntityFeature.CLOSE
-        | CoverEntityFeature.STOP
-        | CoverEntityFeature.SET_POSITION
-        | CoverEntityFeature.SET_TILT_POSITION
-    )
 
     def __init__(self, coordinator: SinumCoordinator, device_id: int, entry_id: str) -> None:
         super().__init__(coordinator)
@@ -102,6 +97,7 @@ class SinumBlindCover(
             coordinator, device_id, entry_id, "Sinum Blind Controller"
         )
         device = coordinator.virtual_devices.get(device_id, {})
+        self._attr_supported_features = _blind_features(device)
         if (pos := device.get("last_set_target_opening")) is not None:
             self._attr_current_cover_position = int(pos)
         if (tilt := device.get("last_set_target_tilt")) is not None:
@@ -150,39 +146,35 @@ class SinumBlindCover(
     def is_closing(self) -> bool:
         return bool(self._device.get("action_in_progress")) and bool(self.is_closed)
 
-    async def _patch_and_apply(self, payload: dict[str, Any], err_msg: str) -> None:
-        await _cover_patch_and_apply(
+    async def _command_and_apply(
+        self, command: str, body: dict[str, Any] | None, err_msg: str
+    ) -> None:
+        await _cover_command_and_apply(
             self,
             self.coordinator.virtual_devices,
             self._device_id,
-            self.coordinator.client.patch_virtual_device,
-            payload,
+            virtual_command_method(self.coordinator),
+            command,
+            body,
             err_msg,
         )
 
     async def async_open_cover(self, **kwargs: Any) -> None:
-        await self._patch_and_apply(
-            {"command": "open", "opening_percentage": 100}, "Cannot open cover"
-        )
+        await self._command_and_apply("up", None, "Cannot open cover")
 
     async def async_close_cover(self, **kwargs: Any) -> None:
-        await self._patch_and_apply(
-            {"command": "open", "opening_percentage": 0}, "Cannot close cover"
-        )
+        await self._command_and_apply("down", None, "Cannot close cover")
 
     async def async_stop_cover(self, **kwargs: Any) -> None:
-        await self._patch_and_apply({"command": "stop"}, "Cannot stop cover")
+        await self._command_and_apply("stop", None, "Cannot stop cover")
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
-        await self._patch_and_apply(
-            {"command": "open", "opening_percentage": kwargs[ATTR_POSITION]},
-            "Cannot set cover position",
-        )
+        opening = _allowed_opening(self._device, kwargs[ATTR_POSITION])
+        await self._command_and_apply("open", {"open": opening}, "Cannot set cover position")
 
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
-        await self._patch_and_apply(
-            {"command": "tilt", "tilt_percentage": kwargs[ATTR_TILT_POSITION]},
-            "Cannot set cover tilt",
+        await self._command_and_apply(
+            "tilt", {"tilt": kwargs[ATTR_TILT_POSITION]}, "Cannot set cover tilt"
         )
 
 

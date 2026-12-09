@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ._api_helpers import _list_result
+from ._api_errors import SinumNotSupportedError
+from ._api_helpers import _legacy_command_payload, _list_result
 from .const import (
     API_ALARM_COMMAND,
     API_ALARM_DEVICE,
     API_ALARM_DEVICES,
+    API_DEVICE,
+    API_DEVICE_COMMAND,
     API_FLOORS,
     API_INFO,
     API_LORA_DEVICE,
@@ -120,6 +123,42 @@ class DevicesMixin:
 
     async def patch_slink_device(self, device_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("PATCH", API_SLINK_DEVICE.format(id=device_id), json=payload)
+
+    # ------------------------------------------------------------ device commands
+
+    async def command_device(
+        self,
+        bus: str,
+        device_id: int,
+        command: str,
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Run a documented device command and return the updated device.
+
+        ``POST /devices/<bus>/<id>/command/<command>`` answers 200 with the device, or
+        304 when there is nothing to do (verified on hardware: ``stop`` on an idle blind).
+        Hubs without that endpoint (404) fall back to the pre-1.26 PATCH body when the
+        command has one. Hubs on firmware 1.26 ignore that body (HTTP 304, no effect), so
+        it must never be the primary path.
+        """
+        path = API_DEVICE_COMMAND.format(bus=bus, id=device_id, command=command)
+        try:
+            return await self._request("POST", path, json=body or {})
+        except SinumNotSupportedError as err:
+            return await self._legacy_command(bus, device_id, command, body, err)
+
+    async def _legacy_command(
+        self,
+        bus: str,
+        device_id: int,
+        command: str,
+        body: dict[str, Any] | None,
+        missing: SinumNotSupportedError,
+    ) -> dict[str, Any]:
+        legacy = _legacy_command_payload(command, body)
+        if legacy is None:
+            raise missing
+        return await self._request("PATCH", API_DEVICE.format(bus=bus, id=device_id), json=legacy)
 
     # --------------------------------------------------------------- alarms
 

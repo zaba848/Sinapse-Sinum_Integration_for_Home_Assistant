@@ -203,11 +203,13 @@ Przekaźniki oznaczone etykietą `managed_by_thermostat` w Sinum są **wykluczon
 
 ### Sterownik rolet — WTP (`blind_controller`)
 
-- **Funkcje**: otwieranie, zamykanie, zatrzymanie, ustawianie pozycji (0–100%)
+- **Funkcje**: otwieranie, zamykanie, zatrzymanie, ustawianie pozycji (0–100%), pochylenie gdy centrala raportuje `current_tilt`/`target_tilt`
 - **Stan**: `open`, `closed`, `opening`, `closing`, `stopped`
 - **Śledzenie pozycji**: z pola `current_opening` centrali
 - **Wykrywanie ruchu**: `is_opening` / `is_closing` porównuje `target_opening` z `current_opening`
-- **Przywracanie po restarcie**: pozycja przywracana z ostatniego stanu HA
+- **Przywracanie po restarcie**: pozycja i pochylenie przywracane z ostatniego stanu HA
+- **Brak kalibracji**: gdy centrala zgłasza `configuration_completed: false`, polecenia ruchu kończą się błędem „not calibrated” (centrala i tak by je zignorowała); zatrzymanie działa
+- **Pozycjonowanie zgrubne**: sterowniki bez etykiety `percent_opening_control` przyjmują tylko 0/50/100% — żądana pozycja jest zaokrąglana do najbliższego kroku (dotyczy też SBUS)
 
 ### Integrator rolet wirtualnych (`blind_controller_integrator`)
 

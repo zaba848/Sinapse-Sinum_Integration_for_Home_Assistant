@@ -10,6 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._bus_registry import virtual_command_method
 from ._cover_helpers import _virtual_device_info
 from .const import GATE_STATE_CLOSED, GATE_STATE_CLOSING, GATE_STATE_OPENING
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
@@ -64,28 +65,32 @@ class SinumGateCover(
     def is_closing(self) -> bool:
         return self._device.get("state") == GATE_STATE_CLOSING
 
-    async def _patch_command(self, payload: dict[str, Any], err_msg: str) -> None:
+    def _apply_answer(self, updated: dict[str, Any], next_state: str | None) -> None:
+        device = self.coordinator.virtual_devices.get(self._device_id)
+        if device is not None:
+            device.update(updated)
+            if next_state is not None:
+                device["state"] = next_state
+        self.async_write_ha_state()
+
+    async def _command(self, command: str, err_msg: str, next_state: str | None = None) -> None:
+        """Send a documented gate command and apply the hub's answer.
+
+        The hub answers with the updated gate; ``next_state`` is set optimistically on top
+        because the relay pulse is asynchronous and the answer may still show the old state.
+        """
         try:
-            await self.coordinator.client.patch_virtual_device(self._device_id, payload)
+            updated = await virtual_command_method(self.coordinator)(self._device_id, command, None)
         except Exception as err:
             raise HomeAssistantError(f"{err_msg}: {err}") from err
-
-    async def _command_and_set_state(self, command: str, next_state: str, err_msg: str) -> None:
-        await self._patch_command({"command": command}, err_msg)
-        # Hub returns 304 for gate commands (async relay pulse) — update optimistically
-        self.coordinator.virtual_devices[self._device_id]["state"] = next_state
-        self.async_write_ha_state()
+        self._apply_answer(updated, next_state)
 
     async def async_open_cover(self, **kwargs: Any) -> None:
-        await self._command_and_set_state("full_open", GATE_STATE_OPENING, "Cannot open gate")
+        await self._command("full_open", "Cannot open gate", GATE_STATE_OPENING)
 
     async def async_close_cover(self, **kwargs: Any) -> None:
-        await self._command_and_set_state("close", GATE_STATE_CLOSING, "Cannot close gate")
+        await self._command("close", "Cannot close gate", GATE_STATE_CLOSING)
 
     async def async_stop_cover(self, **kwargs: Any) -> None:
-        await self._patch_command({"command": "stop"}, "Cannot stop gate")
-        # Re-fetch actual state: gate may have stopped at unknown position
-        updated = await self.coordinator.client.get_virtual_device(self._device_id)
-        if updated:
-            self.coordinator.virtual_devices[self._device_id].update(updated)
-        self.async_write_ha_state()
+        # The gate may stop at an unknown position: take the state the hub reports.
+        await self._command("stop", "Cannot stop gate")

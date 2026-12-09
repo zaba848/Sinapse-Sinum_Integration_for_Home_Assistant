@@ -24,7 +24,9 @@ def _make_coordinator(*, wtp=None, sbus=None, virtual=None):
     c.sbus_devices = sbus or {}
     c.client = MagicMock()
     c.client.patch_wtp_device = AsyncMock(return_value={})
+    c.client.command_device = AsyncMock(return_value={})
     c.client.patch_sbus_device = AsyncMock(return_value={})
+    c.client.command_device = AsyncMock(return_value={})
     return c
 
 
@@ -141,9 +143,7 @@ class TestWtpBlindCover:
         coordinator = _make_coordinator(wtp={42: device})
         entity = _wire(SinumWtpBlindCover(coordinator, 42, "test_entry"))
         await entity.async_open_cover()
-        coordinator.client.patch_wtp_device.assert_called_once_with(
-            42, {"command": "open", "opening_percentage": 100}
-        )
+        coordinator.client.command_device.assert_called_once_with("wtp", 42, "up", None)
 
     @pytest.mark.asyncio
     async def test_close_cover_patches_0(self):
@@ -151,9 +151,7 @@ class TestWtpBlindCover:
         coordinator = _make_coordinator(wtp={42: device})
         entity = _wire(SinumWtpBlindCover(coordinator, 42, "test_entry"))
         await entity.async_close_cover()
-        coordinator.client.patch_wtp_device.assert_called_once_with(
-            42, {"command": "open", "opening_percentage": 0}
-        )
+        coordinator.client.command_device.assert_called_once_with("wtp", 42, "down", None)
 
     @pytest.mark.asyncio
     async def test_set_position(self):
@@ -163,9 +161,7 @@ class TestWtpBlindCover:
         from homeassistant.components.cover import ATTR_POSITION
 
         await entity.async_set_cover_position(**{ATTR_POSITION: 45})
-        coordinator.client.patch_wtp_device.assert_called_once_with(
-            42, {"command": "open", "opening_percentage": 45}
-        )
+        coordinator.client.command_device.assert_called_once_with("wtp", 42, "open", {'open': 45})
 
 
 # ── Light (SBUS/WTP dimmer) ────────────────────────────────────────────────────

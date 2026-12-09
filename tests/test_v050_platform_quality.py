@@ -74,6 +74,7 @@ def _make_gate_cover(device_data: dict[str, Any]):
     coordinator = MagicMock()
     coordinator.virtual_devices = {device_data["id"]: device_data}
     coordinator.client.patch_virtual_device = AsyncMock(return_value={})
+    coordinator.client.command_device = AsyncMock(return_value={})
     coordinator.client.get_virtual_device = AsyncMock(return_value=device_data)
     entity = SinumGateCover(coordinator, device_data["id"], "entry")
     entity.hass = MagicMock()
@@ -134,12 +135,12 @@ class TestGateCover:
         assert entity.coordinator.virtual_devices[14]["state"] == GATE_STATE_CLOSING
 
     @pytest.mark.asyncio
-    async def test_stop_refetches_state(self):
+    async def test_stop_takes_state_from_hub_answer(self):
         from custom_components.sinum.const import GATE_STATE_CLOSED
 
-        refetched = {**FIXTURES["virtual_gate_closed"], "state": GATE_STATE_CLOSED}
+        answer = {**FIXTURES["virtual_gate_closed"], "state": GATE_STATE_CLOSED}
         entity = _make_gate_cover(dict(FIXTURES["virtual_gate_opening"]))
-        entity.coordinator.client.get_virtual_device = AsyncMock(return_value=refetched)
+        entity.coordinator.client.command_device = AsyncMock(return_value=answer)
         await entity.async_stop_cover()
         assert entity.coordinator.virtual_devices[15]["state"] == GATE_STATE_CLOSED
 
@@ -159,6 +160,7 @@ def _make_blind_cover(device_data: dict[str, Any]):
     coordinator = MagicMock()
     coordinator.virtual_devices = {device_data["id"]: device_data}
     coordinator.client.patch_virtual_device = AsyncMock(return_value=device_data)
+    coordinator.client.command_device = AsyncMock(return_value=device_data)
     entity = SinumBlindCover(coordinator, device_data["id"], "entry")
     entity.hass = MagicMock()
     entity.async_write_ha_state = MagicMock()
@@ -210,25 +212,19 @@ class TestVirtualBlindCover:
     async def test_set_position_patches_hub(self):
         entity = _make_blind_cover(dict(FIXTURES["virtual_blind"]))
         await entity.async_set_cover_position(position=50)
-        entity.coordinator.client.patch_virtual_device.assert_called_once_with(
-            13, {"command": "open", "opening_percentage": 50}
-        )
+        entity.coordinator.client.command_device.assert_called_once_with("virtual", 13, "open", {'open': 50})
 
     @pytest.mark.asyncio
     async def test_open_cover_sends_100(self):
         entity = _make_blind_cover(dict(FIXTURES["virtual_blind"]))
         await entity.async_open_cover()
-        entity.coordinator.client.patch_virtual_device.assert_called_once_with(
-            13, {"command": "open", "opening_percentage": 100}
-        )
+        entity.coordinator.client.command_device.assert_called_once_with("virtual", 13, "up", None)
 
     @pytest.mark.asyncio
     async def test_close_cover_sends_0(self):
         entity = _make_blind_cover(dict(FIXTURES["virtual_blind"]))
         await entity.async_close_cover()
-        entity.coordinator.client.patch_virtual_device.assert_called_once_with(
-            13, {"command": "open", "opening_percentage": 0}
-        )
+        entity.coordinator.client.command_device.assert_called_once_with("virtual", 13, "down", None)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -242,6 +238,7 @@ def _make_sbus_blind(device_data: dict[str, Any]):
     coordinator = MagicMock()
     coordinator.sbus_devices = {device_data["id"]: device_data}
     coordinator.client.patch_sbus_device = AsyncMock(return_value=device_data)
+    coordinator.client.command_device = AsyncMock(return_value=device_data)
     entity = SinumSbusBlindCover(coordinator, device_data["id"], "entry")
     entity.hass = MagicMock()
     entity.async_write_ha_state = MagicMock()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 # Regulator sensor sources map to their parent bus store.
@@ -22,6 +23,7 @@ class BusSpec:
     item_getter: str | None = None
     patch_getter: str | None = None
     collection_label: str | None = None
+    commands: bool = False
 
 
 BUS_REGISTRY: tuple[BusSpec, ...] = (
@@ -33,6 +35,7 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         list_getter="get_virtual_devices",
         item_getter="get_virtual_device",
         collection_label="virtual",
+        commands=True,
     ),
     BusSpec(
         "wtp",
@@ -43,6 +46,7 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         item_getter="get_wtp_device",
         patch_getter="patch_wtp_device",
         collection_label="WTP",
+        commands=True,
     ),
     BusSpec(
         "sbus",
@@ -53,6 +57,7 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         item_getter="get_sbus_device",
         patch_getter="patch_sbus_device",
         collection_label="SBUS",
+        commands=True,
     ),
     BusSpec(
         "lora",
@@ -63,6 +68,7 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         item_getter="get_lora_device",
         patch_getter="patch_lora_device",
         collection_label="LoRa",
+        commands=True,
     ),
     BusSpec(
         "slink",
@@ -72,6 +78,7 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         list_getter="get_slink_devices",
         item_getter="get_slink_device",
         patch_getter="patch_slink_device",
+        commands=True,
     ),
     BusSpec(
         "modbus",
@@ -122,3 +129,19 @@ def bus_patch_method(coordinator: Any, bus: str) -> Any | None:
     if spec is None or spec.patch_getter is None:
         return None
     return getattr(coordinator.client, spec.patch_getter)
+
+
+def bus_command_method(coordinator: Any, bus: str) -> Any | None:
+    """Return the client's documented-command callable bound to a bus, if it has commands.
+
+    The result is awaited as ``send(device_id, command, body)``.
+    """
+    spec = bus_spec(bus)
+    if spec is None or not spec.commands:
+        return None
+    return partial(coordinator.client.command_device, spec.name)
+
+
+def virtual_command_method(coordinator: Any) -> Any:
+    """Documented-command callable for virtual devices, which always take commands."""
+    return partial(coordinator.client.command_device, "virtual")

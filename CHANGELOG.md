@@ -23,6 +23,28 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum local API 1.26.0 documentation (2026-12-09).
+
+### Added
+- **WTP blind tilt** — WTP `blind_controller` now exposes `SET_TILT_POSITION` when the hub reports `current_tilt`/`target_tilt` (same auto-detection as SBUS).
+
+### Fixed
+- **Blind, gate and wicket commands did nothing on firmware 1.26** — the hub ignores the old `PATCH {"command": ...}` body (HTTP 304, no effect) and the client counted that as success, so Home Assistant showed no error while the blind stayed put. Commands now use the documented `POST /devices/<bus>/<id>/command/<command>`: `up`, `down`, `stop`, `open {open}` and `tilt {tilt}` for blinds and virtual blind integrators, `full_open` / `close` / `stop` for gates, `lock` / `unlock` for wickets. Hubs without that endpoint (404) still get the old PATCH. Verified on a WTP blind, an SBUS blind and a virtual integrator (firmware 1.26.0-alpha.9).
+- **WTP blinds never showed opening/closing** — firmware 1.26 sends no `action_in_progress` for blind controllers. Movement is now derived from target vs. current opening unless the hub reports an explicit idle flag.
+- **Blind tilt offered or hidden wrongly** — tilt is offered when the hub advertises `percent_tilt_control` (or reports tilt values), now also for virtual blind integrators, which also snap positions to 0/50/100 % when they lack `percent_opening_control`.
+- **Uncalibrated blinds silently ignored commands** — when the hub reports `configuration_completed: false`, open/close/position/tilt now raise a clear "not calibrated" error instead of sending a command the hub drops. Stop is still allowed.
+- **Blind position on controllers without `percent_opening_control`** — the hub only accepts 0/50/100 % there; requested positions are snapped to the nearest step (only when the hub reports `labels`).
+- **MQTT bridge published the wrong device on overlapping IDs** — `find_device()` now resolves the bus from `event.source.type` (IDs are unique per bus only, e.g. `wtp[5]` ≠ `sbus[5]`); events from buses the bridge doesn't cover are no longer misattributed. Bridge bumped to v0.8.3 and now publishes `current_tilt`, `target_tilt`, `configuration_completed`, `labels` — re-upload with `sinum.upload_mqtt_bridge`.
+- **`sinapse_api.lua` `/sinapse/floors` returned `[]`** on firmware where `floor.level` was removed.
+
+### Changed
+- **`SinumClient.command_device(bus, id, command, body)`** is the one way to run a device command; `_bus_registry.bus_command_method` / `virtual_command_method` bind it to a bus. HTTP 304 on the command endpoint is accepted as "nothing to do" (verified: `stop` on an idle blind).
+- **Protocol contract tests** pin the documented command endpoint instead of the legacy PATCH body they used to assert.
+- **WTP/SBUS blind entities** share one `cover_bus.SinumBusBlindCover` base (store/PATCH via `_bus_registry`); `cover_wtp.py`/`cover_sbus.py` are thin subclasses.
+
+### Quality
+- 2070 tests passing, 5 skipped; 100% coverage. Lua scripts are now executed in tests (`lupa`, `tests/test_lua_scripts_runtime.py`).
+
 ## [0.8.2] — 2026-07-15
 
 ### Added
