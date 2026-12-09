@@ -1,7 +1,47 @@
 # Sinapse — Maintenance & Release Plan
 
 **Current release:** 0.8.2  
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-09 (roadmap section added)
+
+---
+
+## Roadmap after the 2026-12-09 session
+
+What is on `main` but not released yet (CHANGELOG, `[Unreleased]`): blinds, gates and wickets through the documented command endpoint; fan coil gear and virtual RGB integrator writes; gate state; fail-fast start with an unreachable hub (Raspberry Pi start 257 s → 65 s); MQTT bridge v0.8.3; **OCPP chargers**; **intercom parts and NVR channel entities** (and only real cameras as cameras).
+
+### Next, in order
+
+| # | Item | Why now | Needs |
+|---|---|---|---|
+| 1 | **Release v0.8.3** | Three kinds of silent write failures are fixed (blinds, fan gear, RGB integrator); users get them only with a release | Owner's go; version bump through a PR (the ruleset blocks pushes to `main`), tag, check the release job |
+| 2 | **Hardware checks** | OCPP chargers and NVR channels follow the documentation only; the writes (commands, `auto_charge` PATCH, `enable_detection`) are exactly the kind that fail silently | A board with firmware that has `/devices/ocpp` (lab boards answer 404 on alpha.9) and a charger; an NVR; repoint the Raspberry Pi's six Sinum entries (they hold old addresses, so nothing is verified on the Pi itself) |
+| 3 | **Finish the write-path audit** | The live harness found three bugs of one class in a day | Heat pump manager (`enabled`, `work_mode`), DHW switch, SBUS common valve, PWM / analog numbers, selects, WTP and SBUS RGB (Lua scene path), alarm arm/disarm, scenes, notifications; read side of the sensors |
+| 4 | **NVR follow-ups** | PTZ is the main reason to own an NVR camera | `ptz_move`, `ptz_stop`, `ptz_preset`, `ptz_cruise` as entity services on NVR cameras; `set_record_mode`; `/parent-devices/video/{id}/nvr/status` and `/nvr/info` (capabilities decide whether PTZ is offered) |
+| 5 | **`custom_device_module` bus** | Largest functional gap: Lua custom devices (relay → switch, dimmer/RGB → light, sensors, meters, heat pump, air conditioner, blind controller) are not exposed at all; the lab has online dimmers and relays on `tablica-wtp` and two blind modules on `TablicaKlimakonwektory` | `BusSpec` + `/devices/custom-device-module`; reuse the existing entity classes through the registry |
+| 6 | **`weather` entity** | Only sensors exist today; the hub's `/weather` is already wrapped | Check the payload (scale, forecast fields) on a board; hourly and daily forecast |
+| 7 | **Energy Center for the Energy dashboard** | PV, grid, building and battery power are attributes of one sensor | Separate power sensors, consumption/production "today" counters, `available: false` → unknown |
+| 8 | **New buses `tech` (TECH RS), `smesh`, `system_module`** | Listed in P1; the API docs now confirm the REST shape | Spike on a board that has such devices; TECH RS type names changed (see the Lua delta above) |
+| 9 | **Small ones** | Cheap, visible | Area follows a room move in Sinum; `set_virtual_temperature`-style service (needs write testing); hide tilt on `roller_shade` blinds; `via_device` that points at a parent that is not registered yet (Home Assistant warns it will stop working); WTP fan coil V2 `work_mode` has no `automatic`; README tested-hubs table is still firmware 1.24.x |
+| 10 | **CI hygiene** | Red for months, hides real failures | HACS Validation fails on the LICENSE not being recognised (owner decision: standard licence text, or ignore the check); the quality-dashboard bot cannot push to `main` since 2026-10-19 (write to the step summary instead); Hardware Nightly has no runner; Dependabot PRs #34 and #35 |
+
+Ideas taken from the analysis of a cloud-based third-party integration (clean-room only: its licence forbids copying code, ideas and API facts are free): items 5, 6, 7 and the area-follows-room item above. Not worth doing: a cloud mode (needs the user's account password and an app credential), an HA → Sinum bridge of 2,500 lines, the cloud-only maintenance sensor.
+
+### API 1.26.0 coverage (spec against code, name based, rough)
+
+Buses the integration fetches: `virtual`, `wtp`, `sbus`, `lora`, `slink`, `modbus`, `video`, `ocpp` (new), alarm. **Not fetched at all:** `tech`, `smesh`, `custom_device_module`, `system_module`. The WebSocket events document lists these device classes: wtp, tech, virtual, system_module, sbus, slink, smesh, ocpp, lora, modbus, alarm_system, custom_device_module, video.
+
+Types in the spec that no code mentions, on buses we do fetch:
+
+| Bus | Types |
+|---|---|
+| WTP | `fan_control`, `ir_heater`, `radiator_actuator`, `throttle` |
+| SBUS | `air_conditioner`, `buffer`, `heat_meter`, `irrigation_circuit`, `m_bus_meter` (`mbus_meter`), `mpec_valve`, `switching_valve`, `valve_analog_pid`, `water_meter`, `wind_sensor` |
+| Virtual | `custom_device` |
+| Video | NVR recorder status and PTZ (commands exist in the spec) |
+
+Modbus is handled by generic device types (`inverter`, `heat_pump`, ...); the spec lists vendor schemas (56) for the same generic types, so they are not gaps. Per bus, the types of the four unsupported buses are all gaps (TECH RS: pellet boiler, solar, ventilation, heat buffer, additional pumps; SMesh: CO, gas, moisture, signal repeater; system modules: extenders, transceivers, LoRa gateway, IR/RF remotes).
+
+New in the API and now handled: **OCPP** (`/devices/ocpp`, `/parent-devices/ocpp`: connector status, power, voltage, current, energy, state of charge, `start_charge` / `stop_charge`, `auto_charge`); **video bus** intercom parts and NVR channel detections.
 
 ---
 
@@ -79,7 +119,7 @@ Still open — check against the 1.26.0 spec and, where a write is possible, on 
 
 ### Lua manual Rev. 2026-12-09 (1505 pp) — delta against Rev. 2026-09-28
 
-- New OCPP bus (container `ocpp`: `car_charger`; parent `ocpp_parent_device`) — not in `BUS_REGISTRY` or the bridge.
+- New OCPP bus (container `ocpp`: `car_charger`; parent `ocpp_parent_device`) — in `BUS_REGISTRY` since 2026-12-09, not in the Lua bridge.
 - TECH RS type names changed: `ch_pump_additional` → `common_ch_additional`, `common_dhw` → `common_dhw_main`; new `common_protect_pump_additional` (the P1 list below still uses the old names).
 - New SMesh types (button, co2/co/gas/pressure sensors, rgb_controller, signal_repeater); SBUS/SLINK gain `air_conditioner` and `wind_sensor`; LoRa gains gps_tracker, light_sensor, smoke_sensor; new SBUS parent `weather_station`.
 - `set_visibility(visible)` (label `visibility_change_support`) on SBUS/SLINK devices; the integration never reads `visible`, so hidden devices stay entities.
@@ -107,7 +147,7 @@ Still open — check against the 1.26.0 spec and, where a write is possible, on 
 | `valve_analog_pid`, `switching_valve`, `buffer`, `mpec_valve`, `mpec_module`, `ehi_01_valve`, `ehi_02_valves` | SBUS/SLINK/TECH RS | `valve`/`sensor` |
 | `simple_fan_coil` (WTP parent) | WTP | reuse `climate_fan_coil.py` |
 | `scene_control_panel` | SBUS/SLINK parent | `event` entities per button |
-| Video: `nvr`, `nvr_camera`, `intercom` (+ relay/camera/motion/light/2-state) | video | `camera`, `lock`/`button` (door relay), `binary_sensor` |
+| Video: `nvr`, `nvr_camera`, `intercom` (+ relay/camera/motion/light/2-state) | video | **Done (unreleased):** camera only for real cameras, intercom relay `switch`, input/motion/call `binary_sensor`, illuminance `sensor`, NVR detections (binary sensors, switches, last-detection sensor). **Open:** PTZ, `set_record_mode`, recorder status |
 | Alarm: `satel_alarm_system`, `virtual_alarm_system`, `alarm_zone`, `two_state_output` | alarm | extend `alarm_control_panel.py` |
 
 ### P3 — Lua-only features worth evaluating
