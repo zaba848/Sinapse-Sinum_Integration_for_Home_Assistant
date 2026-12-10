@@ -9,7 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ._bus_registry import bus_patch_method, bus_store
+from ._bus_registry import bus_label, bus_patch_method, bus_store
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
 
@@ -44,7 +44,7 @@ class SinumBusRelaySwitch(
             identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
             name=name,
             manufacturer=MANUFACTURER,
-            model=device.get("_parent_model") or f"Sinum {bus.upper()} Relay",
+            model=device.get("_parent_model") or f"Sinum {bus_label(bus)} Relay",
             suggested_area=device.get("_area") or None,
             via_device=via_device_for(device, entry_id),
         )

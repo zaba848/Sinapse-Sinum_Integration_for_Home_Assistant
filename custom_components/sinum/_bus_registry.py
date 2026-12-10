@@ -128,6 +128,16 @@ OPTIONAL_FETCH_BUSES: tuple[BusSpec, ...] = tuple(
 _BUS_BY_NAME: dict[str, BusSpec] = {spec.name: spec for spec in BUS_REGISTRY}
 
 
+CDM_BUS = "custom_device_module"
+
+_BUS_LABELS: dict[str, str] = {CDM_BUS: "Custom Device Module"}
+
+
+def bus_label(bus: str) -> str:
+    """Name of a bus in a device model string: ``WTP``, ``SBUS``, ``Custom Device Module``."""
+    return _BUS_LABELS.get(bus) or bus.upper()
+
+
 def normalize_bus_name(bus: str) -> str:
     """Map regulator aliases and normalize bus identifiers."""
     key = str(bus).lower()

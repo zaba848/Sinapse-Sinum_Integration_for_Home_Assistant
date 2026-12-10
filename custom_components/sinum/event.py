@@ -9,6 +9,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._bus_registry import bus_label
 from ._bus_registry import bus_store as _shared_bus_store
 from .const import DOMAIN, MANUFACTURER, STYPE_BUTTON, WTYPE_BUTTON
 from .coordinator import SinumCoordinator, hub_prefixed_name
@@ -56,7 +57,7 @@ def _button_event_device_info(
         identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
         name=hub_prefixed_name(coordinator, label),
         manufacturer=MANUFACTURER,
-        model=device.get("_parent_model") or f"Sinum {bus.upper()} Button",
+        model=device.get("_parent_model") or f"Sinum {bus_label(bus)} Button",
         suggested_area=device.get("_area") or None,
     )
 

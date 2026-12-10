@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from homeassistant.components.binary_sensor import (
@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
-from ._bus_registry import bus_store
+from ._bus_registry import CDM_BUS, bus_label, bus_store
 from .binary_sensor_ocpp import build_ocpp_binary_sensors
 from .binary_sensor_parent import SinumParentErrorSensor, SinumParentOnlineSensor  # noqa: F401
 from .binary_sensor_video import build_video_binary_sensors
@@ -159,6 +159,22 @@ LORA_BINARY_SENSOR_TYPES: tuple[SinumBinarySensorDescription, ...] = (
 
 _LORA_TYPE_TO_DESCRIPTION = {d.wtp_type: d for d in LORA_BINARY_SENSOR_TYPES}
 
+# Custom device module sensors report a plain boolean per type (checked on a lab board).
+_CDM_STATE_KEYS = {
+    WTYPE_FLOOD_SENSOR: "flood_detected",
+    WTYPE_MOTION_SENSOR: "motion_detected",
+    WTYPE_OPENING_SENSOR: "open",
+    WTYPE_SMOKE_SENSOR: "smoke_detected",
+    WTYPE_TWO_STATE_INPUT_SENSOR: "state",
+}
+_CDM_TYPE_TO_DESCRIPTION = {
+    d.wtp_type: replace(
+        d, source=CDM_BUS, state_key=_CDM_STATE_KEYS[d.wtp_type], on_states=("true",)
+    )
+    for d in BINARY_SENSOR_TYPES
+    if d.wtp_type in _CDM_STATE_KEYS
+}
+
 _TARGET_REACHED_WTP = SinumBinarySensorDescription(
     key="target_reached",
     wtp_type=WTYPE_TEMPERATURE_REGULATOR,
@@ -168,6 +184,7 @@ _TARGET_REACHED_WTP = SinumBinarySensorDescription(
     on_states=("true",),
     translation_key="target_reached",
 )
+_TARGET_REACHED_CDM = replace(_TARGET_REACHED_WTP, source=CDM_BUS)
 _TARGET_REACHED_SBUS = SinumBinarySensorDescription(
     key="target_reached",
     wtp_type=WTYPE_TEMPERATURE_REGULATOR,
@@ -238,6 +255,14 @@ def _add_bus_binary_sensors(
         entry_id,
     )
     _add_sensors_for_bus(
+        coordinator.cdm_devices,
+        _CDM_TYPE_TO_DESCRIPTION,
+        _TARGET_REACHED_CDM,
+        coordinator,
+        entities,
+        entry_id,
+    )
+    _add_sensors_for_bus(
         coordinator.lora_devices,
         _LORA_TYPE_TO_DESCRIPTION,
         None,
@@ -298,7 +323,7 @@ class SinumBinarySensor(
             name=label,
             manufacturer=MANUFACTURER,
             model=device.get("_parent_model")
-            or f"Sinum {self._source.upper()} {description.wtp_type.replace('_', ' ').title()}",
+            or f"Sinum {bus_label(self._source)} {description.wtp_type.replace('_', ' ').title()}",
             sw_version=device.get("software_version"),
             serial_number=device.get("eui"),
             suggested_area=device.get("_area") or None,

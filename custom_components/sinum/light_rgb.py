@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ._bus_registry import bus_command_method
+from ._bus_registry import bus_command_method, bus_label
 from ._bus_registry import bus_store as _shared_bus_store
 from ._light_commands import (
     RgbCommand,
@@ -65,7 +65,7 @@ class SinumBusRgbLight(
             identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
             name=label,
             manufacturer=MANUFACTURER,
-            model=device.get("_parent_model") or f"Sinum {bus.upper()} RGB Controller",
+            model=device.get("_parent_model") or f"Sinum {bus_label(bus)} RGB Controller",
             suggested_area=device.get("_area") or None,
             via_device=via_device_for(device, entry_id),
         )

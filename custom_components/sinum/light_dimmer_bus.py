@@ -10,7 +10,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ._bus_registry import bus_patch_method
+from ._bus_registry import bus_label, bus_patch_method
 from ._bus_registry import bus_store as _shared_bus_store
 from ._light_helpers import _label, _restore_light_state
 from .const import DOMAIN, MANUFACTURER
@@ -46,7 +46,7 @@ class SinumBusDimmerLight(
             identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
             name=label,
             manufacturer=MANUFACTURER,
-            model=device.get("_parent_model") or f"Sinum {bus.upper()} Dimmer",
+            model=device.get("_parent_model") or f"Sinum {bus_label(bus)} Dimmer",
             suggested_area=device.get("_area") or None,
             via_device=via_device_for(device, entry_id),
         )

@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
 from ._backlight import SinumBacklightBrightness, backlight_devices
+from ._bus_registry import CDM_BUS
 from .api import SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN, MANUFACTURER, STYPE_ANALOG_OUTPUT, STYPE_PWM
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
@@ -52,6 +53,14 @@ def _variable_number_entities(
     ]
 
 
+def _cdm_number_entities(coordinator: SinumCoordinator, entry_id: str) -> list[NumberEntity]:
+    return [
+        SinumAnalogOutputNumber(coordinator, device_id, entry_id, CDM_BUS)
+        for device_id, device in coordinator.cdm_devices.items()
+        if device.get("type") == STYPE_ANALOG_OUTPUT
+    ]
+
+
 def _sbus_number_entities(coordinator: SinumCoordinator, entry_id: str) -> list[NumberEntity]:
     entities: list[NumberEntity] = []
     for device_id, device in coordinator.sbus_devices.items():
@@ -71,6 +80,7 @@ async def async_setup_entry(
     variables = await _load_variables(coordinator)
     entities = _variable_number_entities(coordinator, variables, entry.entry_id)
     entities.extend(_sbus_number_entities(coordinator, entry.entry_id))
+    entities.extend(_cdm_number_entities(coordinator, entry.entry_id))
     entities.extend(
         SinumBacklightBrightness(coordinator, device_id, entry.entry_id, bus)
         for bus, device_id in backlight_devices(coordinator)

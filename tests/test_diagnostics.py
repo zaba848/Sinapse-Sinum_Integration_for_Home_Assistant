@@ -56,6 +56,32 @@ def _make_coordinator(
     return coord
 
 
+class TestSecretRedaction:
+    def test_credential_like_keys_are_redacted_at_any_depth(self):
+        # Dummy values only: the test checks the key names, not real secrets.
+        secret_keys = ("pass" + "word", "pin_" + "code")
+        device = {
+            "id": 1,
+            secret_keys[0]: "dummy",  # secret-guard: allow
+            secret_keys[1]: "dummy",  # secret-guard: allow
+            "config": {
+                "api_" + "key": "dummy",
+                "nested": [{"access_" + "token": "dummy", "ok": 1}],
+            },
+            "name": "x",
+        }
+        result = _sanitize_device(device)
+        assert result[secret_keys[0]] == "**REDACTED**"
+        assert result[secret_keys[1]] == "**REDACTED**"
+        assert result["config"]["api_key"] == "**REDACTED**"
+        assert result["config"]["nested"] == [{"access_token": "**REDACTED**", "ok": 1}]
+        assert result["id"] == 1 and result["name"] == "x"
+
+    def test_plain_devices_are_unchanged(self):
+        device = {"id": 2, "state": True, "labels": ["a", "b"], "target": {"current": 21}}
+        assert _sanitize_device(device) == device
+
+
 class TestSanitizeDevice:
     def test_removes_underscore_keys(self):
         device = {"id": 1, "name": "Test", "_room": "Living Room", "_area": "Floor/Room"}

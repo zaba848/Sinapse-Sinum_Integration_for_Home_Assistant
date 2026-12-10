@@ -15,6 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._bus_registry import bus_label
 from ._climate_bus_mixin import _BusClimateMixin
 from ._climate_helpers import (
     _copy_keys_if_present,
@@ -70,7 +71,7 @@ def _fan_coil_device_info(
         identifiers={(DOMAIN, f"{entry_id}_{source}_{device_id}")},
         name=label,
         manufacturer=MANUFACTURER,
-        model=device.get("_parent_model") or f"Sinum {source.upper()} Fan Coil",
+        model=device.get("_parent_model") or f"Sinum {bus_label(source)} Fan Coil",
         suggested_area=area,
         via_device=via_device_for(device, entry_id),
     )

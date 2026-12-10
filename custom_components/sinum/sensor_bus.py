@@ -16,7 +16,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ._bus_registry import bus_store
+from ._bus_registry import CDM_BUS, bus_label, bus_store
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
 from .sensor_bus_descriptions import (  # noqa: F401  (re-export for callers)
@@ -132,7 +132,7 @@ def _button_device_info(
         identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
         name=label,
         manufacturer=MANUFACTURER,
-        model=device.get("_parent_model") or f"Sinum {bus.upper()} Button",
+        model=device.get("_parent_model") or f"Sinum {bus_label(bus)} Button",
         suggested_area=device.get("_area") or None,
     )
 
@@ -149,6 +149,7 @@ def _model_for_source(source: str) -> str:
         "wtp_regulator": "Sinum Temperature Regulator",
         "sbus_regulator": "Sinum Temperature Regulator",
         "lora": "Sinum LoRa Sensor",
+        CDM_BUS: "Sinum Custom Device Module Device",
     }
     return models.get(source, "Sinum WTP Sensor")
 

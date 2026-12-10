@@ -9,6 +9,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import SinumConfigEntry
 from ._backlight import COLOR_KEYS as BACKLIGHT_COLOR_KEYS
 from ._backlight import backlight_devices
+from ._bus_registry import CDM_BUS
 from ._bus_registry import bus_store as _shared_bus_store
 from ._light_helpers import (
     _color_mode,
@@ -60,7 +61,7 @@ def _bus_store(coordinator: SinumCoordinator, bus: str) -> dict[int, dict]:
 
 
 def _bus_types(bus: str) -> tuple[str, str, str]:
-    if bus == "wtp":
+    if bus in ("wtp", CDM_BUS):
         return WTYPE_DIMMER, WTYPE_RGB_CONTROLLER, WTYPE_BUTTON
     return STYPE_DIMMER, STYPE_RGB_CONTROLLER, STYPE_BUTTON
 
@@ -124,6 +125,7 @@ async def async_setup_entry(
 
     _add_bus_lights(coordinator, entities, entry.entry_id, "wtp")
     _add_bus_lights(coordinator, entities, entry.entry_id, "sbus")
+    _add_bus_lights(coordinator, entities, entry.entry_id, CDM_BUS)
     entities.extend(_backlight_lights(coordinator, entry.entry_id))
 
     async_add_entities(entities)
