@@ -25,6 +25,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ### Fixed
 - **The Configure (options) and Reconfigure dialogs could not open.** The WebSocket path and MQTT topic prefix fields were checked by plain functions inside the form schema; Home Assistant serialises that schema for the frontend and fails on such a field (`Unable to convert schema`), so the dialog showed an error (HTTP 500 when the flow is started over REST). The two text fields are now plain strings; the check runs when the form is submitted and a bad value is reported on its own field (`invalid_ws_path`, `invalid_mqtt_topic_prefix`), with what you typed kept in the form. Found while repointing a Raspberry Pi installation to new hub addresses; the flow unit tests called the steps directly and never reached the serialisation.
+- **Reconfigure could not be submitted for an entry without a saved WebSocket path** (most entries): the field defaulted to `None`, which the form rejected (`expected str`). It now defaults to the standard path `/api/v1/ws`.
 
 ## [0.8.4] — 2026-12-10
 

@@ -48,6 +48,7 @@ from .const import (
     CONF_PASSWORD,
     CONF_USERNAME,
     CONF_WS_PATH,
+    DEFAULT_WS_PATH,
     DOMAIN,
 )
 
@@ -260,7 +261,9 @@ class SinumConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
                 return next_step
         self._host = entry.data.get(CONF_HOST, "")
         self._auth_mode = entry.data.get(CONF_AUTH_MODE, AUTH_MODE_TOKEN)
-        self._ws_path = entry.options.get(CONF_WS_PATH, entry.data.get(CONF_WS_PATH))
+        self._ws_path = entry.options.get(
+            CONF_WS_PATH, entry.data.get(CONF_WS_PATH, DEFAULT_WS_PATH)
+        )
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=vol.Schema(
