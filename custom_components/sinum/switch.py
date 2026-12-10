@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SinumConfigEntry
+from ._bus_registry import CDM_BUS
 from .const import (
     LTYPE_RELAY,
     STYPE_COMMON_VALVE,
@@ -89,6 +90,14 @@ def _slink_switch_entity(
     return SinumBusRelaySwitch(coordinator, device_id, entry_id, "slink")
 
 
+def _cdm_switch_entity(
+    coordinator: SinumCoordinator, device_id: int, entry_id: str, device: dict[str, Any]
+) -> SwitchEntity | None:
+    if device.get("type") != WTYPE_RELAY:
+        return None
+    return SinumBusRelaySwitch(coordinator, device_id, entry_id, CDM_BUS)
+
+
 def _bus_switch_entity(
     coordinator: SinumCoordinator,
     device_id: int,
@@ -101,6 +110,7 @@ def _bus_switch_entity(
         "sbus": _sbus_switch_entity,
         "lora": _lora_switch_entity,
         "slink": _slink_switch_entity,
+        CDM_BUS: _cdm_switch_entity,
     }
     handler = handlers.get(bus)
     if handler is None:
@@ -137,6 +147,7 @@ def _add_bus_switches(
     _add_bus_entities_for_store(coordinator, entities, entry_id, "sbus", coordinator.sbus_devices)
     _add_bus_entities_for_store(coordinator, entities, entry_id, "lora", coordinator.lora_devices)
     _add_bus_entities_for_store(coordinator, entities, entry_id, "slink", coordinator.slink_devices)
+    _add_bus_entities_for_store(coordinator, entities, entry_id, CDM_BUS, coordinator.cdm_devices)
 
 
 async def async_setup_entry(

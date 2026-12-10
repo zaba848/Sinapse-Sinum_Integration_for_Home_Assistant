@@ -9,17 +9,20 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._bus_registry import bus_label, bus_patch_method, bus_store
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
 
 
-def _analog_output_device_info(device: dict, entry_id: str, device_id: int) -> DeviceInfo:
+def _analog_output_device_info(
+    device: dict, entry_id: str, device_id: int, bus: str = "sbus"
+) -> DeviceInfo:
     name = device.get("_device_name") or device.get("name", str(device_id))
     return DeviceInfo(
-        identifiers={(DOMAIN, f"{entry_id}_sbus_{device_id}")},
+        identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
         name=name,
         manufacturer=MANUFACTURER,
-        model=device.get("_parent_model") or "Sinum SBUS Analog Output",
+        model=device.get("_parent_model") or f"Sinum {bus_label(bus)} Analog Output",
         suggested_area=device.get("_area") or None,
         via_device=via_device_for(device, entry_id),
     )
@@ -28,27 +31,33 @@ def _analog_output_device_info(device: dict, entry_id: str, device_id: int) -> D
 class SinumAnalogOutputNumber(
     SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordinator], NumberEntity
 ):
-    """SBUS analog_output — writable output value (e.g. 0–10 V control signal)."""
+    """SBUS or custom device module analog_output — writable output value (e.g. 0–10 V)."""
 
     _attr_has_entity_name = True
     _attr_name = None
     _attr_mode = NumberMode.SLIDER
     _attr_icon = "mdi:tune-vertical"
 
-    def __init__(self, coordinator: SinumCoordinator, device_id: int, entry_id: str) -> None:
+    def __init__(
+        self, coordinator: SinumCoordinator, device_id: int, entry_id: str, bus: str = "sbus"
+    ) -> None:
         super().__init__(coordinator)
         self._device_id = device_id
-        self._attr_unique_id = f"{entry_id}_sbus_{device_id}"
-        device = coordinator.sbus_devices.get(device_id, {})
+        self._bus = bus
+        self._attr_unique_id = f"{entry_id}_{bus}_{device_id}"
+        device = self._store().get(device_id, {})
         self._attr_native_min_value = float(device.get("value_minimum", 0))
         self._attr_native_max_value = float(device.get("value_maximum", 10000))
         self._attr_native_step = 1.0
         self._attr_native_unit_of_measurement = device.get("unit") or None
-        self._attr_device_info = _analog_output_device_info(device, entry_id, device_id)
+        self._attr_device_info = _analog_output_device_info(device, entry_id, device_id, bus)
+
+    def _store(self) -> dict[int, dict[str, Any]]:
+        return bus_store(self.coordinator, self._bus) or {}
 
     @property
     def _device(self) -> dict[str, Any]:
-        return self.coordinator.sbus_devices.get(self._device_id, {})
+        return self._store().get(self._device_id, {})
 
     @property
     def native_value(self) -> float | None:
@@ -56,13 +65,14 @@ class SinumAnalogOutputNumber(
         return float(raw) if raw is not None else None
 
     async def async_set_native_value(self, value: float) -> None:
+        patch = bus_patch_method(self.coordinator, self._bus)
+        if patch is None:
+            raise HomeAssistantError(f"Cannot set analog output: unsupported bus {self._bus}")
         try:
-            updated = await self.coordinator.client.patch_sbus_device(
-                self._device_id, {"value": int(value)}
-            )
+            updated = await patch(self._device_id, {"value": int(value)})
         except Exception as err:
             raise HomeAssistantError(f"Cannot set analog output: {err}") from err
-        self.coordinator.sbus_devices[self._device_id].update(updated)
+        self._store()[self._device_id].update(updated)
         self.async_write_ha_state()
 
 

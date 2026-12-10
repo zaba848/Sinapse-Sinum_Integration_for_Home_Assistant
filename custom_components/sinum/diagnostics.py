@@ -98,6 +98,46 @@ def _sanitize_video_device(device: dict[str, Any]) -> dict[str, Any]:
     return sanitized
 
 
+_SECRET_KEY_FRAGMENTS = (
+    "password",
+    "passwd",
+    "token",
+    "secret",
+    "credential",
+    "api_key",
+    "pin_code",
+)
+
+
+def _is_secret_key(key: str) -> bool:
+    lowered = key.lower()
+    return any(fragment in lowered for fragment in _SECRET_KEY_FRAGMENTS)
+
+
+def _redact_secrets(value: Any) -> Any:
+    """Replace the value of every credential-like key, at any depth."""
+    if isinstance(value, dict):
+        return _redact_mapping(value)
+    if isinstance(value, list):
+        return [_redact_secrets(item) for item in value]
+    return value
+
+
+def _redact_mapping(mapping: dict[Any, Any]) -> dict[Any, Any]:
+    return {k: _redacted_entry(k, v) for k, v in mapping.items()}
+
+
+def _redacted_entry(key: str, value: Any) -> Any:
+    return "**REDACTED**" if _is_secret_key(str(key)) else _redact_secrets(value)
+
+
 def _sanitize_device(device: dict[str, Any]) -> dict[str, Any]:
-    """Remove any internal helper keys added by the coordinator."""
-    return {k: v for k, v in device.items() if not k.startswith("_")}
+    """Remove the coordinator's internal helper keys and redact credential-like values.
+
+    Devices of the custom device module and the other optional buses are defined by user
+    scripts, so a credential-like key cannot be ruled out even though the documented schemas
+    carry none.
+    """
+    kept = {k: v for k, v in device.items() if not k.startswith("_")}
+    redacted: dict[str, Any] = _redact_secrets(kept)
+    return redacted

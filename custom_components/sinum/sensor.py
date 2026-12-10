@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SinumConfigEntry
+from ._bus_registry import CDM_BUS
 from ._sensor_optional import _add_optional_sensors  # noqa: F401
 from .const import (
     STYPE_BUTTON,
@@ -70,6 +72,9 @@ def _add_virtual_sensors(
 
 _WTP_REGULATOR_SENSORS = tuple(d for d in WTP_SENSORS if d.source == "wtp_regulator")
 _WTP_NORMAL_SENSORS = tuple(d for d in WTP_SENSORS if d.source == "wtp")
+# Custom device module devices have the WTP property names; they read from their own store.
+_CDM_REGULATOR_SENSORS = tuple(replace(d, source=CDM_BUS) for d in _WTP_REGULATOR_SENSORS)
+_CDM_NORMAL_SENSORS = tuple(replace(d, source=CDM_BUS) for d in _WTP_NORMAL_SENSORS)
 
 
 def _append_sinum_sensors(
@@ -125,6 +130,24 @@ def _add_wtp_sensors(
         )
         if device.get("type") == WTYPE_BUTTON:
             entities.append(SinumButtonSensor(coordinator, device_id, entry_id, "wtp"))
+
+
+def _add_cdm_sensors(
+    coordinator: SinumCoordinator,
+    entities: list[SensorEntity],
+    entry_id: str,
+) -> None:
+    for device_id, device in coordinator.cdm_devices.items():
+        if device.get("type") == WTYPE_TEMPERATURE_REGULATOR:
+            _append_regulator_sensors(
+                coordinator, entities, entry_id, device_id, device, _CDM_REGULATOR_SENSORS
+            )
+            continue
+        _append_sinum_sensors(
+            coordinator, entities, entry_id, device_id, device, _CDM_NORMAL_SENSORS
+        )
+        if device.get("type") == WTYPE_BUTTON:
+            entities.append(SinumButtonSensor(coordinator, device_id, entry_id, CDM_BUS))
 
 
 def _add_sbus_sensors(
@@ -195,6 +218,7 @@ async def async_setup_entry(
     _add_virtual_sensors(coordinator, entities, entry.entry_id)
     _add_wtp_sensors(coordinator, entities, entry.entry_id)
     _add_sbus_sensors(coordinator, entities, entry.entry_id)
+    _add_cdm_sensors(coordinator, entities, entry.entry_id)
     _add_lora_sensors(coordinator, entities, entry.entry_id)
     entities.extend(build_modbus_sensor_entities(coordinator, entry.entry_id))
     entities.extend(build_slink_sensor_entities(coordinator, entry.entry_id))
