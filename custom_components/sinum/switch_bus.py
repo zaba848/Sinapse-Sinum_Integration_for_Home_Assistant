@@ -85,30 +85,33 @@ class SinumBusRelaySwitch(
 class SinumCommonValveSwitch(
     SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordinator], SwitchEntity
 ):
-    """SBUS common_valve — enabled bool, complex calibration settings as attributes."""
+    """SBUS or custom device module common_valve — enabled bool, settings as attributes."""
 
     _attr_has_entity_name = True
     _attr_name = None
     _attr_icon = "mdi:valve"
 
-    def __init__(self, coordinator: SinumCoordinator, device_id: int, entry_id: str) -> None:
+    def __init__(
+        self, coordinator: SinumCoordinator, device_id: int, entry_id: str, bus: str = "sbus"
+    ) -> None:
         super().__init__(coordinator)
         self._device_id = device_id
-        self._attr_unique_id = f"{entry_id}_sbus_{device_id}"
-        device = coordinator.sbus_devices.get(device_id, {})
+        self._bus = bus
+        self._attr_unique_id = f"{entry_id}_{bus}_{device_id}"
+        device = self._device
         name = device.get("_device_name") or device.get("name", str(device_id))
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{entry_id}_sbus_{device_id}")},
+            identifiers={(DOMAIN, f"{entry_id}_{bus}_{device_id}")},
             name=name,
             manufacturer=MANUFACTURER,
-            model=device.get("_parent_model") or "Sinum SBUS Common Valve",
+            model=device.get("_parent_model") or f"Sinum {bus_label(bus)} Common Valve",
             suggested_area=device.get("_area") or None,
             via_device=via_device_for(device, entry_id),
         )
 
     @property
     def _device(self) -> dict[str, Any]:
-        return self.coordinator.sbus_devices.get(self._device_id, {})
+        return (bus_store(self.coordinator, self._bus) or {}).get(self._device_id, {})
 
     @property
     def is_on(self) -> bool:
@@ -119,16 +122,19 @@ class SinumCommonValveSwitch(
         d = self._device
         return {k: d[k] for k in ("blockade", "emergency_behaviour", "blockade_reasons") if k in d}
 
-    async def _patch_sbus(self, payload: dict[str, Any], err_msg: str) -> None:
+    async def _patch_valve(self, payload: dict[str, Any], err_msg: str) -> None:
+        patch_method = bus_patch_method(self.coordinator, self._bus)
+        if patch_method is None:
+            raise HomeAssistantError(f"{err_msg}: unsupported bus {self._bus}")
         try:
-            updated = await self.coordinator.client.patch_sbus_device(self._device_id, payload)
+            updated = await patch_method(self._device_id, payload)
         except Exception as err:
             raise HomeAssistantError(f"{err_msg}: {err}") from err
-        self.coordinator.sbus_devices[self._device_id].update(updated)
+        self._device.update(updated)
         self.async_write_ha_state()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._patch_sbus({"enabled": True}, "Cannot open valve")
+        await self._patch_valve({"enabled": True}, "Cannot open valve")
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._patch_sbus({"enabled": False}, "Cannot close valve")
+        await self._patch_valve({"enabled": False}, "Cannot close valve")

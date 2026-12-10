@@ -478,9 +478,23 @@ Devices of the custom device module (`/devices/custom-device-module`, written in
 | `rgb_controller` | light with colour, white temperature, brightness and the controller's animations as effects (documented device commands) |
 | `blind_controller` | cover with position and tilt (documented device commands) |
 | `temperature_regulator` | climate; target temperature and `target_reached` binary sensor |
-| `temperature_sensor`, `humidity_sensor`, `light_sensor`, `co2_sensor`, `pressure_sensor`, `iaq_sensor` | sensors (plus battery and signal where reported) |
+| `air_conditioner` | climate: on/off, mode (`automatic` = heat/cool, `cooling`, `heating`, `fan`, `drying`), target temperature, fan speed and vertical/horizontal swing, each offered only when the device lists choices. `eco` and `ion` have no Home Assistant counterpart: they are not offered, and the current mode stays readable in the `mode` attribute |
+| `temperature_sensor`, `humidity_sensor`, `light_sensor`, `co2_sensor`, `pressure_sensor`, `iaq_sensor`, `aq_sensor` | sensors (plus battery and signal where reported; an air conditioner reports `battery: 0` and gets no battery sensor) |
 | `two_state_input_sensor`, `motion_sensor`, `flood_sensor`, `smoke_sensor`, `opening_sensor` | binary sensors (a plain boolean per type) |
 | `analog_output` | number |
+| `analog_input` | sensor in the device's own unit and a diagnostic `value_valid` binary sensor |
+| `radiator_actuator` | number for the valve opening within `opening_minimum`–`opening_maximum` (PATCH `opening`) |
+| `common_valve` | switch for `enabled` (PATCH), `blockade` as an attribute |
+| `button` | event entity (`pressed`, with the action and button count) and last-action sensor |
+| `energy_meter` | total active power (W) and total energy (Wh) |
+| `battery` | state of charge, charge power, energy charged and discharged today |
+| `inverter` | PV power, power to the grid, energy produced |
+| `car_charger` | charge power and energy charged |
+| `water_meter`, `gas_meter`, `heat_meter` | volume and flow sensors; the heat meter adds flow and return temperature (its energy is read by the common description) |
+| `heat_pump` | thermal demand (`none`, `heat`, `cool`), temperatures, `electric_heater_active` and a diagnostic `enabled` binary sensor. Read-only: no climate entity, because the API offers no documented write for it that was checked on hardware |
+| `common_dhw_main` | temperatures and a `heat_demand` binary sensor, read-only for the same reason |
+
+Units follow the API: power in mW, energy in Wh, volumes and flows in 0.01 m³ and 0.01 m³/h, temperatures in 0.1 °C; the sensors convert them. Writes were checked on a lab board for the air conditioner (`state`, `mode`, `fan_speed`, written together or alone) and the radiator actuator (`opening`); every value was restored afterwards.
 
 Diagnostics list the devices under `cdm_devices`; values under credential-like keys are redacted at any depth.
 

@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -175,6 +176,37 @@ _CDM_TYPE_TO_DESCRIPTION = {
     if d.wtp_type in _CDM_STATE_KEYS
 }
 
+
+def _cdm_flag(
+    wtp_type: str,
+    key: str,
+    device_class: BinarySensorDeviceClass | None = None,
+    category: EntityCategory | None = None,
+) -> SinumBinarySensorDescription:
+    return SinumBinarySensorDescription(
+        key=key,
+        wtp_type=wtp_type,
+        source=CDM_BUS,
+        device_class=device_class,
+        entity_category=category,
+        state_key=key,
+        on_states=("true",),
+        translation_key=key,
+    )
+
+
+# Boolean properties that only module types carry, read from the lab boards.
+_CDM_FLAG_SENSORS: dict[str, tuple[SinumBinarySensorDescription, ...]] = {
+    "heat_pump": (
+        _cdm_flag("heat_pump", "electric_heater_active", BinarySensorDeviceClass.RUNNING),
+        _cdm_flag("heat_pump", "enabled", category=EntityCategory.DIAGNOSTIC),
+    ),
+    "common_dhw_main": (
+        _cdm_flag("common_dhw_main", "heat_demand", BinarySensorDeviceClass.RUNNING),
+    ),
+    "analog_input": (_cdm_flag("analog_input", "value_valid", category=EntityCategory.DIAGNOSTIC),),
+}
+
 _TARGET_REACHED_WTP = SinumBinarySensorDescription(
     key="target_reached",
     wtp_type=WTYPE_TEMPERATURE_REGULATOR,
@@ -272,6 +304,17 @@ def _add_bus_binary_sensors(
     )
 
 
+def _add_cdm_flag_sensors(
+    coordinator: SinumCoordinator,
+    entities: list[BinarySensorEntity],
+    entry_id: str,
+) -> None:
+    for device_id, device in coordinator.cdm_devices.items():
+        for description in _CDM_FLAG_SENSORS.get(device.get("type", ""), ()):
+            if description.state_key in device:
+                entities.append(SinumBinarySensor(coordinator, device_id, description, entry_id))
+
+
 def _add_parent_binary_sensors(
     coordinator: SinumCoordinator,
     entities: list[BinarySensorEntity],
@@ -291,6 +334,7 @@ async def async_setup_entry(
     coordinator: SinumCoordinator = entry.runtime_data
     entities: list[BinarySensorEntity] = []
     _add_bus_binary_sensors(coordinator, entities, entry.entry_id)
+    _add_cdm_flag_sensors(coordinator, entities, entry.entry_id)
     _add_parent_binary_sensors(coordinator, entities, entry.entry_id)
     entities.extend(build_ocpp_binary_sensors(coordinator, entry.entry_id))
     entities.extend(build_video_binary_sensors(coordinator, entry.entry_id))

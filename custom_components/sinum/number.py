@@ -14,9 +14,13 @@ from . import SinumConfigEntry
 from ._backlight import SinumBacklightBrightness, backlight_devices
 from ._bus_registry import CDM_BUS
 from .api import SinumConnectionError, SinumNotSupportedError
-from .const import DOMAIN, MANUFACTURER, STYPE_ANALOG_OUTPUT, STYPE_PWM
+from .const import DOMAIN, MANUFACTURER, STYPE_ANALOG_OUTPUT, STYPE_PWM, WTYPE_RADIATOR_ACTUATOR
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
-from .number_bus import SinumAnalogOutputNumber, SinumPwmNumber  # noqa: F401
+from .number_bus import (  # noqa: F401
+    SinumAnalogOutputNumber,
+    SinumPwmNumber,
+    SinumRadiatorOpeningNumber,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -53,12 +57,23 @@ def _variable_number_entities(
     ]
 
 
+def _cdm_number_entity(
+    coordinator: SinumCoordinator, device_id: int, entry_id: str, device: dict
+) -> NumberEntity | None:
+    device_type = device.get("type")
+    if device_type == STYPE_ANALOG_OUTPUT:
+        return SinumAnalogOutputNumber(coordinator, device_id, entry_id, CDM_BUS)
+    if device_type == WTYPE_RADIATOR_ACTUATOR and "opening" in device:
+        return SinumRadiatorOpeningNumber(coordinator, device_id, entry_id)
+    return None
+
+
 def _cdm_number_entities(coordinator: SinumCoordinator, entry_id: str) -> list[NumberEntity]:
-    return [
-        SinumAnalogOutputNumber(coordinator, device_id, entry_id, CDM_BUS)
+    candidates = (
+        _cdm_number_entity(coordinator, device_id, entry_id, device)
         for device_id, device in coordinator.cdm_devices.items()
-        if device.get("type") == STYPE_ANALOG_OUTPUT
-    ]
+    )
+    return [entity for entity in candidates if entity is not None]
 
 
 def _sbus_number_entities(coordinator: SinumCoordinator, entry_id: str) -> list[NumberEntity]:

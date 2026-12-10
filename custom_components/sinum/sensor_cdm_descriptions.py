@@ -126,6 +126,16 @@ CDM_TYPE_SENSORS: dict[str, tuple[SinumSensorDescription, ...]] = {
         _power("charge_power"),
         _energy("energy_charged_total", SensorStateClass.TOTAL_INCREASING),
     ),
+    # The unit comes from the device itself (``unit``), as for the SBUS analog input.
+    "analog_input": (
+        SinumSensorDescription(
+            key="analog_value",
+            api_key="value",
+            source=CDM_BUS,
+            state_class=SensorStateClass.MEASUREMENT,
+            icon="mdi:gauge",
+        ),
+    ),
     "water_meter": (_WATER_FLOW, _WATER_VOLUME),
     "gas_meter": (
         _flow("current_gas_flow", SensorDeviceClass.VOLUME_FLOW_RATE),
