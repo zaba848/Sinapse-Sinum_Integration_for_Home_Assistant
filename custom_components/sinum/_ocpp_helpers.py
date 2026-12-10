@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import DOMAIN, MANUFACTURER, OTYPE_CAR_CHARGER
+from .const import DOMAIN, MANUFACTURER, OCPP_PARENT_CLASS, OTYPE_CAR_CHARGER
 from .coordinator import SinumCoordinator, via_device_for
 
 
@@ -35,12 +35,15 @@ def car_chargers(coordinator: SinumCoordinator) -> list[tuple[int, dict[str, Any
 
 
 def charge_point(coordinator: SinumCoordinator, device: dict[str, Any]) -> dict[str, Any] | None:
-    """The charge point (parent device) the charger belongs to, from the parent-devices list."""
-    parent_id = device.get("parent_id")
-    for parent in coordinator.parent_devices:
-        if parent_id is not None and parent.get("id") == parent_id:
-            return parent
-    return None
+    """The charge point (parent device) the charger belongs to, from the parent-devices list.
+
+    The list holds the parents of every bus and an id is only unique within one class, so the
+    class is part of the match (a hub with an alarm system or modules had a parent with id 1 first).
+    """
+    key = (OCPP_PARENT_CLASS, device.get("parent_id"))
+    return next(
+        (p for p in coordinator.parent_devices if (p.get("class"), p.get("id")) == key), None
+    )
 
 
 def ocpp_command_method(coordinator: SinumCoordinator) -> Any:

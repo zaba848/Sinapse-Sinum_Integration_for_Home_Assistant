@@ -173,6 +173,8 @@ VTYPE_HEAT_PUMP_MANAGER = "heat_pump_manager"
 
 # ── OCPP car chargers (bus "ocpp", Sinum API 1.26) ─────────────────────────────
 OTYPE_CAR_CHARGER = "car_charger"
+# ``class`` of the charge point (the parent of the connectors) in /parent-devices
+OCPP_PARENT_CLASS = "ocpp_parent_device"
 OCPP_STATUS_CHARGING = "charging"
 OCPP_STATUS_FAULTED = "faulted"
 # Connector states in which an EV is plugged in (OCPP 1.6 connector status).
