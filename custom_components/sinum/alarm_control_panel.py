@@ -129,7 +129,6 @@ class SinumAlarmZone(
         self._add_delay_attributes(attrs, d)
         self._add_armed_mode_attribute(attrs, d)
         self._add_input_attributes(attrs, d)
-        self._add_bypassed_attributes(attrs, d)
         return attrs
 
     def _add_delay_attributes(self, attrs: dict[str, Any], device: dict[str, Any]) -> None:
@@ -147,11 +146,6 @@ class SinumAlarmZone(
         if inputs:
             attrs["inputs"] = _format_alarm_inputs(inputs)
 
-    def _add_bypassed_attributes(self, attrs: dict[str, Any], device: dict[str, Any]) -> None:
-        bypass_zones = device.get("bypassed_inputs", [])
-        if bypass_zones:
-            attrs["bypassed_zones"] = _format_alarm_inputs(bypass_zones)
-
     async def _refresh_zone_state(self) -> None:
         """Fetch this zone's fresh state directly instead of a full coordinator cycle.
 
@@ -167,14 +161,6 @@ class SinumAlarmZone(
             return
         if isinstance(updated, dict):
             self.coordinator.alarm_zones.setdefault(self._zone_id, {}).update(updated)
-        self.async_write_ha_state()
-
-    async def _patch_zone_and_apply(self, payload: dict[str, Any], err_msg: str) -> None:
-        try:
-            updated = await self.coordinator.client.patch_alarm_device(self._zone_id, payload)
-        except SinumConnectionError as err:
-            raise HomeAssistantError(f"{err_msg}: {err}") from err
-        self.coordinator.alarm_zones.setdefault(self._zone_id, {}).update(updated)
         self.async_write_ha_state()
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
@@ -220,20 +206,6 @@ class SinumAlarmZone(
         except SinumConnectionError as err:
             raise HomeAssistantError(f"Cannot disarm alarm: {err}") from err
         await self._refresh_zone_state()
-
-    async def async_bypass_zone(self, code: str | None = None) -> None:
-        """Bypass a single zone (disable its sensors from triggering alarm)."""
-        if not code:
-            raise HomeAssistantError("PIN code is required to bypass zone")
-        await self._patch_zone_and_apply({"bypassed": True, "pin": str(code)}, "Cannot bypass zone")
-
-    async def async_unbypass_zone(self, code: str | None = None) -> None:
-        """Unbypass a zone (re-enable its sensors)."""
-        if not code:
-            raise HomeAssistantError("PIN code is required to unbypass zone")
-        await self._patch_zone_and_apply(
-            {"bypassed": False, "pin": str(code)}, "Cannot unbypass zone"
-        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

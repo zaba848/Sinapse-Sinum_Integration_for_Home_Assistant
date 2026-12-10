@@ -26,13 +26,19 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 ### Fixed
 - **Heat pump manager target temperature.** Setting the temperature wrote `target_temperature.current`, which the hub rejects as read-only (HTTP 422), so the climate entity never changed the setpoint. The value now goes to the key of the active work mode (`heating`, `cooling` or `automatic`); in `fireplace` mode, which has no target temperature, the service call fails with a clear message instead of a silent no-op. Checked on hardware.
 - **WTP and SBUS RGB controllers.** Colour, white temperature, brightness and on/off now use the documented device commands (`set_color`, `set_temperature`, `set_brightness`, `turn_on`, `turn_off`). Until now WTP controllers got a PATCH of the generic `color` property, which only recolours the widget in the Sinum app and left the LED untouched (the hub answered 200), and SBUS controllers went through a persistent Lua scene. A colour request on a controller that is off switches it on first. Checked on hardware (WTP and SBUS controllers, firmware 1.26.0-alpha.9 and alpha.7).
+- **`fan.turn_on` on fan coils always failed.** Home Assistant calls `async_turn_on(percentage, preset_mode)` positionally; the entity took `preset_mode` first, so every service call raised `TypeError`. The signature now matches, and a `percentage` picks the nearest calibrated gear on analog-output units. Found by the live end-to-end suite; the old unit tests called the entity by keyword and hid it.
+- **WTP `fan_coil_v2` could not be switched on again.** Turning a unit on from `off` sent `work_mode: automatic`, which this device rejects (HTTP 422, it only has `off`, `heating`, `cooling`). The unit now goes to the first work mode it accepts (`available_work_modes` when the hub declares them; SBUS units keep `automatic`). Checked on hardware.
+- **Bus dimmers: brightness 1 failed.** The lowest Home Assistant brightness rounded to `target_level` 0, which the hub rejects (HTTP 422, the range is 1 to 100). It is now clamped to 1. Checked on hardware.
+
+### Removed
+- The alarm zone "bypass" and "unbypass" methods. Nothing in the integration called them (no service, no entity action), and they PATCHed `bypassed` and `pin`, which API 1.26.0 does not know: the hub ignores the request (HTTP 304 on hardware).
 
 ### Changed
 - SBUS RGB controllers no longer create or use the `_ha_rgb_sbus_<id>` scenes. Earlier versions left such scenes on the hub; the integration does not delete them, so remove them in the Sinum app if you do not need them.
 - The "WTP RGB in temperature mode" limitation is gone from the documentation: it described the PATCH path.
 
 ### Added
-- Live end-to-end scenarios for the heat pump manager and for WTP and SBUS RGB controllers (`SINUM_HIL_HEAT_PUMP_MANAGER`, `SINUM_HIL_WTP_RGB`, `SINUM_HIL_SBUS_RGB`).
+- Live end-to-end scenarios for the heat pump manager, WTP and SBUS RGB controllers and fan coil power (`SINUM_HIL_HEAT_PUMP_MANAGER`, `SINUM_HIL_WTP_RGB`, `SINUM_HIL_SBUS_RGB`, `SINUM_HIL_WTP_FAN_COIL_V2`), and a brightness-1 check in the dimmer scenario.
 
 ## [0.8.3] — 2026-12-09
 

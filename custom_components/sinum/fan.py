@@ -35,6 +35,32 @@ _PRESETS: list[str] = ["1", "2", "3"]
 
 _WTP_FAN_COIL_TYPES = {WTYPE_FAN_COIL, WTYPE_FAN_COIL_V2}
 
+# Modes a unit that is off can be switched to, best first. WTP fan_coil_v2 has no "automatic"
+# (HTTP 422 on hardware); SBUS fan_coil has. Only used when the hub does not declare
+# ``available_work_modes``.
+_TURN_ON_MODES: tuple[str, ...] = ("automatic", "heating", "cooling")
+_UNDECLARED_MODES: dict[str, tuple[str, ...]] = {
+    "sbus": _TURN_ON_MODES,
+    "wtp": ("heating", "cooling"),
+}
+
+
+def _declared_work_modes(device: dict[str, Any]) -> list[Any]:
+    declared = device.get("available_work_modes")
+    return declared if isinstance(declared, list) else []
+
+
+def _turn_on_work_mode(device: dict[str, Any], bus: str) -> str | None:
+    """The work mode to switch an idle unit to, or None when the hub offers none."""
+    allowed = _declared_work_modes(device) or _UNDECLARED_MODES.get(bus, ())
+    return next((mode for mode in _TURN_ON_MODES if mode in allowed), None)
+
+
+def _preset_payload(preset_mode: str | None) -> dict[str, Any]:
+    """The gear patch for a preset; empty when the preset is missing or unknown."""
+    gear = _PRESET_TO_GEAR.get(preset_mode or "")
+    return dict(_gear_payload(gear)) if gear else {}
+
 
 def _has_fan_control(device: dict[str, Any]) -> bool:
     return "fan" in device and "work_mode" in device
@@ -124,7 +150,7 @@ class SinumFanCoilFan(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordina
 
     Exposes gear_1/gear_2/gear_3 as HA fan preset modes. For analog-output
     devices, also exposes each gear's calibrated percentage via SET_SPEED.
-    turn_off sets work_mode=off; turn_on resumes automatic if unit was off.
+    turn_off sets work_mode=off; turn_on switches an idle unit back to a work mode it accepts.
     """
 
     _attr_has_entity_name = True
@@ -206,17 +232,26 @@ class SinumFanCoilFan(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordina
         self.async_write_ha_state()
 
     def _turn_on_payload(self, preset_mode: str | None) -> dict[str, Any]:
-        payload: dict[str, Any] = {}
-        if preset_mode:
-            gear = _PRESET_TO_GEAR.get(preset_mode)
-            if gear:
-                payload.update(_gear_payload(gear))
-        if not self.is_on:
-            payload["work_mode"] = "automatic"
+        payload = _preset_payload(preset_mode)
+        if not self.is_on and (mode := _turn_on_work_mode(self._device, self._bus)):
+            payload["work_mode"] = mode
         return payload
 
-    async def async_turn_on(self, preset_mode: str | None = None, **kwargs: Any) -> None:
-        payload = self._turn_on_payload(preset_mode)
+    def _requested_preset(self, percentage: int | None, preset_mode: str | None) -> str | None:
+        """The preset to apply: an explicit one, else the gear nearest to ``percentage``."""
+        if preset_mode is not None or not percentage:
+            return preset_mode
+        gear = _nearest_gear_for_percentage(self._device, percentage)
+        return _GEAR_TO_PRESET.get(gear) if gear else None
+
+    async def async_turn_on(
+        self,
+        percentage: int | None = None,
+        preset_mode: str | None = None,
+        **kwargs: Any,
+    ) -> None:
+        # Home Assistant passes (percentage, preset_mode) positionally, in this order.
+        payload = self._turn_on_payload(self._requested_preset(percentage, preset_mode))
         if not payload:
             return
         try:

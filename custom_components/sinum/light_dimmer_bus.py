@@ -84,7 +84,8 @@ class SinumBusDimmerLight(
     async def async_turn_on(self, **kwargs: Any) -> None:
         payload: dict[str, Any] = {"state": True}
         if ATTR_BRIGHTNESS in kwargs:
-            payload["target_level"] = round(kwargs[ATTR_BRIGHTNESS] / 255 * 100)
+            # target_level is 1..100; the hub answers HTTP 422 to 0.
+            payload["target_level"] = max(1, round(kwargs[ATTR_BRIGHTNESS] / 255 * 100))
         try:
             await self._patch(payload)
         except Exception as err:

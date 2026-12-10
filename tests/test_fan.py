@@ -469,3 +469,106 @@ class TestFanCoilFanCommands:
         entities: list = []
         _add_from_store(coordinator, entities, "e1", "sbus", {1: device}, {"fan_coil"})
         assert entities == []
+
+
+# ---------------------------------------------------------------------------
+# Turning a unit on: the work modes differ per device family
+# ---------------------------------------------------------------------------
+
+
+class TestTurnOnWorkMode:
+    """WTP fan_coil_v2 only accepts off/heating/cooling (HTTP 422 for "automatic", checked on
+    hardware, firmware 1.26.0-alpha.9); SBUS fan_coil accepts automatic."""
+
+    def _off_unit(self, bus, **extra):
+        device = _fan_coil_device(work_mode="off", **extra)
+        if bus == "wtp":
+            device["type"] = WTYPE_FAN_COIL_V2
+        return _make_fan_entity(device, bus=bus)
+
+    def test_wtp_v2_without_declared_modes_turns_on_in_heating(self):
+        assert self._off_unit("wtp")._turn_on_payload(None) == {"work_mode": "heating"}
+
+    def test_sbus_without_declared_modes_keeps_automatic(self):
+        assert self._off_unit("sbus")._turn_on_payload(None) == {"work_mode": "automatic"}
+
+    @pytest.mark.parametrize(
+        ("bus", "declared", "expected"),
+        [
+            ("wtp", ["cooling", "heating", "off"], "heating"),
+            ("wtp", ["cooling", "off"], "cooling"),
+            ("sbus", ["automatic", "cooling", "heating", "off"], "automatic"),
+            ("sbus", ["heating", "off"], "heating"),
+        ],
+    )
+    def test_declared_modes_win(self, bus, declared, expected):
+        entity = self._off_unit(bus, available_work_modes=declared)
+        assert entity._turn_on_payload(None) == {"work_mode": expected}
+
+    def test_nothing_usable_declared_sends_no_mode(self):
+        entity = self._off_unit("wtp", available_work_modes=["off"])
+        assert entity._turn_on_payload("2") == {"fan": {"manual_fan_gear": "second"}}
+        assert entity._turn_on_payload(None) == {}
+
+
+class TestTurnOnServiceCallConvention:
+    """Home Assistant calls ``async_turn_on(percentage, preset_mode, **kwargs)`` positionally.
+
+    The entity used to take ``preset_mode`` first, so every ``fan.turn_on`` service call raised
+    TypeError (found by the live end-to-end suite). These tests go through HA's own service
+    handler instead of calling the entity by keyword.
+    """
+
+    @staticmethod
+    def _analog_unit(work_mode="off"):
+        fan = {
+            "output_type": "analog",
+            "manual_fan_gear": "first",
+            "analog_fan": {
+                "manual_first_gear_percent": 30,
+                "manual_second_gear_percent": 60,
+                "manual_third_gear_percent": 90,
+            },
+        }
+        return _fan_coil_device(work_mode=work_mode, fan=fan)
+
+    @staticmethod
+    def _wired(entity):
+        entity.coordinator.client.patch_sbus_device = AsyncMock(return_value={})
+        entity.async_write_ha_state = MagicMock()
+        return entity.coordinator.client.patch_sbus_device
+
+    @pytest.mark.asyncio
+    async def test_service_call_without_arguments_switches_the_unit_on(self):
+        entity = _make_fan_entity(_fan_coil_device(work_mode="off"))
+        patch = self._wired(entity)
+        await entity.async_handle_turn_on_service()
+        patch.assert_awaited_once_with(1, {"work_mode": "automatic"})
+
+    @pytest.mark.asyncio
+    async def test_service_call_with_a_preset(self):
+        entity = _make_fan_entity(_fan_coil_device(work_mode="off"))
+        patch = self._wired(entity)
+        await entity.async_handle_turn_on_service(preset_mode="3")
+        patch.assert_awaited_once_with(1, {"fan": {"manual_fan_gear": "third"}, "work_mode": "automatic"})
+
+    @pytest.mark.asyncio
+    async def test_service_call_with_a_percentage_picks_the_nearest_gear(self):
+        entity = _make_fan_entity(self._analog_unit())
+        patch = self._wired(entity)
+        await entity.async_handle_turn_on_service(percentage=65)
+        patch.assert_awaited_once_with(1, {"fan": {"manual_fan_gear": "second"}, "work_mode": "automatic"})
+
+    @pytest.mark.asyncio
+    async def test_a_preset_wins_over_a_percentage(self):
+        entity = _make_fan_entity(self._analog_unit(work_mode="automatic"))
+        patch = self._wired(entity)
+        await entity.async_handle_turn_on_service(percentage=90, preset_mode="1")
+        patch.assert_awaited_once_with(1, {"fan": {"manual_fan_gear": "first"}})
+
+    @pytest.mark.asyncio
+    async def test_a_percentage_without_calibrated_gears_is_ignored(self):
+        entity = _make_fan_entity(_fan_coil_device(work_mode="automatic"))
+        patch = self._wired(entity)
+        await entity.async_handle_turn_on_service(percentage=50)
+        patch.assert_not_called()

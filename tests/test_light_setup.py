@@ -402,6 +402,19 @@ class TestSinumBusDimmerLight:
         assert "target_level" in payload
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("brightness", "level"), [(1, 1), (2, 1), (128, 50), (255, 100)]
+    )
+    async def test_target_level_stays_inside_the_range_the_hub_accepts(self, brightness, level):
+        """target_level is 1..100: 0 is rejected with HTTP 422 (checked on an SBUS dimmer)."""
+        entity, coordinator = self._make_wtp()
+        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
+        await entity.async_turn_on(**{ATTR_BRIGHTNESS: brightness})
+        coordinator.client.patch_wtp_device.assert_awaited_once_with(
+            3, {"state": True, "target_level": level}
+        )
+
+    @pytest.mark.asyncio
     async def test_turn_off_sbus(self):
         device = {"id": 5, "type": STYPE_DIMMER, "name": "D", "state": True}
         coordinator = _make_coordinator(sbus={5: device})
