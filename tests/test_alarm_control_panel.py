@@ -128,6 +128,21 @@ class TestAlarmZoneState:
         entity = _make_entity(zone, alarm_zones={})  # zone not in coordinator
         assert entity.alarm_state == AlarmControlPanelState.DISARMED
 
+    @pytest.mark.parametrize(
+        ("zone_status", "expected"),
+        [
+            ("exit_time", AlarmControlPanelState.ARMING),
+            ("entry_time", AlarmControlPanelState.PENDING),
+            ("violated", AlarmControlPanelState.TRIGGERED),
+            ("fire", AlarmControlPanelState.TRIGGERED),
+            ("emergency", AlarmControlPanelState.TRIGGERED),
+            ("flooding", AlarmControlPanelState.TRIGGERED),
+        ],
+    )
+    def test_transitional_and_alarm_statuses(self, zone_status, expected):
+        # Seen on a lab board: right after `arm` the zone reports exit_time (armed=True) for the exit delay.
+        assert _make_entity(_make_zone(zone_status=zone_status)).alarm_state == expected
+
     def test_unknown_zone_status_returns_disarmed(self):
         zone = _make_zone(zone_status="unknown_future_state")
         entity = _make_entity(zone)
@@ -181,12 +196,7 @@ class TestAlarmZoneIdentity:
 
         zone = _make_zone()
         entity = _make_entity(zone)
-        expected = (
-            AlarmControlPanelEntityFeature.ARM_AWAY
-            | AlarmControlPanelEntityFeature.ARM_HOME
-            | AlarmControlPanelEntityFeature.ARM_NIGHT
-        )
-        assert entity.supported_features == expected
+        assert entity.supported_features == AlarmControlPanelEntityFeature.ARM_AWAY
 
     def test_coordinator_update_writes_state(self):
         zone = _make_zone()
@@ -201,20 +211,18 @@ class TestAlarmZoneIdentity:
 
 
 class TestAlarmModes:
-    """Test ARM_HOME, ARM_NIGHT, and ARM_AWAY modes."""
+    """The hub arms a zone with one command: ARM_HOME and ARM_NIGHT are not offered."""
 
-    def test_supported_features_include_all_modes(self):
+    def test_only_arm_away_is_offered(self):
         from homeassistant.components.alarm_control_panel import AlarmControlPanelEntityFeature
 
-        zone = _make_zone()
-        entity = _make_entity(zone)
-        features = entity.supported_features
-        assert features & AlarmControlPanelEntityFeature.ARM_AWAY
-        assert features & AlarmControlPanelEntityFeature.ARM_HOME
-        assert features & AlarmControlPanelEntityFeature.ARM_NIGHT
+        features = _make_entity(_make_zone()).supported_features
+        assert features == AlarmControlPanelEntityFeature.ARM_AWAY
+        assert not features & AlarmControlPanelEntityFeature.ARM_HOME
+        assert not features & AlarmControlPanelEntityFeature.ARM_NIGHT
 
     @pytest.mark.asyncio
-    async def test_alarm_arm_away_with_mode(self):
+    async def test_alarm_arm_away_sends_only_the_pin(self):
         zone = _make_zone(zone_id=1)
         coordinator = MagicMock()
         coordinator.alarm_zones = {1: zone}
@@ -229,55 +237,13 @@ class TestAlarmModes:
         await entity.async_alarm_arm_away("1234")
 
         coordinator.client.command_alarm_device.assert_called_once_with(
-            1, "arm", {"arm": "1234", "mode": "away"}
+            1, "arm", {"arm": "1234"}
         )
         # Confirms the new state via a single-zone GET, not a full coordinator refresh.
         coordinator.client.get_alarm_device.assert_called_once_with(1)
         coordinator.async_request_refresh.assert_not_called()
         assert coordinator.alarm_zones[1]["zone_status"] == "armed"
         entity.async_write_ha_state.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_alarm_arm_home_mode(self):
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.command_alarm_device = AsyncMock()
-        coordinator.client.get_alarm_device = AsyncMock(
-            return_value=_make_zone(zone_id=1, zone_status="armed", armed=True)
-        )
-        coordinator.async_request_refresh = AsyncMock()
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-        entity.async_write_ha_state = MagicMock()
-
-        await entity.async_alarm_arm_home("1234")
-
-        coordinator.client.command_alarm_device.assert_called_once_with(
-            1, "arm", {"arm": "1234", "mode": "home"}
-        )
-        coordinator.client.get_alarm_device.assert_called_once_with(1)
-        coordinator.async_request_refresh.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_alarm_arm_night_mode(self):
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.command_alarm_device = AsyncMock()
-        coordinator.client.get_alarm_device = AsyncMock(
-            return_value=_make_zone(zone_id=1, zone_status="armed", armed=True)
-        )
-        coordinator.async_request_refresh = AsyncMock()
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-        entity.async_write_ha_state = MagicMock()
-
-        await entity.async_alarm_arm_night("1234")
-
-        coordinator.client.command_alarm_device.assert_called_once_with(
-            1, "arm", {"arm": "1234", "mode": "night"}
-        )
-        coordinator.client.get_alarm_device.assert_called_once_with(1)
-        coordinator.async_request_refresh.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_alarm_arm_falls_back_to_full_refresh_on_confirm_error(self):
@@ -297,50 +263,3 @@ class TestAlarmModes:
 
         coordinator.async_request_refresh.assert_called_once()
 
-    @pytest.mark.asyncio
-    async def test_alarm_arm_home_without_code_raises_error(self):
-        zone = _make_zone(zone_id=1)
-        entity = _make_entity(zone)
-        from homeassistant.exceptions import HomeAssistantError
-
-        with pytest.raises(HomeAssistantError, match="PIN code is required"):
-            await entity.async_alarm_arm_home(None)
-
-    @pytest.mark.asyncio
-    async def test_alarm_arm_night_without_code_raises_error(self):
-        zone = _make_zone(zone_id=1)
-        entity = _make_entity(zone)
-        from homeassistant.exceptions import HomeAssistantError
-
-        with pytest.raises(HomeAssistantError, match="PIN code is required"):
-            await entity.async_alarm_arm_night(None)
-
-    @pytest.mark.asyncio
-    async def test_alarm_arm_home_connection_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.command_alarm_device = AsyncMock(
-            side_effect=SinumConnectionError("Connection lost")
-        )
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-
-        with pytest.raises(HomeAssistantError, match="Cannot arm alarm in home mode"):
-            await entity.async_alarm_arm_home("1234")
-
-    @pytest.mark.asyncio
-    async def test_alarm_arm_night_connection_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.command_alarm_device = AsyncMock(
-            side_effect=SinumConnectionError("Connection lost")
-        )
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-
-        with pytest.raises(HomeAssistantError, match="Cannot arm alarm in night mode"):
-            await entity.async_alarm_arm_night("1234")
