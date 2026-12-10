@@ -24,7 +24,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 ## [Unreleased]
 
 ### Added
-- Hub restart: the `sinum.reboot_hub` service and a **Restart hub** button on the hub device (`POST /system/reboot`, HTTP 204 on firmware 1.26). The button is disabled by default because a restart interrupts heating control for about a minute.
+- Hub restart: the `sinum.reboot_hub` service and a **Restart hub** button on the hub device (`POST /system/reboot`, HTTP 204 on firmware 1.26). The button is disabled by default because a restart interrupts heating control for about a minute, and the service is admin-only.
 
 ## [0.9.0] — 2026-12-10
 

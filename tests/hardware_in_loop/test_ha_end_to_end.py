@@ -22,6 +22,7 @@ error) and restore the original state afterwards. Use a test hub.
     export SINUM_HIL_HEAT_PUMP_MANAGER=<id>   # virtual heat pump manager
     export SINUM_HIL_INTERCOM_RELAY=<id>      # relay of an intercom (video bus)
     export SINUM_HIL_OCPP_CHARGER=<id>        # OCPP connector (car_charger) of a charge point
+    export SINUM_HIL_REBOOT=1                 # restart the hub (it is down for about a minute)
 
 The alarm scenarios need no id: they create a throw-away virtual alarm system with its own random
 PIN on the hub and delete it again (the PIN never appears in an assertion message).
@@ -622,3 +623,33 @@ async def test_ocpp_start_and_stop_charge_commands(live) -> None:
     await asyncio.sleep(2)
     assert (await client.get_ocpp_device(charger))["connector_status"] == original
     assert hass.states.get(entity).state == "off"
+
+
+async def test_hub_reboot_service_and_recovery(live) -> None:
+    """sinum.reboot_hub restarts the hub; the entry recovers once /info answers again."""
+    if os.environ.get("SINUM_HIL_REBOOT") != "1":
+        pytest.skip("set SINUM_HIL_REBOOT=1 to restart the hub")
+    hass, entry, client = live
+    registry = er.async_get(hass)
+    button = registry.async_get(_entity_id(hass, entry, "hub_reboot", "button"))
+    assert button is not None and button.disabled_by is not None, "the restart button must be off"
+    uptime_before = (await client.get_hub_info())["uptime"]
+
+    await hass.services.async_call(DOMAIN, "reboot_hub", {}, blocking=True)
+
+    async def down() -> bool:
+        try:
+            await client.get_hub_info()
+        except SinumConnectionError:
+            return True
+        return False
+
+    async def back() -> bool:
+        return (await client.get_hub_info())["uptime"] < uptime_before
+
+    assert await _until(down, 60), "the hub kept answering after the restart request"
+    assert await _until(back, 300), "the hub did not come back with a fresh uptime"
+    await _refresh(hass, entry)
+    assert entry.runtime_data.last_update_success
+    uptime = hass.states.get(_entity_id(hass, entry, "hub_uptime", "sensor"))
+    assert uptime is not None and uptime.state not in ("unavailable", "unknown")

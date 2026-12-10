@@ -5,7 +5,8 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.core import Context
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 
 from custom_components.sinum import async_setup_entry, async_unload_entry
 from custom_components.sinum.api import SinumConnectionError
@@ -98,3 +99,34 @@ class TestRebootHubService:
             unload.return_value = True
             await async_unload_entry(hass, entry)
         assert not hass.services.has_service(DOMAIN, SERVICE_REBOOT_HUB)
+
+    @pytest.mark.asyncio
+    async def test_non_admin_user_cannot_restart_the_hub(self, hass, hass_read_only_user):
+        entry, coordinator, client = _entry("hub_a")
+        await _setup(hass, (entry, coordinator, client))
+
+        with pytest.raises(Unauthorized):
+            await hass.services.async_call(
+                DOMAIN,
+                SERVICE_REBOOT_HUB,
+                {},
+                blocking=True,
+                context=Context(user_id=hass_read_only_user.id),
+            )
+
+        client.reboot_hub.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_admin_user_can_restart_the_hub(self, hass, hass_admin_user):
+        entry, coordinator, client = _entry("hub_a")
+        await _setup(hass, (entry, coordinator, client))
+
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_REBOOT_HUB,
+            {},
+            blocking=True,
+            context=Context(user_id=hass_admin_user.id),
+        )
+
+        client.reboot_hub.assert_awaited_once_with()
