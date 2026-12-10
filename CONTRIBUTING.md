@@ -2,6 +2,9 @@
 
 Thank you for your interest in contributing!
 
+Working with an AI coding agent (Claude Code, Codex, Cursor)? Point it at [AGENTS.md](AGENTS.md): it holds
+the setup, verified commands, architecture notes, debugging steps and release procedure in one place.
+
 ## How to Report a Bug
 
 1. Check [existing issues](https://github.com/zaba848/sinapse-sinum-integration-for-home-assistant/issues) first
