@@ -44,6 +44,17 @@ async def _send_over_rest(client: SinumClient, title: str, message: str) -> None
         ) from err
 
 
+async def _send_without_bridge(
+    coordinator: SinumCoordinator, title: str, message: str, users: Sequence[int] | None
+) -> None:
+    if users:
+        raise HomeAssistantError(
+            "Sending to chosen users needs the Home Assistant bridge on the hub; "
+            "without it the message would go to everyone"
+        )
+    await _send_over_rest(coordinator.client, title, message)
+
+
 async def send_hub_notification(
     coordinator: SinumCoordinator,
     title: str,
@@ -54,7 +65,7 @@ async def send_hub_notification(
 ) -> None:
     """Push a notification: through the bridge when it is installed, else over the REST endpoint."""
     if coordinator.bridge_device_id is None:
-        await _send_over_rest(coordinator.client, title, message)
+        await _send_without_bridge(coordinator, title, message, users)
         return
     payload: dict[str, Any] = {"title": title, "message": message, "level": level}
     if users:
