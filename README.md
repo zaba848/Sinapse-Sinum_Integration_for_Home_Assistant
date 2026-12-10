@@ -6,7 +6,7 @@
 
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue.svg)](https://www.home-assistant.io)
-[![Tests](https://img.shields.io/badge/tests-1970%2B%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-2400%2B%20passing-brightgreen.svg)](tests/)
 [![CC Gate](https://img.shields.io/badge/CC-≤4%20everywhere-brightgreen.svg)](tests/test_code_quality.py)
 [![Version](https://img.shields.io/badge/version-0.8.4-blue.svg)](custom_components/sinum/manifest.json)
 [![License](https://img.shields.io/badge/license-Source%20Available-lightgrey.svg)](LICENSE)
@@ -17,9 +17,9 @@
 
 - **Real hubs, real Home Assistant**: six lab hubs on firmware 1.24 (July 2026); on 2026-12-09 three of them again on firmware 1.26.0-alpha.7 to alpha.10 with a real Home Assistant core (about 2 500 Sinum entities)
 - **15 entity platforms**: climate, sensor, binary\_sensor, switch, cover, light, event, button, number, select, fan, notify, update, alarm\_control\_panel, camera
-- **8 local surfaces**: Virtual, WTP, SBUS, LoRa, SLINK, Modbus, Video, OCPP — polled in parallel every 30 s
+- **9 local surfaces**: Virtual, WTP, SBUS, LoRa, SLINK, Modbus, Video, OCPP, custom device module — polled in parallel every 30 s
 - **Real-time push** via WebSocket (\< 1 s latency), MQTT bridge as fallback
-- **2 200+ passing tests** across 60+ test files (plus an opt-in live suite against a real hub), 100% line coverage, CC ≤ 4 on every function, ruff and mypy clean
+- **2 400+ passing tests** across 60+ test files (plus an opt-in live suite against a real hub), 100% line coverage, CC ≤ 4 on every function, ruff and mypy clean
 
 ---
 
@@ -94,15 +94,15 @@ SinumCoordinator (coordinator.py)
 
 | Platform | Description |
 |---|---|
-| `climate` | Virtual thermostats · WTP/SBUS fan coils · temperature regulators · heat pump manager |
-| `sensor` | Temperature · humidity · CO₂ · pressure · illuminance · PM · IAQ · power · energy · voltage · current · weather · hub diagnostics · Energy Center · automation status · schedule summaries · EV charger values (OCPP) · intercom light sensor |
+| `climate` | Virtual thermostats · WTP/SBUS fan coils · temperature regulators · heat pump manager · air conditioners (custom device module) |
+| `sensor` | Temperature · humidity · CO₂ · pressure · illuminance · PM · IAQ · power · energy · voltage · current · weather · hub diagnostics · Energy Center · automation status · schedule summaries · EV charger values (OCPP) · intercom light sensor · custom device module meters, batteries, inverters and heat pump values |
 | `binary_sensor` | Flood · motion · opening · smoke · two-state input · WTP fan coil valve state · parent device connectivity · EV charging state · intercom inputs, motion and call · NVR detections |
 | `switch` | Virtual relay integrators · WTP/SBUS relays · wicket (electric strike) · valve\_pump · common\_valve · EV charging and auto charge · intercom relay · NVR detection switches |
 | `cover` | Virtual blind integrators · gate · WTP/SBUS blind controllers |
 | `light` | Virtual dimmer/RGB integrators · WTP/SBUS dimmers · WTP/SBUS RGB controllers |
-| `event` | Physical button press events — fires per press, ideal for HA automations |
+| `event` | Physical button press events — fires per press, ideal for HA automations (buses and custom device module) |
 | `button` | Sinum Lua scenes (activated via `POST /activate`) |
-| `number` | Numeric Lua environment variables · SBUS analog output (0–10 V) |
+| `number` | Numeric Lua environment variables · SBUS analog output (0–10 V) · radiator valve opening (custom device module) |
 | `update` | Parent device firmware tracker |
 | `alarm_control_panel` | Alarm system (when present on hub) |
 | `camera` | IP/ONVIF cameras · NVR channels · intercoms — RTSP stills (when credentials available) + hub snapshot fallback + WebRTC live view |
@@ -118,6 +118,8 @@ SinumCoordinator (coordinator.py)
 **LoRa bus** — `temperature_sensor` · `humidity_sensor` · `opening_sensor` · `flood_sensor` · `relay` · `two_state_input_sensor` · `smoke_sensor`
 
 **OCPP bus** (API 1.26, firmware with `/devices/ocpp`) — `car_charger`; the charge point is its parent device
+
+**Custom device module** (API 1.26, `/devices/custom-device-module`; not placed in rooms, see the [Entity Reference](docs/entities.md#custom-device-module)) — `relay` · `dimmer` · `rgb_controller` · `blind_controller` · `temperature_regulator` · `air_conditioner` · `radiator_actuator` · `common_valve` · `analog_input` · `analog_output` · `button` · `temperature_sensor` · `humidity_sensor` · `light_sensor` · `co2_sensor` · `pressure_sensor` · `iaq_sensor` · `aq_sensor` · `two_state_input_sensor` · `motion_sensor` · `flood_sensor` · `smoke_sensor` · `opening_sensor` · `energy_meter` · `battery` · `inverter` · `car_charger` · `water_meter` · `gas_meter` · `heat_meter` · `heat_pump` · `common_dhw_main`
 
 **Video bus** — `ip_camera` · `onvif_camera` · `nvr_camera` · `intercom`, and the parts of an intercom: `relay` · `two_state_input_sensor` · `motion_sensor` · `light_sensor`
 
@@ -191,16 +193,18 @@ data:
 
 ## Tested Hubs
 
-| Hub | Firmware | Virtual | WTP | SBUS | LoRa | SLINK | Modbus | Video | Alarm |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| tablica-wtp | 1.26.0-alpha.9 | 52 | 262 | 8 | 0 | 2 | 1 | 0 | 1 |
-| sinum-tablica-sbus2 | 1.26.0-alpha.7 | 54 | 54 | 213 | 0 | 5 | 0 | 8 | 16 |
-| tablicaKlimak | 1.26.0-alpha.10 | 30 | 59 | 38 | 0 | 0 | 0 | 0 | 0 |
-| sinum-tablica-sbus-1 | 1.24.0-alpha.4 (2026-07, not re-tested) | 171 | 35 | 436 | 0 | 0 | 1 | 0 | 3 |
-| tablica-video-nowa | 1.24.0-alpha.4 (2026-07, not re-tested) | 6 | 21 | 77 | 0 | 0 | 1 | 6 | 0 |
-| sinum-lora | 1.24.0-alpha.4 (2026-07, not re-tested) | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| Hub | Firmware | Virtual | WTP | SBUS | LoRa | SLINK | Modbus | Video | Alarm | Custom module |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| tablica-wtp | 1.26.0-alpha.9 | 52 | 262 | 8 | 0 | 2 | 1 | 0 | 1 | 37 |
+| sinum-tablica-sbus2 | 1.26.0-alpha.7 | 54 | 54 | 213 | 0 | 5 | 0 | 8 | 16 | 6 |
+| tablicaKlimak | 1.26.0-alpha.10 | 30 | 59 | 38 | 0 | 0 | 0 | 0 | 0 | 64 |
+| sinum-tablica-sbus-1 | 1.24.0-alpha.4 (2026-07, not re-tested) | 171 | 35 | 436 | 0 | 0 | 1 | 0 | 3 | n/a |
+| tablica-video-nowa | 1.24.0-alpha.4 (2026-07, not re-tested) | 6 | 21 | 77 | 0 | 0 | 1 | 6 | 0 | n/a |
+| sinum-lora | 1.24.0-alpha.4 (2026-07, not re-tested) | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | n/a |
 
-2026-12-09, the first three rows (counts are devices on the hub): read-only smoke checks, and live end-to-end checks with a real Home Assistant core (2026.6.4, the version of the test Raspberry Pi; also run on the CI-pinned 2026.2.3) that call Home Assistant services, read the hub back over the raw API and restore the state. Home Assistant loads 1 270, 812 and 448 Sinum entities from these three hubs (in table order) without warnings. Checked on hardware: blinds (position, stop, tilt, opening/closing state), dimmers, relays, a virtual relay integrator, a virtual RGB integrator, WTP and SBUS RGB controllers, a gate, climate (virtual thermostat, heat pump manager, SBUS and WTP regulators), SBUS fan coil gear, intercom relay and sensors, WebSocket real-time updates. The 1.24 rows passed the read-only smoke, API coverage, HIL smoke and WebSocket checks on 2026-07-01 and were not repeated. **Not checked on hardware:** OCPP chargers (firmware 1.26.0-alpha.7 to alpha.10 answers 404 on `/devices/ocpp`) and NVR channels (no recorder).
+2026-12-09, the first three rows (counts are devices on the hub): read-only smoke checks, and live end-to-end checks with a real Home Assistant core (2026.6.4, the version of the test Raspberry Pi; also run on the CI-pinned 2026.2.3) that call Home Assistant services, read the hub back over the raw API and restore the state. Home Assistant loads 1 270, 812 and 448 Sinum entities from these three hubs (in table order) without warnings. Checked on hardware: blinds (position, stop, tilt, opening/closing state), dimmers, relays, a virtual relay integrator, a virtual RGB integrator, WTP and SBUS RGB controllers, a gate, climate (virtual thermostat, heat pump manager, SBUS and WTP regulators), SBUS fan coil gear, intercom relay and sensors, WebSocket real-time updates. The 1.24 rows passed the read-only smoke, API coverage, HIL smoke and WebSocket checks on 2026-07-01 and were not repeated. On 2026-12-10 the custom device module was added (37, 6 and 64 devices on the first, second and third board; `n/a` = firmware without that bus, not read). On the test Raspberry Pi it gives 86 entities from the first two boards, none unavailable; writes were checked on an air conditioner and a radiator actuator of the third board and restored afterwards.
+
+**Read only on hardware:** OCPP. A Sinum Lite (1.26.0-alpha.9) with one charge point and two connectors was read, and every OCPP entity (42 of them) was built from that data without errors; the other lab hubs answer 404 on `/devices/ocpp`. **Not checked on hardware:** starting and stopping a charge, auto charge, NVR channels, and the custom device module's buttons and common valves (no lab hub has them; built from the API specification).
 
 `tablica-wtp` (WTP-heavy): 108 WTP relays, 17 blind controllers, 15 temperature regulators, 28 buttons, full sensor suite (temperature/humidity/CO₂/IAQ/pressure/light/motion/flood), 2 fan coils, 1 energy meter. Its blinds accept commands but the hub resets the target after about 4 s without movement (test rig); the SBUS blinds on `sinum-tablica-sbus2` move.
 
@@ -265,7 +269,7 @@ python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
 | Metric | Value | Target |
 |---|---|---|
 | Test files | 60+ | ≥40 |
-| Test cases | 2200+ | ≥1600 |
+| Test cases | 2400+ | ≥1600 |
 | Ruff violations | 0 | 0 |
 | MyPy errors | 0 | 0 |
 | CC > 4 functions | 0 | 0 |

@@ -107,7 +107,8 @@ Wykonano na trzech centralach (firmware 1.26.0-alpha.7, alpha.9, alpha.10) z Hom
 | WebSocket | HA widzi końcową pozycję rolety bez ręcznego odświeżenia (ok. 6 s) | OK |
 | Video | tylko kamery są encjami kamery (8 → 2 na tablicy z domofonem) | naprawione |
 | Start HA | nieosiągalna centrala nie blokuje startu (257 s → 65 s na RPi z sześcioma martwymi wpisami) | naprawione |
-| OCPP, NVR | brak sprzętu: firmware 1.26.0-alpha.7–10 odpowiada 404 na `/devices/ocpp`, brak rejestratora | niesprawdzone |
+| OCPP | ładowarka (Sinum Lite 1.26.0-alpha.9, jeden punkt, dwa złącza) odczytana 2026-12-10, encje zbudowane z tych danych bez błędów; start/stop i `auto_charge` nie były wypróbowane | tylko odczyt |
+| NVR | rejestrator jest w sieci, brak tokenu API | niesprawdzone |
 
 Uwaga: rolety WTP na `tablica-wtp` przyjmują komendę (HTTP 200), ale centrala po ok. 4 s cofa cel bez ruchu (stanowisko testowe); rolety SBUS się poruszają.
 

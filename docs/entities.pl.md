@@ -449,7 +449,7 @@ Części domofonu są grupowane pod urządzeniem domofonu. Encje kanałów NVR *
 
 ## Ładowarka EV — OCPP
 
-Punkty ładowania podłączone przez OCPP (magistrala `ocpp`, typ urządzenia `car_charger`) wymagają firmware, który udostępnia `/api/v1/devices/ocpp` (API Sinum 1.26). Starszy firmware odpowiada 404 i encje nie powstają. Zaimplementowane na podstawie dokumentacji API; jeszcze nie sprawdzone na prawdziwej ładowarce.
+Punkty ładowania podłączone przez OCPP (magistrala `ocpp`, typ urządzenia `car_charger`) wymagają firmware, który udostępnia `/api/v1/devices/ocpp` (API Sinum 1.26). Starszy firmware odpowiada 404 i encje nie powstają. Odczytane i zmapowane na prawdziwym punkcie ładowania (Sinum Lite 1.26.0-alpha.9 z jednym punktem ładowania i dwoma złączami, 2026-12-10): wszystkie encje powstają z tych danych bez błędów. Start i stop ładowania oraz automatyczne ładowanie nie były wypróbowane na sprzęcie.
 
 | Encja | Platforma | Źródło | Uwagi |
 |---|---|---|---|

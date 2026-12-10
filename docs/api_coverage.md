@@ -12,6 +12,8 @@ Snapshot source: saved Swagger UI export from `https://apidocs.sinum.tech/`, ren
 | `/devices/lora` | Sensors, relay switches, read/patch (no hardware on test hubs) |
 | `/devices/modbus` | DSMR P1 3-phase energy meter sensors (disabled by default) |
 | `/devices/alarm-system` | Alarm zones and commands |
+| `/devices/ocpp`, `/parent-devices/ocpp` | EV chargers (connectors) and their charge points: sensors, charging and auto charge switches, connectivity |
+| `/devices/custom-device-module` | Module devices of the custom devices written in Lua: relays, dimmers, RGB, blinds, regulators, air conditioners, radiator actuators, valves, buttons, sensors, meters, batteries, inverters, heat pump and hot water (read-only) |
 | `/scenes` | Scene buttons and activation |
 | `/variables` | Numeric Lua environment variables |
 | `/schedules` | Thermal schedule sensors plus explicit `sinum.update_schedule` service |
@@ -35,7 +37,7 @@ The Swagger export also documents administrative endpoints that are intentionall
 - Users, permissions, dashboards, UI directories, and cloud login
 - Backup/restore, system update, reboot, shutdown, network, and security settings
 - Video stream/media endpoints
-- Generic custom-device Lua contracts as automatic HA entities
+- Generic custom-device Lua contracts as automatic HA entities (the virtual `custom_device` type; the fixed device types of the custom device module bus are covered above)
 - Energy Center clear-data and other destructive maintenance operations
 
 Those APIs can change hub state broadly or expose installation-specific contracts. They should stay behind explicit tools or diagnostics, not automatic Home Assistant entity mapping.
@@ -115,7 +117,24 @@ This matrix details the implementation status and live-write validation scope fo
 | `/api/v1/devices/alarm-system/{id}` | GET | Fetch single zone | ✅ Implemented | Used for polling |
 | `/api/v1/devices/alarm-system/{id}` | PATCH | Update alarm zone state | ✅ Implemented | Arm/disarm via service |
 
-**Live-Write Validation**: Alarm arm/disarm state transitions; zone bypass toggle.
+**Live-Write Validation**: Alarm arm and disarm on a throw-away virtual alarm system. The bypass methods were removed in 0.8.4 and ARM_HOME / ARM_NIGHT in the next release: API 1.26.0 has one `arm` command that takes only the PIN.
+
+### Devices — OCPP
+
+| Endpoint | Method | Purpose | Status | Notes |
+|---|---|---|---|---|
+| `/api/v1/devices/ocpp` | GET | List chargers (connectors) | ✅ Implemented | Read on a charge point with two connectors (2026-12-10) |
+| `/api/v1/devices/ocpp/{id}/command/{command}` | POST | `start_charge`, `stop_charge` | ✅ Implemented | Switch; not exercised on hardware |
+| `/api/v1/parent-devices/ocpp` | GET | List charge points | ✅ Implemented | Connectivity, firmware, `auto_charge` |
+| `/api/v1/parent-devices/ocpp/{id}` | PATCH | Set `auto_charge` | ✅ Implemented | Switch; not exercised on hardware |
+
+### Devices — Custom device module
+
+| Endpoint | Method | Purpose | Status | Notes |
+|---|---|---|---|---|
+| `/api/v1/devices/custom-device-module` | GET | List module devices | ✅ Implemented | Own bus `custom_device_module`; websocket class `custom_device_module` |
+| `/api/v1/devices/custom-device-module/{id}` | PATCH | Update a module device | ✅ Implemented | Relay, dimmer, regulator, air conditioner, radiator actuator, valve; air conditioner and radiator actuator written on hardware and restored |
+| `/api/v1/devices/custom-device-module/{id}/command/{command}` | POST | Device commands | ✅ Implemented | RGB controller and blind controller commands |
 
 ### Scenes
 

@@ -449,7 +449,7 @@ The parts of an intercom are grouped under the intercom's device. NVR channel en
 
 ## EV Charger — OCPP
 
-Charge points connected over OCPP (bus `ocpp`, device type `car_charger`) need firmware that exposes `/api/v1/devices/ocpp` (Sinum API 1.26). Older firmware answers 404 and no entities are created. Implemented from the API documentation; not yet checked against a real charger.
+Charge points connected over OCPP (bus `ocpp`, device type `car_charger`) need firmware that exposes `/api/v1/devices/ocpp` (Sinum API 1.26). Older firmware answers 404 and no entities are created. Read and mapped against a real charge point (a Sinum Lite on 1.26.0-alpha.9 with one charge point and two connectors, 2026-12-10): every entity is built from that data without errors. Starting and stopping a charge and auto charge were not exercised on hardware.
 
 | Entity | Platform | Source | Notes |
 |---|---|---|---|
