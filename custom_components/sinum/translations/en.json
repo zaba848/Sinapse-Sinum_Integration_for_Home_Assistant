@@ -517,6 +517,30 @@
           "automatic": "Automatic",
           "off": "Off"
         }
+      },
+      "backlight_mode": {
+        "name": "Backlight mode",
+        "state": {
+          "auto": "Automatic",
+          "fixed": "Fixed",
+          "off": "Off"
+        }
+      }
+    },
+    "light": {
+      "widget_color": {
+        "name": "Widget colour"
+      },
+      "backlight_idle_color": {
+        "name": "Backlight colour (idle)"
+      },
+      "backlight_active_color": {
+        "name": "Backlight colour (active)"
+      }
+    },
+    "number": {
+      "backlight_brightness": {
+        "name": "Backlight brightness"
       }
     }
   },

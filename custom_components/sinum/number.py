@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._backlight import SinumBacklightBrightness, backlight_devices
 from .api import SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN, MANUFACTURER, STYPE_ANALOG_OUTPUT, STYPE_PWM
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
@@ -70,6 +71,10 @@ async def async_setup_entry(
     variables = await _load_variables(coordinator)
     entities = _variable_number_entities(coordinator, variables, entry.entry_id)
     entities.extend(_sbus_number_entities(coordinator, entry.entry_id))
+    entities.extend(
+        SinumBacklightBrightness(coordinator, device_id, entry.entry_id, bus)
+        for bus, device_id in backlight_devices(coordinator)
+    )
 
     async_add_entities(entities)
 

@@ -402,9 +402,7 @@ class TestSinumBusDimmerLight:
         assert "target_level" in payload
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        ("brightness", "level"), [(1, 1), (2, 1), (128, 50), (255, 100)]
-    )
+    @pytest.mark.parametrize(("brightness", "level"), [(1, 1), (2, 1), (128, 50), (255, 100)])
     async def test_target_level_stays_inside_the_range_the_hub_accepts(self, brightness, level):
         """target_level is 1..100: 0 is rejected with HTTP 422 (checked on an SBUS dimmer)."""
         entity, coordinator = self._make_wtp()
@@ -1078,7 +1076,7 @@ class TestButtonLightBehavior:
 
         entity = self._make()
         entity.coordinator.client.patch_wtp_device = AsyncMock(side_effect=Exception("err"))
-        with pytest.raises(HomeAssistantError, match="Cannot set backlight color"):
+        with pytest.raises(HomeAssistantError, match="Cannot set color"):
             await entity.async_turn_on()
 
     @pytest.mark.asyncio
@@ -1087,7 +1085,7 @@ class TestButtonLightBehavior:
 
         entity = self._make()
         entity.coordinator.client.patch_wtp_device = AsyncMock(side_effect=Exception("err"))
-        with pytest.raises(HomeAssistantError, match="Cannot turn off backlight"):
+        with pytest.raises(HomeAssistantError, match="Cannot set color"):
             await entity.async_turn_off()
 
 

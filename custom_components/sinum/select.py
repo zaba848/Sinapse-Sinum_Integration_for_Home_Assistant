@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._backlight import SinumBacklightModeSelect, backlight_devices
 from ._bus_registry import bus_patch_method
 from ._bus_registry import bus_store as _shared_bus_store
 from .climate_fan_coil import _fan_coil_device_info
@@ -68,6 +69,10 @@ async def async_setup_entry(
     )
     _add_from_store(
         coordinator, entities, entry.entry_id, "wtp", coordinator.wtp_devices, _WTP_FAN_COIL_TYPES
+    )
+    entities.extend(
+        SinumBacklightModeSelect(coordinator, device_id, entry.entry_id, bus)
+        for bus, device_id in backlight_devices(coordinator)
     )
     async_add_entities(entities)
 

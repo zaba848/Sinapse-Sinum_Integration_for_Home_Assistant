@@ -7,6 +7,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SinumConfigEntry
+from ._backlight import COLOR_KEYS as BACKLIGHT_COLOR_KEYS
+from ._backlight import backlight_devices
 from ._bus_registry import bus_store as _shared_bus_store
 from ._light_helpers import (
     _color_mode,
@@ -100,6 +102,14 @@ def _add_bus_lights(
             entities.append(entity)
 
 
+def _backlight_lights(coordinator: SinumCoordinator, entry_id: str) -> list[LightEntity]:
+    return [
+        SinumButtonLight(coordinator, device_id, entry_id, bus, color_key)
+        for bus, device_id in backlight_devices(coordinator)
+        for color_key in BACKLIGHT_COLOR_KEYS
+    ]
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SinumConfigEntry,
@@ -114,5 +124,6 @@ async def async_setup_entry(
 
     _add_bus_lights(coordinator, entities, entry.entry_id, "wtp")
     _add_bus_lights(coordinator, entities, entry.entry_id, "sbus")
+    entities.extend(_backlight_lights(coordinator, entry.entry_id))
 
     async_add_entities(entities)

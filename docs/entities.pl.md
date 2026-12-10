@@ -252,13 +252,20 @@ Takie same funkcje jak roleta WTP. Stan jest `unknown`, a pozycja `None` gdy bra
 - **Sterowanie**: te same udokumentowane komendy co w sterowniku WTP, `POST /devices/sbus/{id}/command/{komenda}`
 - **Aktualizacja**: wersje do 0.8.3 sterowały sterownikami RGB SBUS przez trwałą scenę Lua o nazwie `_ha_rgb_sbus_{id}`. Integracja już ich nie używa ani nie usuwa; jeśli nie są potrzebne, usuń je w aplikacji Sinum
 
-### Podświetlenie przycisku (`button`)
+### Podświetlenie i kolor kafelka (urządzenia WTP i SBUS)
 
-Kolor podświetlenia RGB fizycznego przycisku WTP. Pojawia się na stronie konfiguracji urządzenia encji.
+Urządzenia z etykietą `has_backlight` (przekaźniki, ściemniacze i sterowniki rolet na szynach WTP i SBUS; widziane na wszystkich trzech tablicach) mają na stronie urządzenia cztery encje ustawień, wszystkie w kategorii `config`:
 
-- **Kategoria encji**: `config`
-- **Funkcje**: włącz/wyłącz, kolor HS
-- **Sterowanie**: REST PATCH pola `color`
+| Encja | Typ | Właściwość centralki | Uwagi |
+| --- | --- | --- | --- |
+| Tryb podświetlenia | select | `backlight_mode` | `auto` (czujnik światła), `fixed` (stały), `off` |
+| Jasność podświetlenia | number, 0–100 % | `backlight_brightness` | zapis tylko w trybie `fixed`; w `auto` centralka odpowiada HTTP 422, więc encja odmawia zmiany z czytelnym komunikatem |
+| Kolor podświetlenia (spoczynek) | światło, kolor HS | `backlight_idle_color` | kolor diod, gdy urządzenie spoczywa; czarny oznacza wyłączone |
+| Kolor podświetlenia (aktywny) | światło, kolor HS | `backlight_active_color` | kolor diod, gdy urządzenie jest aktywne; czarny oznacza wyłączone |
+
+**Kolor kafelka**: przycisk WTP lub SBUS, który zgłasza `color`, ma też światło dla tej właściwości. `color` to kolor kafelka w aplikacji Sinum, a nie dioda; do wersji 0.8.4 encja nazywała się „podświetlenie przycisku”. Id encji zostało, zmieniła się tylko nazwa.
+
+Zapis idzie przez REST `PATCH` na urządzeniu. Wyłączone światło zapisuje `#000000`, a włączone wraca do poprzedniego koloru.
 
 ### Wirtualne integratory ściemniaczy / RGB
 

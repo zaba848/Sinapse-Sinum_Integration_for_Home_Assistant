@@ -252,13 +252,20 @@ Same features as WTP blind. State is `unknown` and position is `None` when no ph
 - **Control**: the same documented commands as the WTP controller, `POST /devices/sbus/{id}/command/{command}`
 - **Upgrading**: versions up to 0.8.3 drove SBUS RGB controllers through a persistent Lua scene named `_ha_rgb_sbus_{id}`. The integration no longer uses or deletes them; remove those scenes in the Sinum app if you do not need them
 
-### Button Backlight (`button`)
+### Backlight and widget colour (WTP and SBUS devices)
 
-A WTP physical button's RGB backlight color. Appears in the entity's device configuration page.
+Devices that carry the `has_backlight` label (relays, dimmers and blind controllers of the WTP and SBUS buses; seen on all three lab boards) get four settings entities on their device page, all in the `config` category:
 
-- **Entity category**: `config`
-- **Features**: on/off, HS color
-- **Control**: REST PATCH `color` field
+| Entity | Type | Hub property | Notes |
+| --- | --- | --- | --- |
+| Backlight mode | select | `backlight_mode` | `auto` (ambient light sensor), `fixed`, `off` |
+| Backlight brightness | number, 0–100 % | `backlight_brightness` | writable only in `fixed` mode; in `auto` the hub answers HTTP 422, so the entity refuses the change with a clear message |
+| Backlight colour (idle) | light, HS colour | `backlight_idle_color` | colour of the LEDs while the device is idle; black means off |
+| Backlight colour (active) | light, HS colour | `backlight_active_color` | colour of the LEDs while the device is active; black means off |
+
+**Widget colour** (Polish *Kolor kafelka*): a WTP or SBUS button that reports `color` also gets a light for that property. `color` is the tile colour in the Sinum app, not an LED; it was called "button backlight" in versions up to 0.8.4. The entity keeps its id, only its name changed.
+
+All of these are written with a REST `PATCH` on the device. A light turned off writes `#000000` and turns back on to the colour it had.
 
 ### Virtual Dimmer / RGB Integrators
 
