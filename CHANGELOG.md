@@ -32,6 +32,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ### Changed
 - The weekly CI quality dashboard is written to the workflow's job summary instead of being committed to `main` (the branch ruleset has blocked the bot's push since 2026-10-19, so the run failed every week). The stale `docs/ci_quality_dashboard.md` is removed.
+- Development tools: mypy 2.4.0 and ruff 0.16.10 (also the pin in `lint.yml`, which was 0.15.17), `actions/setup-python` v7 in every workflow. Checked locally first: no new type errors and no file to reformat in `custom_components/`.
 
 ## [0.8.4] — 2026-12-10
 
