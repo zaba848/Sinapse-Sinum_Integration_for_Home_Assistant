@@ -24,6 +24,7 @@ from custom_components.sinum.const import (
     CONF_MQTT_ENABLED,
     CONF_MQTT_TOPIC_PREFIX,
     CONF_WS_PATH,
+    DEFAULT_WS_PATH,
 )
 
 COMPONENT = Path(__file__).resolve().parent.parent / "custom_components" / "sinum"
@@ -175,6 +176,27 @@ class TestOptionsInputErrors:
 
         assert result["type"] == "create_entry"
         assert result["data"] == {"scan_interval": 45}
+
+
+class TestReconfigureDefaults:
+    @pytest.mark.asyncio
+    async def test_entry_without_a_saved_ws_path_gets_the_standard_one(self, hass):
+        """Submitting the form untouched must validate: the field used to default to None, which is not a str."""
+        result = await _reconfigure_flow(hass, options={}).async_step_reconfigure(None)
+
+        submitted = result["data_schema"]({"host": "10.0.0.2", CONF_AUTH_MODE: AUTH_MODE_TOKEN})
+
+        assert submitted[CONF_WS_PATH] == DEFAULT_WS_PATH
+
+    @pytest.mark.asyncio
+    async def test_saved_ws_path_stays_the_default(self, hass):
+        result = await _reconfigure_flow(
+            hass, options={CONF_WS_PATH: "/api/v1/events"}
+        ).async_step_reconfigure(None)
+
+        submitted = result["data_schema"]({"host": "10.0.0.2", CONF_AUTH_MODE: AUTH_MODE_TOKEN})
+
+        assert submitted[CONF_WS_PATH] == "/api/v1/events"
 
 
 class TestReconfigureInputErrors:
