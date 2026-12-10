@@ -23,6 +23,7 @@ error) and restore the original state afterwards. Use a test hub.
     export SINUM_HIL_INTERCOM_RELAY=<id>      # relay of an intercom (video bus)
     export SINUM_HIL_OCPP_CHARGER=<id>        # OCPP connector (car_charger) of a charge point
     export SINUM_HIL_REBOOT=1                 # restart the hub (it is down for about a minute)
+    export SINUM_HIL_BRIDGE=1                 # install the bridge, push to user 1, delete the bridge
 
 The alarm scenarios need no id: they create a throw-away virtual alarm system with its own random
 PIN on the hub and delete it again (the PIN never appears in an assertion message).
@@ -34,11 +35,13 @@ Set only the ids you want to exercise; the other scenarios are skipped.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import secrets
 import socket
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_socket
@@ -78,6 +81,16 @@ def _device_id(name: str) -> int:
 
 
 # ---------------------------------------------------------------------------- fixtures
+
+
+@pytest.fixture(autouse=True)
+def _no_bridge_install(request):
+    """The unit-test default keeps the bridge off the hub; only the bridge scenario installs it."""
+    if "bridge" in request.node.name:
+        yield
+        return
+    with patch("custom_components.sinum.ensure_bridge", AsyncMock(return_value=None)):
+        yield
 
 
 @pytest.fixture
@@ -653,3 +666,81 @@ async def test_hub_reboot_service_and_recovery(live) -> None:
     assert entry.runtime_data.last_update_success
     uptime = hass.states.get(_entity_id(hass, entry, "hub_uptime", "sensor"))
     assert uptime is not None and uptime.state not in ("unavailable", "unknown")
+
+
+async def test_bridge_notify_event_and_function_call(live) -> None:
+    """The bridge custom device: installed on setup, push through the service, hub event, Lua call.
+
+    Pushes go to Sinum user 1 only. The bridge is deleted at the end, so the hub is left as found.
+    """
+    if os.environ.get("SINUM_HIL_BRIDGE") != "1":
+        pytest.skip("set SINUM_HIL_BRIDGE=1 to install the bridge on the hub")
+    from custom_components.sinum.bridge import remove_bridge
+    from custom_components.sinum.lifecycle import start_ws_bridge, stop_ws_bridge
+
+    hass, entry, client = live
+    coordinator = entry.runtime_data
+    bridge_id = coordinator.bridge_device_id
+    assert bridge_id is not None, "setup did not install the bridge"
+    status_entity = _entity_id(hass, entry, "bridge_status", "sensor")
+    event_entity = _entity_id(hass, entry, "bridge_event", "event")
+
+    async def status() -> str:
+        device = await client.get_virtual_device(bridge_id)
+        return next(e["value"] for e in device["elements"] if e["name"] == "status")
+
+    async def status_has(text: str) -> bool:
+        return text in await status()
+
+    await start_ws_bridge(hass, entry, coordinator, {CONF_WS_ENABLED: True})
+    try:
+        device = await client.get_virtual_device(bridge_id)
+        assert device["integration_uid"] == "ha-bridge" and device["bannable"] is False
+        assert await _until(lambda: status_has("init ok"), 20), await status()
+
+        await hass.services.async_call(
+            DOMAIN,
+            "send_notification",
+            {"title": "HA bridge test", "message": "HIL push", "users": [1]},
+            blocking=True,
+        )
+        assert await _until(lambda: status_has("notify ok: info"), 20), await status()
+
+        await client.command_device(
+            "virtual",
+            bridge_id,
+            "event",
+            {"event": json.dumps({"name": "hil", "payload": {"n": 1}})},
+        )
+
+        async def event_arrived() -> bool:
+            state = hass.states.get(event_entity)
+            return state is not None and state.attributes.get("name") == "hil"
+
+        assert await _until(event_arrived, 20), hass.states.get(event_entity)
+        assert hass.states.get(event_entity).attributes["payload"] == {"n": 1}
+
+        await hass.services.async_call(
+            DOMAIN, "call_hub_function", {"function": "ping", "argument": "hil"}, blocking=True
+        )
+        assert await _until(lambda: status_has("call ok: pong hil"), 20), await status()
+        await asyncio.sleep(1.0)
+        assert "call ok: pong hil" in hass.states.get(status_entity).state
+
+        # a runaway automation is capped on the hub, and the device is not banned for it
+        for i in range(12):
+            await client.command_device(
+                "virtual",
+                bridge_id,
+                "notify",
+                {"notify": json.dumps({"title": f"cap {i}", "users": [99999]})},
+            )
+        assert await _until(lambda: status_has("too many notifications"), 20), await status()
+        assert (await client.get_virtual_device(bridge_id))["banned"] is False
+    finally:
+        await stop_ws_bridge(entry.entry_id)
+        await remove_bridge(coordinator)
+    remaining = [
+        d for d in await client.get_virtual_devices() if d.get("integration_uid") == "ha-bridge"
+    ]
+    assert remaining == [], "the bridge was not removed from the hub"

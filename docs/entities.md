@@ -121,6 +121,8 @@ This prevents phantom 0.0 °C readings on virtual thermostats without associated
 
 **Hub diagnostics**: firmware version, API version, hub name, uptime — exposed as `sensor.sinum_*_hub_info_*` entities.
 
+**Home Assistant bridge**: a custom device the integration installs on the hub, with a diagnostic **Status** sensor (outcome of the last command) and a **Hub event** entity (events sent by hub scripts). See [bridge.md](bridge.md).
+
 **Hub restart**: a `button` (restart class, configuration category) on the hub device that calls `POST /system/reboot`. It is disabled by default, because a restart interrupts heating control for about a minute; the `sinum.reboot_hub` service does the same.
 
 **Energy Center**: flow temperature, storage temperature, production stats — appear only when hub firmware exposes `/api/v1/energy-center/*`.

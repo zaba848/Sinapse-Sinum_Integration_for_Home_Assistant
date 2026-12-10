@@ -31,6 +31,7 @@ def _make_coordinator(
     floors=None,
 ) -> MagicMock:
     coord = MagicMock()
+    coord.bridge_device_id = None
     coord.virtual_devices = virtual or {}
     coord.wtp_devices = wtp or {}
     coord.sbus_devices = sbus or {}
@@ -276,3 +277,19 @@ class TestSanitizeVideoDevice:
         result = _sanitize_video_device(dev)
         assert "password" not in result
         assert result["name"] == "Cam"
+
+
+class TestDiagnosticsBridge:
+    @pytest.mark.asyncio
+    async def test_reports_the_bridge_id_hub_scripts_need(self):
+        coordinator = _make_coordinator(virtual={93: {"id": 93, "integration_version": "1.0.0"}})
+        coordinator.bridge_device_id = 93
+        result = await async_get_config_entry_diagnostics(
+            MagicMock(), _make_entry({"host": "x"}, coordinator)
+        )
+        assert result["bridge"] == {"device_id": 93, "version": "1.0.0"}
+
+    @pytest.mark.asyncio
+    async def test_reports_no_bridge(self):
+        result = await async_get_config_entry_diagnostics(MagicMock(), _make_entry({"host": "x"}))
+        assert result["bridge"] == {"device_id": None, "version": None}

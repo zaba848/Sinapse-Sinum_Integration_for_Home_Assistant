@@ -16,6 +16,28 @@ send_notification:
       example: "The front door was opened."
       selector:
         text:
+    level:
+      name: Level
+      description: >
+        Kind of notification (info, warning or error). Used when the Home Assistant bridge is
+        installed on the hub; the plain REST endpoint has no levels.
+      required: false
+      default: info
+      selector:
+        select:
+          options:
+            - info
+            - warning
+            - error
+    users:
+      name: Users
+      description: >
+        Sinum user IDs that receive the push; everyone when empty. Used when the Home Assistant
+        bridge is installed on the hub.
+      required: false
+      example: "[1, 3]"
+      selector:
+        object:
 
 update_schedule:
   name: Update schedule
@@ -121,6 +143,57 @@ reboot_hub:
   description: >
     Restarts the Sinum hub (POST /system/reboot). The hub is unreachable for about a minute
     and heating control pauses meanwhile.
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Required when more than one Sinum hub is loaded.
+      required: false
+      selector:
+        text:
+
+call_hub_function:
+  name: Call hub function
+  description: >
+    Runs a function of the ha_functions Lua extension of the Home Assistant bridge on the hub.
+    The result of the function shows in the bridge status sensor.
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Required when more than one Sinum hub is loaded.
+      required: false
+      selector:
+        text:
+    function:
+      name: Function
+      description: Name of a function the ha_functions extension returns in its table.
+      required: true
+      example: ping
+      selector:
+        text:
+    argument:
+      name: Argument
+      description: Value passed to the function (text, number, true/false, list or object).
+      required: false
+      selector:
+        object:
+
+install_bridge:
+  name: Install bridge
+  description: >
+    Installs or updates the Home Assistant bridge custom device on the hub and turns the option on.
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Required when more than one Sinum hub is loaded.
+      required: false
+      selector:
+        text:
+
+remove_bridge:
+  name: Remove bridge
+  description: >
+    Deletes the Home Assistant bridge custom device from the hub (with your ha_functions extension)
+    and turns the option off, so that it is not installed again.
   fields:
     entry_id:
       name: Config entry ID

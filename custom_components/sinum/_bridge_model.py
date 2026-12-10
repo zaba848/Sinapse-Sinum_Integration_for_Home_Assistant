@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Mapping
 from typing import Any
@@ -96,3 +97,50 @@ def update_payload(existing: Mapping[str, Any]) -> dict[str, Any]:
         "integration_version": BRIDGE_VERSION,
         "version": BRIDGE_VERSION,
     }
+
+
+def _elements(device: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    elements = (device or {}).get("elements")
+    return elements if isinstance(elements, list) else []
+
+
+def _find_element(device: Mapping[str, Any] | None, name: str) -> dict[str, Any] | None:
+    return next((e for e in _elements(device) if e.get("name") == name), None)
+
+
+def set_element_value(device: dict[str, Any], name: str, value: Any) -> bool:
+    """Write a new value into the named element of a stored device; False when it is not there."""
+    element = _find_element(device, name)
+    if element is None:
+        return False
+    element["value"] = value
+    return True
+
+
+def element_value(device: Mapping[str, Any] | None, name: str) -> str | None:
+    """The text value of a named element of a stored device, or None."""
+    element = _find_element(device, name)
+    value = element.get("value") if element else None
+    return value if isinstance(value, str) else None
+
+
+_EVENT_KEYS = ("seq", "name", "payload", "time", "truncated")
+
+
+def _decode(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
+def _pick(body: Mapping[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
+    return {key: body[key] for key in keys if key in body}
+
+
+def parse_bridge_event(text: str) -> dict[str, Any] | None:
+    """Event data from the text the bridge writes (``{"seq", "name", "payload", ...}``)."""
+    body = _decode(text)
+    if not isinstance(body, dict) or not isinstance(body.get("name"), str):
+        return None
+    return _pick(body, _EVENT_KEYS)

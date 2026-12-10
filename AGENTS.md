@@ -9,7 +9,8 @@ Commands below were run on the current tree; if one stops working, fix this file
 `custom_components/sinum/` is a HACS custom integration (domain `sinum`) that connects Home
 Assistant to TECH Sterowniki **Sinum** hubs over the hub's local REST + WebSocket API
 (`iot_class: local_push`). Not an official TECH product (see Legal in CONTRIBUTING.md).
-`lua_scripts/` holds Lua that runs *on the hub* (MQTT bridge, optional HTTP endpoint).
+`lua_scripts/` holds Lua that runs *on the hub* (MQTT bridge, optional HTTP endpoint, and the Home Assistant
+bridge custom device that the integration itself installs, see `docs/bridge.md`).
 The integration version lives in `manifest.json`; `CHANGELOG.md` `[Unreleased]` is the next release.
 
 ## Ground rules
@@ -24,7 +25,8 @@ The integration version lives in `manifest.json`; `CHANGELOG.md` `[Unreleased]` 
 - **Real hubs: read-only unless the maintainer asked for writes in this conversation.** When writes are
   allowed: use a test hub, read the state back through the raw API, restore the original state, and use a
   throw-away object (for alarms: a temporary virtual alarm system you create with your own PIN and delete).
-  Never upload Lua to a hub on your own.
+  Never upload Lua to a hub on your own. (The integration installs its bridge device on every hub it
+  sets up, so a live test of it is such a write: lab board only, delete the device afterwards.)
 - **Ask before anything outward-facing or hard to reverse:** pushing `main`, tags, GitHub Releases, merging,
   messages to TECH Sterowniki or customers (write a draft, the maintainer sends it).
 - Work on a branch and open a PR into `main` (rebase-merge; force-push has been blocked, so after a rebase
@@ -65,6 +67,7 @@ pip install -r requirements-dev.txt     # pins pytest-homeassistant-custom-compo
   change: run that file where `lupa` imports.
 - **CI requires 100 % line coverage**, globally and per critical module. New code needs tests for every
   line; `# pragma: no cover` is used only on `TYPE_CHECKING` imports. Check coverage before you push.
+  Radon rates a class as the mean of its methods plus one: a mixin with a single CC-4 method fails the gate.
 - **Cyclomatic complexity of every function in `custom_components/sinum/*.py` must be <= 4** (radon, enforced
   by `tests/test_code_quality.py`; `_LEGACY_ALLOWANCE` is empty, do not add to it). `if`/`elif`, loops,
   `except`, `and`/`or`, ternaries and comprehension conditions each count. This is why the package is many
@@ -97,6 +100,16 @@ a `details` key plus `payload`, and only that field is patched into the store be
 `coordinator.async_set_updated_data`; reconnect backoff 5 s to 60 s, full refresh after reconnect), and the
 legacy MQTT bridge (`mqtt.py`, fed by `lua_scripts/mqtt_bridge.lua`, rendered by `lua_mqtt_bridge.py` and
 installed with the `upload_mqtt_bridge` service). Bridge lifecycle is in `lifecycle.py`.
+
+**The Home Assistant bridge** (`bridge.py`, `_bridge_model.py`, `_bridge_commands.py`, `_websocket_bridge.py`,
+`sensor_bridge.py`, `event_bridge.py`, `services_bridge.py`) is a custom device the integration creates on the hub,
+found by `integration_uid` and updated in place by `integration_version`. Its Lua lives twice: embedded in
+`lua_ha_bridge.py` (HACS ships only `custom_components/`) and in `lua_scripts/ha_bridge_device.lua`; a test keeps
+them equal, and `tests/test_lua_ha_bridge_runtime.py` runs it under `lupa`. HA to hub goes through device commands
+(`command/notify`, `command/call`, one JSON string), hub to HA through the text element `event`, whose changes arrive
+as `custom_device_element_state_changed` frames. The hub answers a command before the Lua has run: the outcome is in
+the `status` element. A unit test that mocks the coordinator must set `bridge_device_id = None` unless it is about the
+bridge, or the bridge entities and the bridge routing of notifications switch on.
 
 **Entities are split by platform *and* bus** (`switch.py` + `switch_bus.py` + `switch_ocpp.py`,
 `cover_wtp.py`, `cover_sbus.py`, `cover_cdm.py`, ...). Sensors are data-driven: `SinumSensorDescription`

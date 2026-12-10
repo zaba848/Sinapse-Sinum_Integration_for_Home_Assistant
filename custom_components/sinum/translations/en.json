@@ -107,6 +107,16 @@
             }
           }
         }
+      },
+      "bridge_event": {
+        "name": "Hub event",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "hub_event": "Hub event"
+            }
+          }
+        }
       }
     },
     "fan": {
@@ -491,6 +501,9 @@
       },
       "gas_volume": {
         "name": "Gas consumed"
+      },
+      "bridge_status": {
+        "name": "Status"
       }
     },
     "binary_sensor": {
@@ -642,6 +655,14 @@
         "message": {
           "name": "Message",
           "description": "Notification body."
+        },
+        "level": {
+          "name": "Level",
+          "description": "Kind of notification (info, warning or error). Used when the Home Assistant bridge is installed on the hub; the plain REST endpoint has no levels."
+        },
+        "users": {
+          "name": "Users",
+          "description": "Sinum user IDs that receive the push; everyone when empty. Used when the Home Assistant bridge is installed on the hub."
         }
       }
     },
@@ -702,6 +723,44 @@
     "reboot_hub": {
       "name": "Restart hub",
       "description": "Restarts the Sinum hub (POST /system/reboot). The hub is unreachable for about a minute and heating control pauses meanwhile.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "Required when more than one Sinum hub is loaded."
+        }
+      }
+    },
+    "call_hub_function": {
+      "name": "Call hub function",
+      "description": "Runs a function of the ha_functions Lua extension of the Home Assistant bridge on the hub. The result of the function shows in the bridge status sensor.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "Required when more than one Sinum hub is loaded."
+        },
+        "function": {
+          "name": "Function",
+          "description": "Name of a function the ha_functions extension returns in its table."
+        },
+        "argument": {
+          "name": "Argument",
+          "description": "Value passed to the function (text, number, true/false, list or object)."
+        }
+      }
+    },
+    "install_bridge": {
+      "name": "Install bridge",
+      "description": "Installs or updates the Home Assistant bridge custom device on the hub and turns the option on.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "Required when more than one Sinum hub is loaded."
+        }
+      }
+    },
+    "remove_bridge": {
+      "name": "Remove bridge",
+      "description": "Deletes the Home Assistant bridge custom device from the hub (with your ha_functions extension) and turns the option off, so that it is not installed again.",
       "fields": {
         "entry_id": {
           "name": "Config entry ID",

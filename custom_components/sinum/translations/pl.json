@@ -107,6 +107,16 @@
             }
           }
         }
+      },
+      "bridge_event": {
+        "name": "Zdarzenie z centrali",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "hub_event": "Zdarzenie z centrali"
+            }
+          }
+        }
       }
     },
     "fan": {
@@ -491,6 +501,9 @@
       },
       "gas_volume": {
         "name": "Zużycie gazu"
+      },
+      "bridge_status": {
+        "name": "Status"
       }
     },
     "binary_sensor": {
@@ -642,6 +655,14 @@
         "message": {
           "name": "Wiadomość",
           "description": "Treść powiadomienia."
+        },
+        "level": {
+          "name": "Poziom",
+          "description": "Rodzaj powiadomienia (info, warning lub error). Działa, gdy w centrali jest zainstalowany mostek Home Assistant; zwykły endpoint REST nie ma poziomów."
+        },
+        "users": {
+          "name": "Użytkownicy",
+          "description": "Identyfikatory użytkowników Sinum, którzy dostaną powiadomienie; wszyscy, gdy puste. Działa, gdy w centrali jest zainstalowany mostek Home Assistant."
         }
       }
     },
@@ -702,6 +723,44 @@
     "reboot_hub": {
       "name": "Restart centrali",
       "description": "Restartuje centralę Sinum (POST /system/reboot). Centrala jest niedostępna przez około minutę, a w tym czasie sterowanie ogrzewaniem jest wstrzymane.",
+      "fields": {
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "Wymagane, gdy załadowana jest więcej niż jedna centrala Sinum."
+        }
+      }
+    },
+    "call_hub_function": {
+      "name": "Wywołaj funkcję centrali",
+      "description": "Uruchamia funkcję z rozszerzenia Lua ha_functions mostka Home Assistant w centrali. Wynik funkcji widać w czujniku statusu mostka.",
+      "fields": {
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "Wymagane, gdy załadowana jest więcej niż jedna centrala Sinum."
+        },
+        "function": {
+          "name": "Funkcja",
+          "description": "Nazwa funkcji, którą rozszerzenie ha_functions zwraca w swojej tabeli."
+        },
+        "argument": {
+          "name": "Argument",
+          "description": "Wartość przekazana do funkcji (tekst, liczba, prawda/fałsz, lista lub obiekt)."
+        }
+      }
+    },
+    "install_bridge": {
+      "name": "Zainstaluj mostek",
+      "description": "Instaluje lub aktualizuje urządzenie niestandardowe mostka Home Assistant w centrali i włącza opcję.",
+      "fields": {
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "Wymagane, gdy załadowana jest więcej niż jedna centrala Sinum."
+        }
+      }
+    },
+    "remove_bridge": {
+      "name": "Usuń mostek",
+      "description": "Usuwa z centrali urządzenie niestandardowe mostka Home Assistant (razem z Twoim rozszerzeniem ha_functions) i wyłącza opcję, żeby nie zainstalowało się ponownie.",
       "fields": {
         "entry_id": {
           "name": "ID wpisu konfiguracji",

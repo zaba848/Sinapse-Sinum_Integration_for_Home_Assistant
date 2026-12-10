@@ -12,10 +12,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
+from ._bridge_commands import send_hub_notification
 from ._hub_commands import reboot_hub
-from .api import SinumClient, SinumNotSupportedError
+from .api import SinumClient
 from .const import (
     ATTR_ENTRY_ID,
+    ATTR_LEVEL,
     ATTR_MQTT_CLIENT_ID,
     ATTR_MQTT_DRY_RUN,
     ATTR_MQTT_SCENE_ID,
@@ -24,6 +26,8 @@ from .const import (
     ATTR_PAYLOAD,
     ATTR_RUN_SCENE_ID,
     ATTR_SCHEDULE_ID,
+    ATTR_USERS,
+    BRIDGE_SERVICES,
     CONF_MQTT_CLIENT_ID,
     CONF_MQTT_SCENE_ID,
     CONF_MQTT_TOPIC_PREFIX,
@@ -31,6 +35,7 @@ from .const import (
     DEFAULT_MQTT_SCENE_ID,
     DEFAULT_MQTT_TOPIC_PREFIX,
     DOMAIN,
+    NOTIFICATION_LEVELS,
     SERVICE_REBOOT_HUB,
     SERVICE_RUN_SCENE,
     SERVICE_SEND_NOTIFICATION,
@@ -39,6 +44,7 @@ from .const import (
 )
 from .coordinator import SinumCoordinator
 from .lua_mqtt_bridge import render as _render_mqtt_bridge_lua
+from .services_bridge import bridge_service_handlers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +55,8 @@ NOTIFY_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_NOTIFICATION_TITLE): cv.string,
         vol.Required(ATTR_NOTIFICATION_MESSAGE): cv.string,
+        vol.Optional(ATTR_LEVEL, default="info"): vol.In(NOTIFICATION_LEVELS),
+        vol.Optional(ATTR_USERS): vol.All(cv.ensure_list, [cv.positive_int]),
     }
 )
 
@@ -156,18 +164,18 @@ def register_services(hass: HomeAssistant) -> None:
     """Register HA services; safe to call on every entry load (no-ops if already registered)."""
 
     async def handle_send_notification(call: ServiceCall) -> None:
-        async def _send(client: SinumClient) -> None:
-            try:
-                await client.send_notification(
-                    title=call.data[ATTR_NOTIFICATION_TITLE],
-                    message=call.data[ATTR_NOTIFICATION_MESSAGE],
+        await asyncio.gather(
+            *(
+                send_hub_notification(
+                    coordinator,
+                    call.data[ATTR_NOTIFICATION_TITLE],
+                    call.data[ATTR_NOTIFICATION_MESSAGE],
+                    level=call.data[ATTR_LEVEL],
+                    users=call.data.get(ATTR_USERS),
                 )
-            except SinumNotSupportedError as err:
-                raise HomeAssistantError(
-                    "This Sinum hub model does not support push notifications"
-                ) from err
-
-        await asyncio.gather(*(_send(c) for c in notification_clients(hass).values()))
+                for coordinator in coordinators(hass).values()
+            )
+        )
 
     async def handle_update_schedule(call: ServiceCall) -> None:
         coordinator = select_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
@@ -250,6 +258,8 @@ def register_services(hass: HomeAssistant) -> None:
         REBOOT_HUB_SCHEMA,
         admin=True,
     )
+    for name, (handler, schema) in bridge_service_handlers(hass, select_coordinator).items():
+        _register_service_if_missing(hass, name, handler, schema, admin=True)
 
 
 def remove_entry_runtime_data(hass: HomeAssistant, entry_id: str) -> None:
@@ -266,6 +276,7 @@ def remove_domain_services_if_no_coordinators(hass: HomeAssistant) -> None:
         SERVICE_UPLOAD_MQTT_BRIDGE,
         SERVICE_RUN_SCENE,
         SERVICE_REBOOT_HUB,
+        *BRIDGE_SERVICES,
     ):
         if hass.services.has_service(DOMAIN, svc):
             hass.services.async_remove(DOMAIN, svc)

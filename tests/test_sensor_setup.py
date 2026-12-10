@@ -43,6 +43,7 @@ def _make_coordinator(
     automations=None,
 ):
     c = MagicMock()
+    c.bridge_device_id = None  # these tests are about the other sensors
     c.virtual_devices = virtual or {}
     c.wtp_devices = wtp or {}
     c.sbus_devices = sbus or {}

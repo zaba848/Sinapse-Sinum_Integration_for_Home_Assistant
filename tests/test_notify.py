@@ -13,6 +13,7 @@ from custom_components.sinum.notify import SinumNotifyEntity, async_setup_entry
 
 def _make_coordinator(hub_name="TestHub", hub_model="sinum_lite"):
     c = MagicMock()
+    c.bridge_device_id = None  # these tests cover the REST path
     c.hub_info = {"name": hub_name, "model": hub_model}
     c.client.send_notification = AsyncMock(return_value=None)
     return c

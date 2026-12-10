@@ -12,6 +12,7 @@ from custom_components.sinum.sensor import SinumButtonSensor
 
 def _make_coordinator(wtp_devices=None, sbus_devices=None, virtual_devices=None):
     coordinator = MagicMock()
+    coordinator.bridge_device_id = None  # these tests are about the other event entities
     coordinator.wtp_devices = wtp_devices or {}
     coordinator.sbus_devices = sbus_devices or {}
     coordinator.virtual_devices = virtual_devices or {}
