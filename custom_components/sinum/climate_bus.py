@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._bus_registry import CDM_BUS
 from ._bus_registry import bus_store as _shared_bus_store
 from ._climate_bus_mixin import _BusClimateMixin
 from ._climate_helpers import (
@@ -73,6 +74,8 @@ def _bus_climate_config(
 ) -> tuple[dict[int, dict[str, Any]], set[str]]:
     if bus == "sbus":
         return coordinator.sbus_devices, {STYPE_FAN_COIL}
+    if bus == CDM_BUS:
+        return coordinator.cdm_devices, set()
     return coordinator.wtp_devices, _WTP_FAN_COIL_TYPES
 
 

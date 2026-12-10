@@ -29,6 +29,7 @@ from .const import (
     WTYPE_BLIND_CONTROLLER,
 )
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .cover_cdm import SinumCdmBlindCover
 from .cover_gate import SinumGateCover  # noqa: F401
 from .cover_sbus import SinumSbusBlindCover
 from .cover_wtp import SinumWtpBlindCover
@@ -47,6 +48,7 @@ async def async_setup_entry(
     _add_virtual_covers(coordinator, entry.entry_id, entities)
     _add_wtp_covers(coordinator, entry.entry_id, entities)
     _add_sbus_covers(coordinator, entry.entry_id, entities)
+    _add_cdm_covers(coordinator, entry.entry_id, entities)
 
     async_add_entities(entities)
 
@@ -69,6 +71,15 @@ def _add_wtp_covers(
         if device.get("type") != WTYPE_BLIND_CONTROLLER:
             continue
         entities.append(SinumWtpBlindCover(coordinator, device_id, entry_id))
+
+
+def _add_cdm_covers(
+    coordinator: SinumCoordinator, entry_id: str, entities: list[CoverEntity]
+) -> None:
+    for device_id, device in coordinator.cdm_devices.items():
+        if device.get("type") != WTYPE_BLIND_CONTROLLER:
+            continue
+        entities.append(SinumCdmBlindCover(coordinator, device_id, entry_id))
 
 
 def _add_sbus_covers(
@@ -181,6 +192,7 @@ class SinumBlindCover(
 __all__ = [
     "SinumBlindCover",
     "SinumGateCover",
+    "SinumCdmBlindCover",
     "SinumSbusBlindCover",
     "SinumWtpBlindCover",
     "async_setup_entry",

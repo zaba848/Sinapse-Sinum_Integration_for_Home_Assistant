@@ -11,8 +11,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.sinum import binary_sensor, light, number, sensor, switch
+from custom_components.sinum import binary_sensor, climate, cover, light, number, sensor, switch
 from custom_components.sinum.binary_sensor import SinumBinarySensor
+from custom_components.sinum.climate_bus import SinumTemperatureRegulatorClimate
+from custom_components.sinum.cover_cdm import SinumCdmBlindCover
 from custom_components.sinum.light_dimmer_bus import SinumBusDimmerLight
 from custom_components.sinum.light_rgb import SinumBusRgbLight
 from custom_components.sinum.number_bus import SinumAnalogOutputNumber
@@ -241,3 +243,68 @@ class TestAnalogOutput:
         entity = SinumAnalogOutputNumber(c, 9, "entry")
         assert entity.unique_id == "entry_sbus_9"
         assert entity.device_info["model"] == "Sinum SBUS Analog Output"
+
+
+class TestBlindCover:
+    def _blind(self, **extra):
+        return _device(
+            105,
+            "blind_controller",
+            current_opening=40,
+            current_tilt=10,
+            target_opening=40,
+            target_tilt=10,
+            labels=["percent_opening_control", "percent_tilt_control"],
+            **extra,
+        )
+
+    async def test_blind_controller_becomes_a_cover(self):
+        c = _coordinator(self._blind())
+        covers = [e for e in await _setup(cover, c) if isinstance(e, SinumCdmBlindCover)]
+        assert [e.unique_id for e in covers] == ["entry_custom_device_module_105"]
+        assert covers[0].current_cover_position == 40
+        assert covers[0].current_cover_tilt_position == 10
+        assert covers[0].device_info["model"] == "Sinum Custom Device Module Blind Controller"
+
+    async def test_other_types_are_not_covers(self):
+        c = _coordinator(_device(106, "relay", state=False))
+        assert [e for e in await _setup(cover, c) if isinstance(e, SinumCdmBlindCover)] == []
+
+    async def test_commands_go_to_the_module(self):
+        c = _coordinator(self._blind())
+        c.client.command_device.return_value = {"target_opening": 100}
+        entity = _wire(SinumCdmBlindCover(c, 105, "entry"))
+        await entity.async_open_cover()
+        assert c.client.command_device.await_args.args[:3] == (CDM, 105, "up")
+        await entity.async_set_cover_position(position=60)
+        assert c.client.command_device.await_args.args == (CDM, 105, "open", {"open": 60})
+
+
+class TestRegulatorClimate:
+    async def test_regulator_becomes_a_climate_entity(self):
+        c = _coordinator(
+            _device(
+                110,
+                "temperature_regulator",
+                target_temperature=215,
+                system_mode="heating",
+                mode_mutable=True,
+                target_temperature_minimum=50,
+                target_temperature_maximum=350,
+            )
+        )
+        entities = [
+            e for e in await _setup(climate, c) if isinstance(e, SinumTemperatureRegulatorClimate)
+        ]
+        assert [e.unique_id for e in entities] == ["entry_custom_device_module_regulator_110"]
+        assert entities[0].target_temperature == 21.5
+        assert entities[0].min_temp == 5.0
+
+    async def test_target_temperature_patches_the_module(self):
+        c = _coordinator(
+            _device(110, "temperature_regulator", target_temperature=215, system_mode="heating")
+        )
+        c.client.patch_cdm_device.return_value = {"target_temperature": 220}
+        entity = _wire(SinumTemperatureRegulatorClimate(c, 110, "entry", CDM))
+        await entity.async_set_temperature(temperature=22.0)
+        assert c.client.patch_cdm_device.await_args.args[0] == 110

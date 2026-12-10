@@ -467,6 +467,23 @@ Urządzenie ładowarki ma identyfikator punktu ładowania jako numer seryjny i w
 
 ---
 
+## Moduł urządzeń własnych
+
+Urządzenia modułu urządzeń własnych (`/devices/custom-device-module`, pisane w Lua w aplikacji Sinum) są czytane jako osobna magistrala `custom_device_module`. Nie leżą w pomieszczeniach i nie mają urządzenia nadrzędnego; każde niesie identyfikator swojego urządzenia własnego i `uuid` modułu. Ich właściwości są takie jak w WTP, więc używają encji WTP na własnym magazynie. Zdarzenia websocket przychodzą z klasą `custom_device_module`.
+
+| Typ modułu | Encja |
+| --- | --- |
+| `relay` | przełącznik (PATCH `state`) |
+| `dimmer` | światło |
+| `rgb_controller` | światło z kolorem, temperaturą bieli, jasnością i animacjami sterownika jako efektami (udokumentowane komendy urządzenia) |
+| `blind_controller` | roleta z pozycją i pochyleniem (udokumentowane komendy urządzenia) |
+| `temperature_regulator` | climate; temperatura docelowa i czujnik binarny `target_reached` |
+| `temperature_sensor`, `humidity_sensor`, `light_sensor`, `co2_sensor`, `pressure_sensor`, `iaq_sensor` | czujniki (oraz bateria i sygnał, gdy są zgłaszane) |
+| `two_state_input_sensor`, `motion_sensor`, `flood_sensor`, `smoke_sensor`, `opening_sensor` | czujniki binarne (zwykły boolean na typ) |
+| `analog_output` | liczba |
+
+Diagnostyka wymienia urządzenia pod `cdm_devices`; wartości pod kluczami podobnymi do poświadczeń są zasłaniane na każdej głębokości.
+
 ## Dostępność urządzeń
 
 Wszystkie encje Sinum używają `available = bool(self._device)`. Gdy centrala jest niedostępna i koordynator wraca do cache, wszystkie encje pozostają dostępne ze stanem z cache. Jeśli cache jest pusty (świeży restart HA z niedostępną centralą), encje pokazują `unavailable`.
