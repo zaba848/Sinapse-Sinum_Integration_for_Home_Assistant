@@ -471,6 +471,24 @@
           "heat": "Grzanie",
           "cool": "Chłodzenie"
         }
+      },
+      "target_temperature": {
+        "name": "Temperatura zadana"
+      },
+      "target_temperature_indoor": {
+        "name": "Temperatura zadana w pomieszczeniu"
+      },
+      "water_flow": {
+        "name": "Przepływ wody"
+      },
+      "water_volume": {
+        "name": "Objętość wody"
+      },
+      "gas_flow": {
+        "name": "Przepływ gazu"
+      },
+      "gas_volume": {
+        "name": "Zużycie gazu"
       }
     },
     "binary_sensor": {
