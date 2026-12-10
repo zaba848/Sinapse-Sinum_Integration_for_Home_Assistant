@@ -1018,7 +1018,7 @@ class TestSinumHeatPumpManagerClimate:
         assert payload == {"target_temperature": 220}
 
     def test_set_temperature_dict_payload_when_tt_is_dict(self):
-        """When target_temperature is a dict, payload wraps value in {"current": raw}."""
+        """A dict target is written under the work mode's own key; ``current`` is read-only."""
         device = {
             "id": 1,
             "type": VTYPE_HEAT_PUMP_MANAGER,
@@ -1032,7 +1032,7 @@ class TestSinumHeatPumpManagerClimate:
         c.client.patch_virtual_device = AsyncMock(return_value={})
         asyncio.get_event_loop().run_until_complete(entity.async_set_temperature(temperature=22.0))
         payload = c.client.patch_virtual_device.call_args.args[1]
-        assert payload == {"target_temperature": {"current": 220}}
+        assert payload == {"target_temperature": {"heating": 220}}
 
     # lines 729-730 — set_temperature raises HomeAssistantError
     @pytest.mark.asyncio

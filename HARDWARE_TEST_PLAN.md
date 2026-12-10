@@ -94,8 +94,10 @@ Wykonano na trzech centralach (firmware 1.26.0-alpha.7, alpha.9, alpha.10) z Hom
 | Cover | komendy przez `POST /command`; stary `PATCH {"command": ...}` centrala ignoruje (HTTP 304) | znalezione i naprawione |
 | Cover | brama: komenda, której centrala nie przyjęła, nie zmienia stanu | naprawione |
 | Light | dimmer: jasność i wyłączanie; wirtualny integrator RGB: kolor, temperatura barwowa i jasność przez komendy (`led_color` i `white_temperature` są tylko do odczytu) | OK po naprawie |
+| Light | sterowniki RGB WTP (id 226) i SBUS (id 274): kolor, jasność, wyłączanie przez `POST /command`; PATCH `color` zmieniał tylko kolor widżetu, nie diodę (2026-12-10) | znalezione i naprawione |
 | Switch | przekaźnik SBUS i WTP, integrator przekaźników, przekaźnik domofonu | OK |
 | Climate | termostat wirtualny, regulatory SBUS i WTP: temperatura i tryb | OK |
+| Climate | manager pompy ciepła: `target_temperature.current` jest tylko do odczytu (HTTP 422), zapis idzie do klucza trybu (`heating`, `cooling`, `automatic`); w trybie `fireplace` brak temperatury docelowej (2026-12-10) | znalezione i naprawione |
 | Fan | bieg wentylokonwektora SBUS (obiekt `fan`, klucz z kropką jest ignorowany) | znalezione i naprawione |
 | WebSocket | HA widzi końcową pozycję rolety bez ręcznego odświeżenia (ok. 6 s) | OK |
 | Video | tylko kamery są encjami kamery (8 → 2 na tablicy z domofonem) | naprawione |
@@ -134,7 +136,7 @@ Release bez pełnego przejścia tej checklisty powinien być traktowany jako RC,
 ---
 
 ## ELEMENT 1: RGB controller — jasność/kolor/temperatura
-**Status: DONE ✓ (2026-06-22)**
+**Status: DONE ✓ (2026-06-22). Metoda zastąpiona 2026-12-10: sterowniki RGB WTP i SBUS przyjmują udokumentowane komendy `set_color`, `set_brightness`, `set_temperature`, `turn_on`, `turn_off` przez `POST /devices/<szyna>/<id>/command/<komenda>`; sceny Lua i PATCH koloru nie są już używane. Opis poniżej jest historyczny.**
 
 ### Metoda:
 SBUS rgb_controller NIE obsługuje REST PATCH dla color/brightness — pola są read-only.
@@ -229,7 +231,7 @@ Każdy element: test na sprzęcie → naprawić kod jeśli coś nie gra → test
 
 | Element | Status | Uwagi |
 |---------|--------|-------|
-| 1: RGB | ✓ DONE | Lua scene-based, działa pełna kontrola |
+| 1: RGB | ✓ DONE | od 2026-12-10 komendy REST (wcześniej scena Lua) |
 | 2: Dimmer | ✓ DONE | target_level działa poprawnie |
 | 3: Climate | ✓ DONE | temp i hvac_mode działają |
 | 4: Cover | PARTIAL | gate OK, virtual integrators bez pozycji |

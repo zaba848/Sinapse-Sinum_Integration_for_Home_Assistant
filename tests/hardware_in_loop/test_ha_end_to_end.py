@@ -13,9 +13,12 @@ error) and restore the original state afterwards. Use a test hub.
     export SINUM_HIL_SBUS_DIMMER=<id>
     export SINUM_HIL_SBUS_RELAY=<id>          # a relay that is not managed by something else
     export SINUM_HIL_VIRTUAL_RGB=<id>         # virtual dimmer/RGB integrator
+    export SINUM_HIL_WTP_RGB=<id>             # rgb_controller on the WTP bus
+    export SINUM_HIL_SBUS_RGB=<id>            # rgb_controller on the SBUS bus
     export SINUM_HIL_SBUS_FAN_COIL=<id>       # SBUS fan coil in manual mode
     export SINUM_HIL_SBUS_REGULATOR=<id>      # SBUS temperature regulator
     export SINUM_HIL_VIRTUAL_THERMOSTAT=<id>
+    export SINUM_HIL_HEAT_PUMP_MANAGER=<id>   # virtual heat pump manager
     export SINUM_HIL_INTERCOM_RELAY=<id>      # relay of an intercom (video bus)
     python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s -p no:randomly
 
@@ -37,6 +40,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.sinum._api_errors import SinumConnectionError
 from custom_components.sinum.const import (
     AUTH_MODE_TOKEN,
     CONF_API_TOKEN,
@@ -119,8 +123,13 @@ async def _call(hass, domain: str, service: str, entity_id: str, **data) -> None
 async def _until(predicate: Callable[[], Awaitable[bool]], timeout: float = 40.0) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        if await predicate():
-            return True
+        try:
+            if await predicate():
+                return True
+        except (
+            SinumConnectionError
+        ):  # the hub may drop one request; keep polling until the deadline
+            pass
         await asyncio.sleep(1.0)
     return False
 
@@ -264,6 +273,57 @@ async def test_virtual_rgb_integrator(live) -> None:
         )
 
 
+async def _check_bus_rgb_controller(live, bus: str, env_name: str) -> None:
+    """``led_color`` and ``brightness`` are read-only outputs: only commands move the LED."""
+    hass, entry, client = live
+    device_id = _device_id(env_name)
+    entity = _entity_id(hass, entry, f"{bus}_{device_id}", "light")
+    read = client.get_wtp_device if bus == "wtp" else client.get_sbus_device
+    original = await read(device_id)
+    try:
+        await _call(hass, "light", "turn_on", entity, hs_color=[0, 100])
+        await asyncio.sleep(1.5)
+        device = await read(device_id)
+        assert device["state"] is True
+        assert device["led_color"].lower().startswith("#ff"), device["led_color"]
+        assert device["color_mode"] == "rgb", device["color_mode"]
+        await _call(hass, "light", "turn_on", entity, hs_color=[240, 100])
+        await asyncio.sleep(1.5)
+        assert (await read(device_id))["led_color"].lower().endswith("ff")
+        await _call(hass, "light", "turn_on", entity, brightness=128)
+        await asyncio.sleep(1.5)
+        assert (await read(device_id))["brightness"] == 50
+        await _call(hass, "light", "turn_off", entity)
+        await asyncio.sleep(1.5)
+        assert (await read(device_id))["state"] is False
+    finally:
+        # Back to white temperature mode first (a colour command switches it to rgb), then the
+        # brightness and the power state the controller had.
+        await client.command_device(
+            bus,
+            device_id,
+            "set_temperature",
+            {"set_temperature": [original.get("white_temperature") or 3000, 1]},
+        )
+        await client.command_device(
+            bus,
+            device_id,
+            "set_brightness",
+            {"set_brightness": [original.get("brightness") or 100, 1]},
+        )
+        await client.command_device(
+            bus, device_id, "turn_on" if original.get("state") else "turn_off", None
+        )
+
+
+async def test_wtp_rgb_controller(live) -> None:
+    await _check_bus_rgb_controller(live, "wtp", "WTP_RGB")
+
+
+async def test_sbus_rgb_controller(live) -> None:
+    await _check_bus_rgb_controller(live, "sbus", "SBUS_RGB")
+
+
 async def test_fan_coil_gear(live) -> None:
     """fan is an object: PATCH {"fan.manual_fan_gear": ...} is ignored (HTTP 304)."""
     hass, entry, client = live
@@ -312,6 +372,32 @@ async def test_virtual_thermostat_temperature(live) -> None:
         )
     finally:
         await client.patch_virtual_device(thermostat, {"target_temperature": original})
+
+
+async def test_heat_pump_manager(live) -> None:
+    """``target_temperature.current`` is read-only (HTTP 422): the mode's own key must be written."""
+    hass, entry, client = live
+    manager = _device_id("HEAT_PUMP_MANAGER")
+    entity = _entity_id(hass, entry, f"virtual_{manager}", "climate")
+    original = await client.get_virtual_device(manager)
+    mode = original["work_mode"]
+    start = original["target_temperature"][mode]
+    new = round(start / 10 + 1.0, 1)
+    try:
+        await _call(hass, "climate", "set_temperature", entity, temperature=new)
+        target = (await client.get_virtual_device(manager))["target_temperature"]
+        assert (target[mode], target["current"]) == (round(new * 10), round(new * 10))
+        await _call(hass, "climate", "set_hvac_mode", entity, hvac_mode="cool")
+        assert (await client.get_virtual_device(manager))["work_mode"] == "cooling"
+    finally:
+        await client.patch_virtual_device(
+            manager,
+            {
+                "enabled": original["enabled"],
+                "work_mode": mode,
+                "target_temperature": {mode: start},
+            },
+        )
 
 
 async def test_intercom_relay_and_only_real_cameras(live) -> None:

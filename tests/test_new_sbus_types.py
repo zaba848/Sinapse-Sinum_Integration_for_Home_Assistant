@@ -349,13 +349,37 @@ class TestHeatPumpManagerClimate:
         assert attrs["dhw_state"] is False
 
     @pytest.mark.asyncio
-    async def test_set_temperature_patches_dict(self):
+    async def test_set_temperature_patches_the_key_of_the_work_mode(self):
+        """``target_temperature.current`` is read-only (hub: 422); the mode's own key is written."""
         device = dict(FIXTURES["virtual_heat_pump_manager"])
         entity, coordinator = self._make_hpm(device)
         await entity.async_set_temperature(temperature=22.0)
         coordinator.client.patch_virtual_device.assert_called_once_with(
-            15, {"target_temperature": {"current": 220}}
+            15, {"target_temperature": {"heating": 220}}
         )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("work_mode", "key"), [("cooling", "cooling"), ("automatic", "automatic")]
+    )
+    async def test_set_temperature_follows_the_work_mode(self, work_mode, key):
+        device = {**FIXTURES["virtual_heat_pump_manager"], "work_mode": work_mode}
+        entity, coordinator = self._make_hpm(device)
+        await entity.async_set_temperature(temperature=19.5)
+        coordinator.client.patch_virtual_device.assert_called_once_with(
+            15, {"target_temperature": {key: 195}}
+        )
+
+    @pytest.mark.asyncio
+    async def test_set_temperature_refused_in_a_mode_without_a_target(self):
+        """Fireplace mode has no target temperature property: say so instead of sending nothing."""
+        from homeassistant.exceptions import HomeAssistantError
+
+        device = {**FIXTURES["virtual_heat_pump_manager"], "work_mode": "fireplace"}
+        entity, coordinator = self._make_hpm(device)
+        with pytest.raises(HomeAssistantError, match="fireplace"):
+            await entity.async_set_temperature(temperature=22.0)
+        coordinator.client.patch_virtual_device.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_set_hvac_mode_off_disables(self):

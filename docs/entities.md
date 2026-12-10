@@ -241,16 +241,16 @@ Same features as WTP blind. State is `unknown` and position is `None` when no ph
 ### RGB Controller — WTP (`rgb_controller`)
 
 - **Features**: on/off, brightness, RGB color, color temperature
-- **Control**: REST PATCH
+- **Control**: documented device commands, `POST /devices/wtp/{id}/command/{command}` with `set_color`, `set_brightness`, `set_temperature`, `turn_on`, `turn_off`. `led_color`, `brightness`, `white_temperature` and `color_mode` are read-only outputs of the hub; a PATCH of the generic `color` property only recolours the device's widget in the Sinum app, it does not move the LED (checked on hardware, firmware 1.26.0-alpha.9)
 - **Color mode**: `HS` for color, `COLOR_TEMP` for white temperature
-- **Limitation**: in color-temperature mode the hub ignores color values (firmware behavior); only `color_temp_kelvin` takes effect
+- **Strips without white LEDs** (`led_strip_type` `rgb`): a color temperature is mixed from red, green and blue and sent as `set_color`
+- **Command order**: switch on (when off), then color or temperature, then brightness
 
 ### RGB Controller — SBUS (`rgb_controller`)
 
 - **Features**: on/off, brightness, RGB color, color temperature
-- **Control**: hub Lua scene — each SBUS RGB entity uses a dedicated persistent scene named `_ha_rgb_sbus_{id}`
-- **Command sequence**: GET/POST to find-or-create scene → PATCH scene Lua code → POST `/activate`
-- **Important**: `set_color` is sent before `set_brightness` — firmware resets brightness when color changes
+- **Control**: the same documented commands as the WTP controller, `POST /devices/sbus/{id}/command/{command}`
+- **Upgrading**: versions up to 0.8.3 drove SBUS RGB controllers through a persistent Lua scene named `_ha_rgb_sbus_{id}`. The integration no longer uses or deletes them; remove those scenes in the Sinum app if you do not need them
 
 ### Button Backlight (`button`)
 
