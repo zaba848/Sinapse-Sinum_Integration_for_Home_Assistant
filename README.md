@@ -143,7 +143,7 @@ If the hub token or password changes, HA shows a persistent notification. Click 
 
 ### Multiple hubs
 
-Multiple Sinum hubs can be added as separate config entries. Services (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`) accept an optional `entry_id` field to target a specific hub.
+Multiple Sinum hubs can be added as separate config entries. Services (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`) accept an optional `entry_id` field to target a specific hub.
 
 When two or more hubs are active, device names automatically gain a hub-name prefix (e.g. `tablica-wtp: Energy Meter 1`) to prevent collisions. Single-hub installations show clean names without a prefix.
 
@@ -187,6 +187,16 @@ data:
   mqtt_scene_id: 1    # scene ID on the hub to overwrite
   mqtt_client_id: 1   # MQTT client ID from Sinum web UI
   dry_run: false      # set true to preview Lua without uploading
+```
+
+### `sinum.reboot_hub`
+
+Restarts the hub (`POST /system/reboot`). The hub is unreachable for about a minute and heating control pauses meanwhile; the integration reconnects by itself. The same action is available as the **Restart hub** button on the hub device, which is disabled by default (enable it in the entity settings).
+
+```yaml
+service: sinum.reboot_hub
+data:
+  entry_id: "<config entry id>"   # only needed with more than one hub
 ```
 
 ---

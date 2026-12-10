@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Added
+- Hub restart: the `sinum.reboot_hub` service and a **Restart hub** button on the hub device (`POST /system/reboot`, HTTP 204 on firmware 1.26). The button is disabled by default because a restart interrupts heating control for about a minute.
+
 ## [0.9.0] — 2026-12-10
 
 The custom device module bus (devices written in Lua in the Sinum app) with entities for every type of the API, backlight settings and light effects for WTP and SBUS devices, and fixes for the alarm panel, the Configure and Reconfigure dialogs and the OCPP auto charge switch. Adds `AGENTS.md`, a guide for coding agents.
