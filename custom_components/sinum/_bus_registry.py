@@ -81,6 +81,17 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
         commands=True,
     ),
     BusSpec(
+        "custom_device_module",
+        room_classified=False,
+        track_removals=True,
+        store_attr="cdm_devices",
+        list_getter="get_cdm_devices",
+        item_getter="get_cdm_device",
+        patch_getter="patch_cdm_device",
+        collection_label="custom device module",
+        commands=True,
+    ),
+    BusSpec(
         "ocpp",
         room_classified=False,
         track_removals=True,

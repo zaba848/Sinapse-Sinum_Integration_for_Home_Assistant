@@ -10,6 +10,8 @@ from .const import (
     API_ALARM_COMMAND,
     API_ALARM_DEVICE,
     API_ALARM_DEVICES,
+    API_CDM_DEVICE,
+    API_CDM_DEVICES,
     API_DEVICE,
     API_DEVICE_COMMAND,
     API_FLOORS,
@@ -42,6 +44,11 @@ from .const import (
 if TYPE_CHECKING:
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any: ...  # noqa: E704
+
+
+def _url_bus(bus: str) -> str:
+    """URL segment of a bus: ``custom_device_module`` (its websocket class) is ``custom-device-module``."""
+    return bus.replace("_", "-")
 
 
 class DevicesMixin:
@@ -127,6 +134,19 @@ class DevicesMixin:
     async def patch_slink_device(self, device_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("PATCH", API_SLINK_DEVICE.format(id=device_id), json=payload)
 
+    # ------------------------------------------------- custom device module
+
+    async def get_cdm_devices(self) -> list[dict[str, Any]]:
+        """Devices of the custom device module (Lua-defined modules, e.g. Modbus or MQTT devices)."""
+        result = await self._request("GET", API_CDM_DEVICES)
+        return _list_result(result, "custom_device_module", "devices")
+
+    async def get_cdm_device(self, device_id: int) -> dict[str, Any]:
+        return await self._request("GET", API_CDM_DEVICE.format(id=device_id))
+
+    async def patch_cdm_device(self, device_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("PATCH", API_CDM_DEVICE.format(id=device_id), json=payload)
+
     # ------------------------------------------------------------ device commands
 
     async def command_device(
@@ -144,7 +164,7 @@ class DevicesMixin:
         command has one. Hubs on firmware 1.26 ignore that body (HTTP 304, no effect), so
         it must never be the primary path.
         """
-        path = API_DEVICE_COMMAND.format(bus=bus, id=device_id, command=command)
+        path = API_DEVICE_COMMAND.format(bus=_url_bus(bus), id=device_id, command=command)
         try:
             return await self._request("POST", path, json=body or {})
         except SinumNotSupportedError as err:
@@ -161,7 +181,9 @@ class DevicesMixin:
         legacy = _legacy_command_payload(command, body)
         if legacy is None:
             raise missing
-        return await self._request("PATCH", API_DEVICE.format(bus=bus, id=device_id), json=legacy)
+        return await self._request(
+            "PATCH", API_DEVICE.format(bus=_url_bus(bus), id=device_id), json=legacy
+        )
 
     # --------------------------------------------------------------- alarms
 

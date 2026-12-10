@@ -41,6 +41,7 @@ def _bus_snapshots(coordinator: Any) -> dict[str, Any]:
         "slink_devices": _snapshot_store(coordinator.slink_devices),
         "modbus_devices": _snapshot_store(coordinator.modbus_devices),
         "ocpp_devices": _snapshot_store(coordinator.ocpp_devices),
+        "cdm_devices": _snapshot_store(coordinator.cdm_devices),
         "video_devices": _snapshot_video_store(coordinator.video_devices),
         "parent_devices": [_sanitize_device(d) for d in coordinator.parent_devices],
         "floors": _snapshot_store(coordinator.floors),
@@ -57,6 +58,7 @@ def _bus_counts(coordinator: Any) -> dict[str, Any]:
         "slink_count": len(coordinator.slink_devices),
         "modbus_count": len(coordinator.modbus_devices),
         "ocpp_count": len(coordinator.ocpp_devices),
+        "cdm_count": len(coordinator.cdm_devices),
         "video_count": len(coordinator.video_devices),
         "parent_count": len(coordinator.parent_devices),
     }
