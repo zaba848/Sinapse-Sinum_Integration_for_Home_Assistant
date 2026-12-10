@@ -30,6 +30,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ### Added
 - **Backlight settings for WTP and SBUS devices.** Every device with the `has_backlight` label now has a backlight mode select (`auto`, `fixed`, `off`), a brightness number (0–100 %, changed only in `fixed` mode because the hub answers HTTP 422 otherwise) and two colour lights for the idle and the active LED colour. All are `config` entities. The properties and the 422 rule were checked on lab boards (the original values were restored after each write).
+- **Effects on WTP and SBUS RGB controllers.** The user animations of a controller are listed as light effects (plus `off`); choosing one sends `activate_animation`, `off` sends `stop_animation`. Checked on a lab WTP controller: the hub set `active_animation` and `color_mode: animation`, and returned to `temperature` after `stop_animation`.
 
 ### Removed
 - **ARM_HOME and ARM_NIGHT on alarm zones.** The hub has one arm command: `arm` takes only the PIN. The integration added a `mode` key the API does not define; a lab board accepted it (HTTP 200) and armed the zone exactly as without it, so the Home and Night buttons did the same as Away. The panel now offers Away only and sends just the PIN. Satel zones have a separate `arm_in_mode` command (modes 0 to 3) that this integration does not use.
