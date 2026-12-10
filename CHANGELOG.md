@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Added
+- Hub restart: the `sinum.reboot_hub` service and a **Restart hub** button on the hub device (`POST /system/reboot`, HTTP 204 on firmware 1.26). The button is disabled by default because a restart interrupts heating control for about a minute.
+
 ### Removed
 - Stale planning and report documents from the repository root (`V0.7.0_IMPLEMENTATION_PLAN.md`, `PHASE_C_COMPLETION_REPORT.md`, `SESSION_SUMMARY_v0.6.0_v0.7.0_KICKOFF.md`, `POST_RELEASE_PLAN.md`, `.github_release_v0.6.0.md`, `todo.md`), the July probe write-up and its script, the old `docs/live_write_validation_*latest.md` reports and `docs/performance_report.md`, and the one-off scripts `validate_v040_features.py` and `migrate_entity_registry.py`. They stay in the git history.
 - `PLAN.md` is no longer tracked; it was already listed in `.gitignore` as a local file.

@@ -204,8 +204,9 @@ class TestButtonSetupEntry:
 
         added = []
         await async_setup_entry(MagicMock(), entry, lambda e, **kw: added.extend(e))
-        assert len(added) == 2
-        assert all(isinstance(e, SinumSceneButton) for e in added)
+        scenes = [e for e in added if isinstance(e, SinumSceneButton)]
+        assert len(scenes) == 2
+        assert len(added) == 3  # the two scenes plus the hub restart button
 
     @pytest.mark.asyncio
     async def test_cached_scenes_create_button_entities_without_refetch(self, mock_client):
@@ -222,12 +223,12 @@ class TestButtonSetupEntry:
         added = []
         await async_setup_entry(MagicMock(), entry, lambda e, **kw: added.extend(e))
 
-        assert len(added) == 1
-        assert isinstance(added[0], SinumSceneButton)
+        assert [type(e) for e in added][0] is SinumSceneButton
+        assert len(added) == 2  # the scene plus the hub restart button
         mock_client.get_scenes.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_scenes_endpoint_unavailable_creates_no_buttons(self):
+    async def test_scenes_endpoint_unavailable_creates_only_the_restart_button(self):
         from custom_components.sinum.button import async_setup_entry
 
         client = MagicMock()
@@ -240,7 +241,7 @@ class TestButtonSetupEntry:
 
         added = []
         await async_setup_entry(MagicMock(), entry, lambda e, **kw: added.extend(e))
-        assert len(added) == 0
+        assert [type(e).__name__ for e in added] == ["SinumHubRebootButton"]
 
 
 class TestCoordinatorMissingCoverage:

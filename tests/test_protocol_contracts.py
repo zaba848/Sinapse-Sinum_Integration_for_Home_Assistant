@@ -947,6 +947,30 @@ class TestSceneContracts:
 
 
 # ---------------------------------------------------------------------------
+# Hub system contracts
+# ---------------------------------------------------------------------------
+
+
+class TestHubSystemContracts:
+    @pytest.mark.asyncio
+    async def test_reboot_hub_posts_to_system_reboot(self):
+        """Hub restart: POST /api/v1/system/reboot, the hub answers 204 and goes down."""
+        session = MagicMock(spec=aiohttp.ClientSession)
+        resp = _make_response(204, {}, content_length=0)
+        session.request = AsyncMock(return_value=resp)
+        client = _make_client(session)
+
+        with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
+            result = await client.reboot_hub()
+
+        call_args = session.request.await_args
+        assert call_args.args[0] == "POST"
+        assert call_args.args[1] == f"{BASE}/api/v1/system/reboot"
+        assert "json" not in call_args.kwargs
+        assert result is None
+
+
+# ---------------------------------------------------------------------------
 # Notification API contracts
 # ---------------------------------------------------------------------------
 

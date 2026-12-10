@@ -143,7 +143,7 @@ Jeśli token lub hasło ulegną zmianie, HA wyświetli powiadomienie. Kliknij **
 
 ### Wiele central
 
-Wiele central Sinum można dodać jako oddzielne wpisy konfiguracyjne. Usługi (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`) akceptują opcjonalne pole `entry_id` wskazujące konkretną centralę.
+Wiele central Sinum można dodać jako oddzielne wpisy konfiguracyjne. Usługi (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`) akceptują opcjonalne pole `entry_id` wskazujące konkretną centralę.
 
 Gdy aktywne są dwie lub więcej central, nazwy urządzeń automatycznie otrzymują prefiks z nazwą centrali (np. `tablica-wtp: Energy Meter 1`), aby zapobiec kolizjom. W instalacjach z jedną centralą nazwy są wyświetlane bez prefiksu.
 
@@ -187,6 +187,16 @@ data:
   mqtt_scene_id: 1    # ID sceny w centrali do nadpisania
   mqtt_client_id: 1   # ID klienta MQTT z web UI Sinum
   dry_run: false      # true = podgląd skryptu Lua bez wgrywania
+```
+
+### `sinum.reboot_hub`
+
+Restartuje centralę (`POST /system/reboot`). Centrala jest niedostępna przez około minutę, a sterowanie ogrzewaniem jest w tym czasie wstrzymane; integracja łączy się ponownie sama. To samo robi przycisk **Restart centrali** na urządzeniu centrali; jest domyślnie wyłączony (włącz go w ustawieniach encji).
+
+```yaml
+service: sinum.reboot_hub
+data:
+  entry_id: "<id wpisu konfiguracji>"   # tylko przy więcej niż jednej centrali
 ```
 
 ---

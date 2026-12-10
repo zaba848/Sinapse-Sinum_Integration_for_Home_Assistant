@@ -115,3 +115,16 @@ upload_mqtt_bridge:
       default: false
       selector:
         boolean:
+
+reboot_hub:
+  name: Restart hub
+  description: >
+    Restarts the Sinum hub (POST /system/reboot). The hub is unreachable for about a minute
+    and heating control pauses meanwhile.
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Required when more than one Sinum hub is loaded.
+      required: false
+      selector:
+        text:

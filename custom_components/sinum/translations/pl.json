@@ -621,6 +621,11 @@
       "valve_opening": {
         "name": "Otwarcie zaworu"
       }
+    },
+    "button": {
+      "hub_reboot": {
+        "name": "Restart centrali"
+      }
     }
   },
   "services": {
@@ -689,6 +694,16 @@
         "scene_id": {
           "name": "ID sceny",
           "description": "Numeryczny identyfikator sceny Sinum do uruchomienia."
+        }
+      }
+    },
+    "reboot_hub": {
+      "name": "Restart centrali",
+      "description": "Restartuje centralę Sinum (POST /system/reboot). Centrala jest niedostępna przez około minutę, a w tym czasie sterowanie ogrzewaniem jest wstrzymane.",
+      "fields": {
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "Wymagane, gdy załadowana jest więcej niż jedna centrala Sinum."
         }
       }
     }
