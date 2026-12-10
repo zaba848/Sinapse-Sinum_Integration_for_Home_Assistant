@@ -29,9 +29,11 @@ The integration version lives in `manifest.json`; `CHANGELOG.md` `[Unreleased]` 
   sets up, so a live test of it is such a write: lab board only, delete the device afterwards.)
 - **Ask before anything outward-facing or hard to reverse:** pushing `main`, tags, GitHub Releases, merging,
   messages to TECH Sterowniki or customers (write a draft, the maintainer sends it).
-- Work on a branch and open a PR into `main` (rebase-merge; force-push has been blocked, so after a rebase
-  push under a new branch name). One feature or fix per PR; each PR adds its entry to `CHANGELOG.md`
-  `[Unreleased]`. When two PRs conflict on the changelog, keep both entries.
+- Work on a branch and open a PR into `main` (rebase-merge). The repository ruleset rejects every update to an
+  existing remote branch (GH013, "Changes must be made through a pull request"), not only a force-push: only
+  creating a new branch is accepted. So push a branch once, when it is finished; a rebase or a fix-up after that
+  goes to a new branch name and a new PR, and the old PR is closed as superseded. One feature or fix per PR; each
+  PR adds its entry to `CHANGELOG.md` `[Unreleased]`. When two PRs conflict on the changelog, keep both entries.
 - The maintainer talks in Polish; answer in the language the user writes in. Code, comments, docs,
   commits and PRs stay English. README, installation, development, entities and real-time docs also have
   `.pl.md` twins: change both.
