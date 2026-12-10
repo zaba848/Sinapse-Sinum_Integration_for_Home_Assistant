@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Fixed
+- **The Configure (options) and Reconfigure dialogs could not open.** The WebSocket path and MQTT topic prefix fields were checked by plain functions inside the form schema; Home Assistant serialises that schema for the frontend and fails on such a field (`Unable to convert schema`), so the dialog showed an error (HTTP 500 when the flow is started over REST). The two text fields are now plain strings; the check runs when the form is submitted and a bad value is reported on its own field (`invalid_ws_path`, `invalid_mqtt_topic_prefix`), with what you typed kept in the form. Found while repointing a Raspberry Pi installation to new hub addresses; the flow unit tests called the steps directly and never reached the serialisation.
+
 ## [0.8.4] — 2026-12-10
 
 Write-path audit against the lab boards and the Sinum local API 1.26.0: every property the integration writes was checked against the hub, and the ones the hub ignores or rejects now use the documented commands.

@@ -56,7 +56,8 @@
       "invalid_auth": "Nieprawidłowy token lub dane logowania.",
       "invalid_host": "Nieprawidłowy host. Podaj tylko adres IP lub nazwę hosta (bez ścieżki).",
       "too_many_attempts": "Zbyt wiele nieudanych prób. Poczekaj {minutes} minut(y) przed ponowną próbą.",
-      "unknown": "Wystąpił nieoczekiwany błąd."
+      "unknown": "Wystąpił nieoczekiwany błąd.",
+      "invalid_ws_path": "Nieprawidłowa ścieżka WebSocket. Podaj samą ścieżkę, na przykład /api/v1/ws, bez pełnego adresu URL."
     },
     "abort": {
       "already_configured": "Ta centrala Sinum jest już skonfigurowana.",
@@ -87,6 +88,10 @@
           "max_concurrent_requests": "Niższa domyślna wartość (2) jest najbezpieczniejsza dla małego/wbudowanego firmware centrali. Zwiększ, jeśli Twoja centrala dobrze znosi równoległe żądania — przyspieszy to cykle odpytywania."
         }
       }
+    },
+    "error": {
+      "invalid_ws_path": "Nieprawidłowa ścieżka WebSocket. Podaj samą ścieżkę, na przykład /api/v1/ws, bez pełnego adresu URL.",
+      "invalid_mqtt_topic_prefix": "Nieprawidłowy prefiks tematu MQTT. Znaki wieloznaczne (# i +) są niedozwolone."
     }
   },
   "entity": {

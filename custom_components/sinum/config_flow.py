@@ -18,6 +18,7 @@ from ._config_flow_helpers import (  # noqa: F401
     _PROBE_RETRY_DELAY,
     _REAUTH_COOLDOWN_SEC,
     _REAUTH_MAX_FAILS,
+    ERROR_INVALID_WS_PATH,
     STEP_AUTH_SCHEMA,
     STEP_PASSWORD_SCHEMA,
     STEP_TOKEN_SCHEMA,
@@ -25,7 +26,6 @@ from ._config_flow_helpers import (  # noqa: F401
     _extract_plain_host,
     _mqtt_topic_prefix,
     _normalize_host_input,
-    _normalize_options_input,
     _options_schema,
     _reauth_cooldown_remaining,
     _reauth_record_failure,
@@ -35,6 +35,7 @@ from ._config_flow_helpers import (  # noqa: F401
     _reject_url_suffix,
     _try_probe,
     _validate_extracted_host,
+    _validate_options_input,
     _websocket_path,
 )
 from .api import SinumAuthError, SinumClient, SinumConnectionError
@@ -235,6 +236,17 @@ class SinumConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
 
     # ------------------------------------------------------------ reconfigure
 
+    async def _submit_reconfigure(
+        self, user_input: dict[str, Any], errors: dict[str, str]
+    ) -> ConfigFlowResult | None:
+        """Check the submitted reconfigure form; None means show the form again (errors filled in)."""
+        try:
+            self._ws_path = _websocket_path(user_input.get(CONF_WS_PATH, ""))
+        except vol.Invalid:
+            errors[CONF_WS_PATH] = ERROR_INVALID_WS_PATH
+            return None
+        return await self._process_host_auth_input(user_input, errors)
+
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -243,8 +255,7 @@ class SinumConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            self._ws_path = _websocket_path(user_input.get(CONF_WS_PATH, ""))
-            next_step = await self._process_host_auth_input(user_input, errors)
+            next_step = await self._submit_reconfigure(user_input, errors)
             if next_step is not None:
                 return next_step
         self._host = entry.data.get(CONF_HOST, "")
@@ -261,7 +272,7 @@ class SinumConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
                     vol.Optional(
                         CONF_WS_PATH,
                         default=self._ws_path,
-                    ): _websocket_path,
+                    ): str,
                 }
             ),
             errors=errors,
@@ -336,7 +347,11 @@ class SinumOptionsFlow(OptionsFlow):
         return self._entry.options.get(key, self._entry.data.get(key, default))
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=_normalize_options_input(user_input))
+            data, errors = _validate_options_input(user_input)
+            if not errors:
+                return self.async_create_entry(title="", data=data)
 
-        return self.async_show_form(step_id="init", data_schema=_options_schema(self._opt))
+        schema = self.add_suggested_values_to_schema(_options_schema(self._opt), user_input)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

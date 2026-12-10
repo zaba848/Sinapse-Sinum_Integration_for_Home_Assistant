@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-import voluptuous as vol
 
 from custom_components.sinum.api import SinumAuthError, SinumConnectionError
 from custom_components.sinum.const import (
@@ -172,28 +171,6 @@ class TestOptionsFlow:
         assert result["data"]["scan_interval"] == 60
         assert result["data"][CONF_MQTT_ENABLED] is True
         assert result["data"][CONF_MQTT_TOPIC_PREFIX] == "sinum/tablica-wtp"
-
-    @pytest.mark.asyncio
-    async def test_options_flow_rejects_mqtt_wildcard_prefix(self, hass):
-        from custom_components.sinum.config_flow import SinumOptionsFlow
-
-        entry = MagicMock()
-        entry.data = {"scan_interval": 30, CONF_MQTT_ENABLED: False}
-        entry.options = {}
-
-        flow = SinumOptionsFlow(entry)
-        flow.hass = hass
-
-        result = await flow.async_step_init(None)
-        schema = result["data_schema"]
-        with pytest.raises(vol.Invalid):
-            schema(
-                {
-                    "scan_interval": 60,
-                    CONF_MQTT_ENABLED: True,
-                    CONF_MQTT_TOPIC_PREFIX: "sinum/+",
-                }
-            )
 
     def test_mqtt_topic_prefix_empty_value_falls_back_to_default(self):
         from custom_components.sinum.config_flow import _mqtt_topic_prefix

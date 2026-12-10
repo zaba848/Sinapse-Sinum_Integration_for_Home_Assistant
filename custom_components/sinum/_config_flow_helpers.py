@@ -188,11 +188,30 @@ def _websocket_path(value: str) -> str:
     return path if path.startswith("/") else f"/{path}"
 
 
-def _normalize_options_input(user_input: dict[str, Any]) -> dict[str, Any]:
+ERROR_INVALID_WS_PATH = "invalid_ws_path"
+ERROR_INVALID_MQTT_TOPIC_PREFIX = "invalid_mqtt_topic_prefix"
+
+# Text fields of the options form: (field, normaliser, error key). The normalisers run in the step handler, not as
+# schema validators: Home Assistant serialises the schema for the frontend, and a plain function used as a field
+# validator makes that fail ("Unable to convert schema"), so the dialog cannot even open.
+_OPTION_TEXT_FIELDS = (
+    (CONF_MQTT_TOPIC_PREFIX, _mqtt_topic_prefix, ERROR_INVALID_MQTT_TOPIC_PREFIX),
+    (CONF_WS_PATH, _websocket_path, ERROR_INVALID_WS_PATH),
+)
+
+
+def _validate_options_input(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """Normalise the text fields of the options form; return the data and one error key per bad field."""
     data = dict(user_input)
-    if CONF_MQTT_TOPIC_PREFIX in data:
-        data[CONF_MQTT_TOPIC_PREFIX] = _mqtt_topic_prefix(data[CONF_MQTT_TOPIC_PREFIX])
-    return data
+    errors: dict[str, str] = {}
+    for field, normalise, error in _OPTION_TEXT_FIELDS:
+        if field not in data:
+            continue
+        try:
+            data[field] = normalise(data[field])
+        except vol.Invalid:
+            errors[field] = error
+    return data, errors
 
 
 def _options_schema(option_value: Callable[[str, object], object]) -> vol.Schema:
@@ -210,7 +229,7 @@ def _options_schema(option_value: Callable[[str, object], object]) -> vol.Schema
             vol.Optional(
                 CONF_MQTT_TOPIC_PREFIX,
                 default=option_value(CONF_MQTT_TOPIC_PREFIX, DEFAULT_MQTT_TOPIC_PREFIX),
-            ): _mqtt_topic_prefix,
+            ): str,
             vol.Optional(
                 CONF_MQTT_SCENE_ID,
                 default=option_value(CONF_MQTT_SCENE_ID, DEFAULT_MQTT_SCENE_ID),
@@ -226,7 +245,7 @@ def _options_schema(option_value: Callable[[str, object], object]) -> vol.Schema
             vol.Optional(
                 CONF_WS_PATH,
                 default=option_value(CONF_WS_PATH, DEFAULT_WS_PATH),
-            ): _websocket_path,
+            ): str,
             vol.Optional(
                 CONF_MAX_CONCURRENT_REQUESTS,
                 default=option_value(CONF_MAX_CONCURRENT_REQUESTS, DEFAULT_MAX_CONCURRENT_REQUESTS),

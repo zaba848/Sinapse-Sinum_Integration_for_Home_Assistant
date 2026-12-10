@@ -56,7 +56,8 @@
       "invalid_auth": "Invalid token or credentials.",
       "invalid_host": "Invalid host. Provide only an IP address or hostname (without path).",
       "too_many_attempts": "Too many failed attempts. Please wait {minutes} minute(s) before trying again.",
-      "unknown": "An unexpected error occurred."
+      "unknown": "An unexpected error occurred.",
+      "invalid_ws_path": "Invalid WebSocket path. Give only the endpoint path, for example /api/v1/ws, not a full URL."
     },
     "abort": {
       "already_configured": "This Sinum hub is already configured.",
@@ -87,6 +88,10 @@
           "max_concurrent_requests": "Lower default (2) is safest for small/embedded hub firmware. Increase if your hub handles parallel requests reliably, to speed up polling cycles."
         }
       }
+    },
+    "error": {
+      "invalid_ws_path": "Invalid WebSocket path. Give only the endpoint path, for example /api/v1/ws, not a full URL.",
+      "invalid_mqtt_topic_prefix": "Invalid MQTT topic prefix. Wildcards (# and +) are not allowed."
     }
   },
   "entity": {
