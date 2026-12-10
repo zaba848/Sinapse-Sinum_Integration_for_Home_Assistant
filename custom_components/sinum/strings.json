@@ -471,6 +471,24 @@
           "heat": "Heating",
           "cool": "Cooling"
         }
+      },
+      "target_temperature": {
+        "name": "Target temperature"
+      },
+      "target_temperature_indoor": {
+        "name": "Indoor target temperature"
+      },
+      "water_flow": {
+        "name": "Water flow"
+      },
+      "water_volume": {
+        "name": "Water volume"
+      },
+      "gas_flow": {
+        "name": "Gas flow"
+      },
+      "gas_volume": {
+        "name": "Gas consumed"
       }
     },
     "binary_sensor": {

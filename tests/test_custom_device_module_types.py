@@ -143,6 +143,52 @@ class TestTypeSensors:
         by_id = await _sensors(_device(21, "temperature_sensor", temperature=200, battery=87))
         assert by_id["21_battery"].native_value == 87
 
+    def test_every_translation_key_is_translated(self):
+        import json
+        from pathlib import Path
+
+        from custom_components.sinum.sensor_cdm_descriptions import CDM_TYPE_SENSORS
+
+        root = Path(sensor.__file__).parent
+        keys = {
+            d.translation_key
+            for descriptions in CDM_TYPE_SENSORS.values()
+            for d in descriptions
+            if d.translation_key
+        }
+        for name in ("strings.json", "translations/en.json", "translations/pl.json"):
+            names = json.loads((root / name).read_text(encoding="utf-8"))["entity"]["sensor"]
+            assert keys <= set(names), (name, keys - set(names))
+
+    async def test_quantities_of_one_device_have_distinct_names(self):
+        added = await _setup(
+            sensor,
+            _coordinator(
+                _device(
+                    37,
+                    "battery",
+                    soc=1,
+                    charge_power=1,
+                    energy_charged_today=1,
+                    energy_discharged_today=1,
+                ),
+                _device(
+                    38,
+                    "inverter",
+                    pv_total_active_power=1,
+                    power_to_grid=1,
+                    energy_produced_total=1,
+                ),
+            ),
+        )
+        for device_id in (37, 38):
+            keys = [
+                e.entity_description.translation_key
+                for e in added
+                if f"_{device_id}_" in e.unique_id
+            ]
+            assert len(keys) == len(set(keys)) and all(keys)
+
     async def test_unique_ids_of_every_type_are_distinct(self):
         devices = [
             _device(30, "energy_meter", total_active_power=1, energy_sum_total=1),

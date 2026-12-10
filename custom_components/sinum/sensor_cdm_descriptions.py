@@ -21,11 +21,12 @@ from ._bus_registry import CDM_BUS
 from .sensor_bus_descriptions import SinumSensorDescription
 
 
-def _power(key: str) -> SinumSensorDescription:
+def _power(key: str, translation_key: str) -> SinumSensorDescription:
     return SinumSensorDescription(
         key=key,
         api_key=key,
         source=CDM_BUS,
+        translation_key=translation_key,
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPower.WATT,
@@ -34,11 +35,14 @@ def _power(key: str) -> SinumSensorDescription:
     )
 
 
-def _energy(key: str, state_class: SensorStateClass) -> SinumSensorDescription:
+def _energy(
+    key: str, translation_key: str, state_class: SensorStateClass
+) -> SinumSensorDescription:
     return SinumSensorDescription(
         key=key,
         api_key=key,
         source=CDM_BUS,
+        translation_key=translation_key,
         device_class=SensorDeviceClass.ENERGY,
         state_class=state_class,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
@@ -46,11 +50,12 @@ def _energy(key: str, state_class: SensorStateClass) -> SinumSensorDescription:
     )
 
 
-def _temperature(key: str) -> SinumSensorDescription:
+def _temperature(key: str, translation_key: str | None = None) -> SinumSensorDescription:
     return SinumSensorDescription(
         key=key,
         api_key=key,
         source=CDM_BUS,
+        translation_key=translation_key,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -59,11 +64,14 @@ def _temperature(key: str) -> SinumSensorDescription:
     )
 
 
-def _volume(key: str, device_class: SensorDeviceClass) -> SinumSensorDescription:
+def _volume(
+    key: str, translation_key: str, device_class: SensorDeviceClass
+) -> SinumSensorDescription:
     return SinumSensorDescription(
         key=key,
         api_key=key,
         source=CDM_BUS,
+        translation_key=translation_key,
         device_class=device_class,
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
@@ -72,11 +80,14 @@ def _volume(key: str, device_class: SensorDeviceClass) -> SinumSensorDescription
     )
 
 
-def _flow(key: str, device_class: SensorDeviceClass) -> SinumSensorDescription:
+def _flow(
+    key: str, translation_key: str, device_class: SensorDeviceClass
+) -> SinumSensorDescription:
     return SinumSensorDescription(
         key=key,
         api_key=key,
         source=CDM_BUS,
+        translation_key=translation_key,
         device_class=device_class,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
@@ -95,13 +106,16 @@ _TEXT_THERMAL_DEMAND = SinumSensorDescription(
     translation_key="thermal_demand",
 )
 
-_WATER_FLOW = _flow("current_water_flow", SensorDeviceClass.VOLUME_FLOW_RATE)
-_WATER_VOLUME = _volume("total_water_volume", SensorDeviceClass.WATER)
+_WATER_FLOW = _flow("current_water_flow", "water_flow", SensorDeviceClass.VOLUME_FLOW_RATE)
+_WATER_VOLUME = _volume("total_water_volume", "water_volume", SensorDeviceClass.WATER)
+_TOTAL = SensorStateClass.TOTAL_INCREASING
 
+# The names are translation keys that already exist for the Modbus sensors where the meaning is the
+# same, so one quantity reads the same everywhere.
 CDM_TYPE_SENSORS: dict[str, tuple[SinumSensorDescription, ...]] = {
     "energy_meter": (
-        _power("total_active_power"),
-        _energy("energy_sum_total", SensorStateClass.TOTAL_INCREASING),
+        _power("total_active_power", "active_power"),
+        _energy("energy_sum_total", "energy_consumed_total", _TOTAL),
     ),
     "battery": (
         SinumSensorDescription(
@@ -112,19 +126,20 @@ CDM_TYPE_SENSORS: dict[str, tuple[SinumSensorDescription, ...]] = {
             state_class=SensorStateClass.MEASUREMENT,
             native_unit_of_measurement=PERCENTAGE,
             suggested_display_precision=0,
+            translation_key="energy_storage_soc",
         ),
-        _power("charge_power"),
-        _energy("energy_charged_today", SensorStateClass.TOTAL_INCREASING),
-        _energy("energy_discharged_today", SensorStateClass.TOTAL_INCREASING),
+        _power("charge_power", "charge_power"),
+        _energy("energy_charged_today", "energy_charged_today", _TOTAL),
+        _energy("energy_discharged_today", "energy_storage_discharged_today", _TOTAL),
     ),
     "inverter": (
-        _power("pv_total_active_power"),
-        _power("power_to_grid"),
-        _energy("energy_produced_total", SensorStateClass.TOTAL_INCREASING),
+        _power("pv_total_active_power", "pv_total_active_power"),
+        _power("power_to_grid", "power_to_grid"),
+        _energy("energy_produced_total", "energy_produced_total", _TOTAL),
     ),
     "car_charger": (
-        _power("charge_power"),
-        _energy("energy_charged_total", SensorStateClass.TOTAL_INCREASING),
+        _power("charge_power", "charge_power"),
+        _energy("energy_charged_total", "energy_charged_total", _TOTAL),
     ),
     # The unit comes from the device itself (``unit``), as for the SBUS analog input.
     "analog_input": (
@@ -138,23 +153,23 @@ CDM_TYPE_SENSORS: dict[str, tuple[SinumSensorDescription, ...]] = {
     ),
     "water_meter": (_WATER_FLOW, _WATER_VOLUME),
     "gas_meter": (
-        _flow("current_gas_flow", SensorDeviceClass.VOLUME_FLOW_RATE),
-        _volume("gas_consumed_total", SensorDeviceClass.GAS),
+        _flow("current_gas_flow", "gas_flow", SensorDeviceClass.VOLUME_FLOW_RATE),
+        _volume("gas_consumed_total", "gas_volume", SensorDeviceClass.GAS),
     ),
     "heat_meter": (
         _WATER_FLOW,
         _WATER_VOLUME,
-        _temperature("flow_temperature"),
-        _temperature("return_temperature"),
+        _temperature("flow_temperature", "heating_supply"),
+        _temperature("return_temperature", "heating_return"),
     ),
     "heat_pump": (
         _TEXT_THERMAL_DEMAND,
         _temperature("current_temperature"),
-        _temperature("target_temperature"),
-        _temperature("target_temperature_indoor"),
+        _temperature("target_temperature", "target_temperature"),
+        _temperature("target_temperature_indoor", "target_temperature_indoor"),
     ),
     "common_dhw_main": (
-        _temperature("current_temperature"),
-        _temperature("target_temperature"),
+        _temperature("current_temperature", "temperature_domestic_hot_water"),
+        _temperature("target_temperature", "target_temperature_dhw"),
     ),
 }
