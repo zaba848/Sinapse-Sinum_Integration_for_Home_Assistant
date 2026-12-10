@@ -49,6 +49,7 @@
 | [Installation Guide](docs/installation.md) | HACS, manual install, token setup, step-by-step screenshots |
 | [Entity Reference](docs/entities.md) | All platforms, attributes, automation examples |
 | [Real-Time Transports](docs/real-time.md) | WebSocket setup + MQTT bridge (legacy) |
+| [Home Assistant bridge](docs/bridge.md) | Custom device the integration installs on the hub: notifications, hub events, your own Lua functions |
 | [Development Guide](docs/development.md) | Setup, tests, CC rules, adding new device types |
 | [CHANGELOG](CHANGELOG.md) | Full version history |
 | [Security Policy](SECURITY.md) | Vulnerability reporting |
@@ -100,8 +101,8 @@ SinumCoordinator (coordinator.py)
 | `switch` | Virtual relay integrators · WTP/SBUS relays · wicket (electric strike) · valve\_pump · common\_valve · EV charging and auto charge · intercom relay · NVR detection switches |
 | `cover` | Virtual blind integrators · gate · WTP/SBUS blind controllers |
 | `light` | Virtual dimmer/RGB integrators · WTP/SBUS dimmers · WTP/SBUS RGB controllers |
-| `event` | Physical button press events — fires per press, ideal for HA automations (buses and custom device module) |
-| `button` | Sinum Lua scenes (activated via `POST /activate`) |
+| `event` | Physical button press events — fires per press, ideal for HA automations (buses and custom device module) · **Hub event** of the Home Assistant bridge (events sent by hub scripts) |
+| `button` | Sinum Lua scenes (activated via `POST /activate`) · **Restart hub** on the hub device (disabled by default) |
 | `number` | Numeric Lua environment variables · SBUS analog output (0–10 V) · radiator valve opening (custom device module) |
 | `update` | Parent device firmware tracker |
 | `alarm_control_panel` | Alarm system (when present on hub) |
@@ -136,6 +137,7 @@ SinumCoordinator (coordinator.py)
 | WebSocket endpoint path | `/api/v1/ws` | Change only if your hub firmware uses a non-standard path. |
 | Enable MQTT real-time transport | off | Legacy MQTT push via Lua bridge. Use only if WS is not supported. |
 | MQTT topic prefix | `sinum` | Must match `TOPIC_PREFIX` in `mqtt_bridge.lua`. |
+| Install the Home Assistant bridge on the hub | **on** | Installs and keeps up to date one custom device on the hub, the [Home Assistant bridge](docs/bridge.md), which carries notifications, hub events and calls of your Lua functions. Turning the option off leaves an installed bridge on the hub; `sinum.remove_bridge` deletes it. |
 
 ### Re-authentication
 
@@ -143,7 +145,7 @@ If the hub token or password changes, HA shows a persistent notification. Click 
 
 ### Multiple hubs
 
-Multiple Sinum hubs can be added as separate config entries. Services (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`, `sinum.call_hub_function`) accept an optional `entry_id` field to target a specific hub.
+Multiple Sinum hubs can be added as separate config entries. All Sinum services (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.run_scene`, `sinum.reboot_hub`, `sinum.call_hub_function`, `sinum.install_bridge`, `sinum.remove_bridge`) accept an optional `entry_id` field to target a specific hub. With more than one hub loaded, every service except `sinum.send_notification` requires it. Without `entry_id`, `sinum.send_notification` goes out through every loaded hub; the user IDs in `users` belong to one hub, so set `entry_id` when you use `users` with several hubs.
 
 When two or more hubs are active, device names automatically gain a hub-name prefix (e.g. `tablica-wtp: Energy Meter 1`) to prevent collisions. Single-hub installations show clean names without a prefix.
 
@@ -203,7 +205,7 @@ data:
 
 ### `sinum.reboot_hub`
 
-Restarts the hub (`POST /system/reboot`). The hub is unreachable for about a minute and heating control pauses meanwhile; the integration reconnects by itself. Only administrators can call it. The same action is available as the **Restart hub** button on the hub device, which is disabled by default (enable it in the entity settings).
+Restarts the hub (`POST /system/reboot`). The hub is unreachable for about a minute and heating control pauses meanwhile; the integration reconnects by itself. Only administrators can call it. The same action is available as the **Restart hub** button on the hub device, which is disabled by default (enable it in the entity settings). The button has no administrator check: once it is enabled, anyone who can press buttons in Home Assistant can restart the hub.
 
 ```yaml
 service: sinum.reboot_hub
@@ -263,19 +265,27 @@ git diff --cached | grep -iE "password|token|api.?key|secret" || echo "✓ Safe 
 
 ### Post-Release Hardware Testing (lab hubs)
 
+The three checks below take their credentials from the environment; set them there first (for example from a git-ignored `.env` file).
+
 ```bash
-# Read-only smoke (no writes, no credentials needed)
-export SINUM_SMOKE_HUBS="HUB1=http://<IP1>,HUB2=http://<IP2>,..."
+# Read-only smoke check. Every hub needs credentials, or it fails: a token from
+# SINUM_<LABEL>_TOKEN (e.g. SINUM_HUB1_TOKEN) or SINUM_API_TOKEN, else a password login with
+# SINUM_<LABEL>_PASSWORD or SINUM_PASSWORD (user SINUM_<LABEL>_USERNAME or SINUM_USERNAME, default admin).
+# Rewrites docs/hardware_smoke_latest.md: check the diff before you commit.
+export SINUM_SMOKE_HUBS="HUB1=http://<hub-ip-1>,HUB2=http://<hub-ip-2>"
 python3 scripts/hardware_smoke_check.py
 
-# Safe write validation (dimmer + schedule only)
-export SINUM_SBUS_TOKEN="<api-token>"
+# Write validation on one hub (writes and restores, see below; use a test hub).
+# Logs in as admin with the password in SINUM_PASSWORD; it does not take a token.
+export SINUM_HOST="<hub-ip>"
 python3 scripts/validate_api_writes.py
 
-# WebSocket event capture (30s passive listen)
-python3 scripts/hardware_in_loop/websocket_listener.py \
-  --hub=http://<SBUS_HUB> --token=<api-token> --duration=30
+# WebSocket check: waits up to 30 s for device_state_changed events (stops after 5),
+# checks their format and fails when none arrives. Host without http://.
+python3 tests/hardware_in_loop/hil_websocket.py --host <hub-ip> --token "$SINUM_API_TOKEN" --timeout 30
 ```
+
+`validate_api_writes.py` changes each value, reads it back and writes the original back: the state of up to two LoRa relays, the target level of up to two SBUS dimmers, the work mode (heating, cooling, automatic) and the `enabled` flag of the first heat pump manager, and the first schedule's `fallback.target_temperature` (+10, that is 1 °C; skipped when the schedule has no such field). The alarm part runs only when `SINUM_ALARM_TEST_PIN` is set and not every zone is armed: it arms the first disarmed zone with that PIN and disarms it again. A request that fails midway can leave a value changed, so read the errors in the report, `docs/live_write_validation_latest.md` (it contains the hub address; do not commit it).
 
 Live end-to-end suite (opt-in, **writes to the hub and restores it**; use a test hub). It runs a real Home Assistant core, calls Home Assistant services and reads the hub back over the raw API, because a PATCH with an unknown key is a silent no-op (HTTP 304). Without `SINUM_HIL_HOST` and `SINUM_HIL_TOKEN` every test is skipped; each scenario also needs the id of a device it may operate (see the header of the file):
 
@@ -305,7 +315,7 @@ python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
 | Limitation | Details |
 |---|---|
 | **SBUS button action type without push transport** | SBUS hub resets `action` to `""` immediately after a press. Press IS detected via `buttons_count`, but `action` will be `None` without WebSocket/MQTT. |
-| **`custom_device` virtual type** | Lua contracts vary per installation — not mapped to HA entities. Use scenes/automations instead. |
+| **`custom_device` virtual type** | Lua contracts vary per installation — not mapped to HA entities, except the [Home Assistant bridge](docs/bridge.md) the integration installs itself (**Status** sensor, **Hub event**). Use scenes/automations instead. |
 | **`thermostat_output_group`** | Diagnostic sensor (output count) only, no direct control entities. |
 | **Virtual blind integrators** | Report `position = None` when no physical controllers are linked (hub configuration issue, not integration bug). |
 | **Energy Center** | Sensors appear only when hub firmware exposes `/api/v1/energy-center/*`. |

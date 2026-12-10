@@ -33,6 +33,8 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ### Documentation
 - `docs/development.pl.md` has the hardware testing section again, so it matches `docs/development.md`; both point at the scripts that exist today, and the README no longer hardcodes a Homebrew path for `ruff` and `mypy`.
+- The README (English and Polish) and the installation, entities, real-time and bridge guides describe the bridge option (on by default, also on upgrade), the **Restart hub** button (once enabled it has no administrator check) and the **Hub event** entity. The bridge guide says that hub events arrive only over the WebSocket, that its limits count bytes, that removing the bridge deletes your `ha_functions` code and that the bridge id changes when the bridge is created again. `README.pl.md` no longer says that WebSocket is off by default. The hardware testing commands in the README and both development guides use the scripts' real flags and variables, and `docs/api_coverage.md` lists the endpoints of the bridge and the restart.
+- Local reports of `scripts/validate_api_writes.py` (`docs/live_write_validation*.md`) are ignored by git: they name the hub.
 
 ### Fixed
 - **The diagnostics file carried the Lua code of custom devices**, which can hold keys, URLs or PINs the user wrote and is attached to public issues. Lua code (device and extensions) is now replaced by its length.

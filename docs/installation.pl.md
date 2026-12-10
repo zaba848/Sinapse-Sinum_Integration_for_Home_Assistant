@@ -124,6 +124,12 @@ Kreator konfiguracji ma dwa ekrany.
 
 Kliknij **Zatwierdź**. Home Assistant wykrywa wszystkie urządzenia i tworzy encje automatycznie. W dużych instalacjach może to chwilę potrwać.
 
+### Mostek Home Assistant w centrali
+
+Przy konfiguracji integracja instaluje też w centrali jedno urządzenie niestandardowe, **Home Assistant bridge**, napisane w Lua. Jeśli centrala już je ma, integracja używa istniejącego. Mostek przenosi powiadomienia do aplikacji Sinum (firmware 1.26 nie ma do nich endpointu REST), zdarzenia z centrali do Home Assistanta oraz wywołania Twoich własnych funkcji Lua. Dotyczy to także istniejących instalacji: mostek pojawia się przy pierwszym starcie po aktualizacji. Jeśli centrala odrzuci urządzenie (starszy firmware, token bez prawa zapisu), Home Assistant zapisze w logu jedno ostrzeżenie, a reszta działa dalej.
+
+Aby go wyłączyć, odznacz opcję **Zainstaluj mostek Home Assistant w centrali** w **Ustawienia → Urządzenia i usługi → Sinum (Sinapse) → Opcje**. Kreator konfiguracji nie ma tej opcji, więc nowy wpis konfiguracji instaluje mostek, zanim zdążysz ją wyłączyć. Po wyłączeniu encje mostka znikają z Home Assistanta, ale samo urządzenie zostaje w centrali, dopóki nie wywołasz usługi `sinum.remove_bridge` (tylko administratorzy; wyłącza ona też opcję) albo nie usuniesz go w aplikacji Sinum (najpierw wyłącz opcję, inaczej kolejny start zainstaluje je znowu). Szczegóły: [Mostek Home Assistant](bridge.pl.md).
+
 ---
 
 ## Krok 3 — Aktualizacje w czasie rzeczywistym (domyślnie włączone)

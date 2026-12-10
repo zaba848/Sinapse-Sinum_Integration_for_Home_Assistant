@@ -12,7 +12,7 @@ Bez transportu czasu rzeczywistego stany encji aktualizują się co 30 sekund (o
 | **Most MQTT** | < 1 s | Broker MQTT + skrypt Lua w centrali | Tylko awaryjnie |
 | Odpytywanie REST | 30 s (domyślnie) | Zawsze aktywne | Siatka bezpieczeństwa |
 
-Odpytywanie REST zawsze działa równolegle jako ścieżka uzgadniania — wychwytuje wszystko, co zostało pominięte przez transporty push.
+Odpytywanie REST zawsze działa równolegle jako ścieżka uzgadniania — wychwytuje każdą zmianę stanu pominiętą przez transporty push.
 
 ---
 
@@ -48,6 +48,8 @@ Przykład payloadu wysyłanego przez centralę:
 Obsługiwane magistrale: `virtual`, `wtp`, `sbus`, `lora`, `modbus`, `video`.
 
 Jeśli połączenie zostanie przerwane, most automatycznie łączy się ponownie przy użyciu wykładniczego opóźnienia: 5s → 10s → 20s → 40s → 60s (max). Po pomyślnym ponownym połączeniu koordynator wykonuje pełne odświeżenie REST w celu uzgodnienia wszelkich zmian stanu pominiętych podczas awarii.
+
+Połączenie WebSocket przenosi też ramki `custom_device_element_state_changed`. Integracja czyta je tylko dla [mostka Home Assistant](bridge.pl.md): jego czujnika **Status** i encji **Zdarzenie z centrali**. Zdarzenia z centrali docierają do Home Assistanta wyłącznie tą drogą. Gdy WebSocket jest wyłączony w opcjach (także przy samym MQTT) albo połączenie nie działa (trwa ponowne łączenie lub centrala nie ma `/api/v1/ws`), zdarzenia wysłane przez skrypty centrali nie docierają wcale: zdarzenie nie jest stanem, więc ani odpytywanie, ani pełne odświeżenie po ponownym połączeniu go nie odtworzy.
 
 ### Konfiguracja
 
@@ -181,7 +183,7 @@ Temat heartbeat może być używany w HA do wykrywania, czy skrypt Lua przestał
 
 ### Wersja skryptu Lua
 
-Dołączony skrypt Lua to `mqtt_bridge.lua` v0.8.1. Po każdej aktualizacji integracji wgraj świeżą kopię — format skryptu może się zmieniać między wersjami.
+Dołączony skrypt Lua to `mqtt_bridge.lua` v0.8.3. Po każdej aktualizacji integracji wgraj świeżą kopię — format skryptu może się zmieniać między wersjami.
 
 ```bash
 # Z katalogu głównego repozytorium

@@ -124,6 +124,12 @@ The setup wizard has two screens.
 
 Click **Submit**. Home Assistant discovers all devices and creates entities automatically. This takes a few seconds on large installations.
 
+### Home Assistant bridge on the hub
+
+Setup also installs one custom device on the hub, **Home Assistant bridge**, written in Lua. If the hub already has one, the integration uses it. The bridge carries notifications to the Sinum app (firmware 1.26 has no REST endpoint for them), hub events to Home Assistant and calls into your own Lua functions. Existing installations get it too, at the first start after the upgrade. If the hub refuses it (older firmware, a token without write rights), Home Assistant logs one warning and everything else keeps working.
+
+To turn it off, clear **Install the Home Assistant bridge on the hub** in **Settings → Devices & Services → Sinum (Sinapse) → Options**. The setup wizard does not have this option, so a new entry installs the bridge before you can turn it off. Turning it off removes the bridge's entities from Home Assistant, but the device stays on the hub until you call `sinum.remove_bridge` (administrators only; it also turns the option off) or delete it in the Sinum app (turn the option off first, or the next start installs it again). See [Home Assistant bridge](bridge.md).
+
 ---
 
 ## Step 3 — Real-Time Updates (Enabled by Default)

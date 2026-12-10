@@ -61,14 +61,19 @@ This matrix details the implementation status and live-write validation scope fo
 | `/api/v1/rooms` | GET | Room list | ✅ Implemented | Room grouping for binary_sensor filters |
 | `/api/v1/floors` | GET | Floor list | 🔍 Helper Only | Available for future zone mapping |
 | `/api/v1/parent-devices` | GET | Parent device list | 🔍 Helper Only | Used for device hierarchy |
+| `/api/v1/system/reboot` | POST | Restart the hub | ✅ Implemented | Restart hub button (disabled by default) and the admin-only `sinum.reboot_hub` service; HTTP 204 on firmware 1.26 |
+| `/api/v1/notify` | POST | Push notification | ✅ Implemented | Fallback of the `notify` entities and `sinum.send_notification` when the Home Assistant bridge is not installed; cannot address users. Firmware 1.26 has no such endpoint (HTTP 404) |
 
 ### Devices — Virtual (Lua-Defined)
 
 | Endpoint | Method | Purpose | Status | Notes |
 |---|---|---|---|---|
 | `/api/v1/devices/virtual` | GET | List virtual devices | ✅ Implemented | Climate, switch, cover, light, etc. |
+| `/api/v1/devices/virtual` | POST | Create a virtual device | ✅ Implemented | Installs the [Home Assistant bridge](bridge.md) at setup or with `sinum.install_bridge`, only when the hub has none |
 | `/api/v1/devices/virtual/{id}` | GET | Fetch single virtual device | ✅ Implemented | Used for polling and diagnostics |
-| `/api/v1/devices/virtual/{id}` | PATCH | Update virtual device state | ✅ Implemented | Service calls (set temperature, turn on/off, etc.) |
+| `/api/v1/devices/virtual/{id}` | PATCH | Update virtual device state | ✅ Implemented | Service calls (set temperature, turn on/off, etc.); also replaces the Lua of an older Home Assistant bridge |
+| `/api/v1/devices/virtual/{id}` | DELETE | Delete a virtual device | ✅ Implemented | Only the Home Assistant bridge: `sinum.remove_bridge`, and the second of two bridges installed at the same moment (the lowest id stays) |
+| `/api/v1/devices/virtual/{id}/command/{command}` | POST | Device commands | ✅ Implemented | Blind and dimmer/RGB integrators, gates, wickets; the bridge commands `notify` and `call`, each with one JSON string |
 
 **Live-Write Validation**: Heat pump manager mode matrix (ALL mode transitions), thermostat output group setpoint idempotency.
 
@@ -260,7 +265,7 @@ The following write operations require hardware validation to ensure idempotency
 - **Gate Status**: Live-write validation run manually before each release.
 - **Last Read-Only Run**: 2026-06-30 — 5/5 hubs PASS for smoke/API/HIL checks; final smoke repeated after HA deploy/migration
 - **Last Live-Write Run**: 2026-06-25 — 5/5 PASS on configured lab hub
-- **Report**: `docs/live_write_validation_latest.md`, written by the script on each run and not kept in git
+- **Report**: `docs/live_write_validation_latest.md`, a local report the script writes on each run. It names the hub host, so it is ignored by git; do not commit it
 
 ---
 
