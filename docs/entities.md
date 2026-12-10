@@ -467,6 +467,23 @@ The charger device carries the charge point id as serial number and its software
 
 ---
 
+## Custom device module
+
+Devices of the custom device module (`/devices/custom-device-module`, written in Lua in the Sinum app) are read as their own bus, `custom_device_module`. They are not placed in rooms and have no parent device; each carries the id of its containing custom device and its module `uuid`. Their properties are the WTP ones, so they reuse the WTP entities, on their own store. Websocket events arrive with the class `custom_device_module`.
+
+| Module type | Entity |
+| --- | --- |
+| `relay` | switch (PATCH `state`) |
+| `dimmer` | light |
+| `rgb_controller` | light with colour, white temperature, brightness and the controller's animations as effects (documented device commands) |
+| `blind_controller` | cover with position and tilt (documented device commands) |
+| `temperature_regulator` | climate; target temperature and `target_reached` binary sensor |
+| `temperature_sensor`, `humidity_sensor`, `light_sensor`, `co2_sensor`, `pressure_sensor`, `iaq_sensor` | sensors (plus battery and signal where reported) |
+| `two_state_input_sensor`, `motion_sensor`, `flood_sensor`, `smoke_sensor`, `opening_sensor` | binary sensors (a plain boolean per type) |
+| `analog_output` | number |
+
+Diagnostics list the devices under `cdm_devices`; values under credential-like keys are redacted at any depth.
+
 ## Device Availability
 
 All Sinum entities use `available = bool(self._device)`. When the hub is unreachable and the coordinator falls back to cache, all entities remain available with stale state. If the cache is empty (fresh HA restart with hub down), entities show `unavailable`.

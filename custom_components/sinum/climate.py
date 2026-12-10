@@ -5,6 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SinumConfigEntry
+from ._bus_registry import CDM_BUS
 from ._climate_helpers import _available_hvac_modes, _has_climate_control, _is_thermostat
 from .climate_bus import SinumFanCoilClimate, SinumTemperatureRegulatorClimate, _add_bus_climate
 from .climate_virtual import SinumHeatPumpManagerClimate, SinumThermostat, _add_virtual_climate
@@ -35,4 +36,5 @@ async def async_setup_entry(
     _add_virtual_climate(coordinator, entities, entry.entry_id)
     _add_bus_climate(coordinator, entities, entry.entry_id, "sbus")
     _add_bus_climate(coordinator, entities, entry.entry_id, "wtp")
+    _add_bus_climate(coordinator, entities, entry.entry_id, CDM_BUS)
     async_add_entities(entities)
