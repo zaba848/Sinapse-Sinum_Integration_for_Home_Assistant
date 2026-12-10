@@ -23,6 +23,13 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Removed
+- Stale planning and report documents from the repository root (`V0.7.0_IMPLEMENTATION_PLAN.md`, `PHASE_C_COMPLETION_REPORT.md`, `SESSION_SUMMARY_v0.6.0_v0.7.0_KICKOFF.md`, `POST_RELEASE_PLAN.md`, `.github_release_v0.6.0.md`, `todo.md`), the July probe write-up and its script, the old `docs/live_write_validation_*latest.md` reports and `docs/performance_report.md`, and the one-off scripts `validate_v040_features.py` and `migrate_entity_registry.py`. They stay in the git history.
+- `PLAN.md` is no longer tracked; it was already listed in `.gitignore` as a local file.
+
+### Documentation
+- `docs/development.pl.md` has the hardware testing section again, so it matches `docs/development.md`; both point at the scripts that exist today, and the README no longer hardcodes a Homebrew path for `ruff` and `mypy`.
+
 ## [0.9.0] — 2026-12-10
 
 The custom device module bus (devices written in Lua in the Sinum app) with entities for every type of the API, backlight settings and light effects for WTP and SBUS devices, and fixes for the alarm panel, the Configure and Reconfigure dialogs and the OCPP auto charge switch. Adds `AGENTS.md`, a guide for coding agents.

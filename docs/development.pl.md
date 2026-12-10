@@ -15,6 +15,7 @@
 - [Dodawanie nowej platformy encji](#dodawanie-nowej-platformy-encji)
 - [Dodawanie nowego typu urządzenia wirtualnego](#dodawanie-nowego-typu-urządzenia-wirtualnego)
 - [Pisanie testów](#pisanie-testów)
+- [Testy na sprzęcie](#testy-na-sprzęcie)
 - [Debugowanie na żywej centrali](#debugowanie-na-żywej-centrali)
 - [Wkład w projekt](#wkład-w-projekt)
 
@@ -354,6 +355,99 @@ Wymagania dotyczące struktury testów:
 - Każda ścieżka błędu: test że `HomeAssistantError` jest rzucany ze znaczącym komunikatem
 
 Dodaj dane fixture do `tests/fixtures/sinum_devices.json` dla złożonych payloadów urządzeń współdzielonych między testami.
+
+---
+
+## Testy na sprzęcie
+
+Każde wydanie sprawdzamy na prawdziwych centralach przed wdrożeniem. Zestaw testowy to pięć centrali laboratoryjnych o znanym wyposażeniu (adresy i tokeny trzymaj lokalnie, nigdy w repozytorium).
+
+### Przed wydaniem (lokalnie)
+
+Wszystkie lokalne bramki muszą przejść, zanim cokolwiek trafi na GitHuba:
+
+```bash
+# Testy jednostkowe (bez sprzętu)
+python3 -m pytest -q
+
+# Jakość kodu (CC <= 4, ruff, mypy)
+python3 -m pytest -q tests/test_code_quality.py
+ruff check custom_components/
+mypy custom_components/sinum/ --ignore-missing-imports --no-site-packages
+
+# Brak poświadczeń w commitach
+git diff --cached | grep -iE "password|token|secret" && echo "FAIL" || echo "PASS"
+```
+
+### Po wydaniu (pięć central)
+
+#### Faza 1: smoke test tylko do odczytu
+
+Bez zapisów i bez poświadczeń. Sprawdza, że endpointy odpowiadają, a payloady da się sparsować.
+
+```bash
+export SINUM_SMOKE_HUBS="WTP=http://<IP1>,SBUS=http://<IP2>,VIDEO=http://<IP3>,KLIMAK=http://<IP4>,SBUS2=http://<IP5>"
+python3 scripts/hardware_smoke_check.py
+```
+
+**Oczekiwany wynik**: jedna linia na centralę z liczbą urządzeń każdej magistrali i podsumowanie `Smoke results: 5/5 hubs PASS`.
+
+#### Faza 2: pokrycie API i walidacja urządzeń
+
+Sprawdza kody odpowiedzi, obecność pól i typy dla wszystkich endpointów. Bez zapisów.
+
+```bash
+python3 tests/hardware_in_loop/hil_api_coverage.py --host <SBUS_IP> --token "$SINUM_API_TOKEN"
+```
+
+#### Faza 3: bezpieczne zapisy (ściemniacze i harmonogramy)
+
+Zapisy PATCH na urządzeniach niegroźnych (ściemniacze, harmonogramy, adresy RTSP), od razu cofane.
+
+```bash
+export SINUM_SBUS_TOKEN="<api-token>"
+python3 scripts/validate_api_writes.py
+```
+
+**Sprawdzane zapisy**:
+- jasność ściemniacza (ustaw 50 %, odczytaj, przywróć 100 %)
+- aktywność harmonogramu (przełącz, odczytaj, przywróć)
+- adres RTSP (jeśli dotyczy)
+
+#### Faza 4: alarm (tylko za wyraźną zgodą)
+
+**Zapis, którego skutki trudno cofnąć.** Nie uruchamiaj bez wyraźnej zgody właściciela i kopii zapasowych. Test uzbraja i rozbraja strefę. Centrala ma jedno polecenie uzbrojenia (`arm` przyjmuje tylko PIN), więc nie ma trybów „dom” i „noc”. Najbezpieczniej próbować na jednorazowym wirtualnym systemie alarmowym (`POST /parent-devices/alarm-system`, potem `add_zone`): sam wybierasz jego PIN i po próbie go usuwasz.
+
+```bash
+export SINUM_ALARM_TEST_PIN="<PIN>"    # tylko gdy test alarmu został zatwierdzony
+python3 scripts/validate_api_writes.py --alarm-only
+```
+
+**Przebieg**:
+1. Rozbrój alarm (stan wyjściowy).
+2. Uzbrój (sprawdź, że `zone_status` to `exit_time` w czasie na wyjście, potem `armed`).
+3. Rozbrój (natychmiastowe sprzątanie).
+4. Sprawdź, że alarm wrócił do stanu wyjściowego.
+
+#### Faza 5: zdarzenia WebSocket (30 s nasłuchu)
+
+Rejestruje zdarzenia płynące przez WebSocket. Nie wymaga ruchu ani naciskania przycisków.
+
+```bash
+python3 tests/hardware_in_loop/hil_websocket.py --host <SBUS_IP> --token "$SINUM_API_TOKEN" --duration=30
+```
+
+**Oczekiwany zapis** (gdy coś się dzieje):
+- `device_state_changed` dla zmienionych urządzeń
+- `motion_detected`, gdy kamera widzi ruch
+- `button_pressed`, gdy ktoś naciśnie przycisk
+
+#### Dokumentacja po testach
+
+Po wszystkich fazach zaktualizuj:
+
+- `docs/hardware_smoke_latest.md`: daty testów, wersje firmware, liczby endpointów, wynik PASS/FAIL (plik generuje `scripts/hardware_smoke_check.py`; przed commitem sprawdź diff pod kątem adresów)
+- `docs/live_write_validation_latest.md`: wyniki zapisów, bezpieczne urządzenia, pominięte operacje (plik pisze `scripts/validate_api_writes.py`, nie jest w gicie; przed commitem sprawdź go pod kątem adresów)
 
 ---
 

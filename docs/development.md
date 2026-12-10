@@ -17,6 +17,7 @@
 - [Adding a New Entity Platform](#adding-a-new-entity-platform)
 - [Adding a New Virtual Device Type](#adding-a-new-virtual-device-type)
 - [Writing Tests](#writing-tests)
+- [Hardware Testing Workflow](#hardware-testing-workflow)
 - [Debugging on a Live Hub](#debugging-on-a-live-hub)
 - [Contributing](#contributing)
 
@@ -373,8 +374,8 @@ python3 -m pytest -q
 
 # Code quality (CC <= 4, ruff, mypy)
 python3 -m pytest -q tests/test_code_quality.py
-/opt/homebrew/bin/ruff check custom_components/
-/opt/homebrew/bin/mypy custom_components/sinum/ --ignore-missing-imports --no-site-packages
+ruff check custom_components/
+mypy custom_components/sinum/ --ignore-missing-imports --no-site-packages
 
 # No credentials in commits
 git diff --cached | grep -iE "password|token|secret" && echo "❌ FAIL" || echo "✓ PASS"
@@ -458,7 +459,7 @@ python3 tests/hardware_in_loop/hil_websocket.py --host <SBUS_IP> --token "$SINUM
 After all phases complete, update:
 
 - `docs/hardware_smoke_latest.md` — Test dates, hub firmware versions, endpoint counts, PASS/FAIL status
-- `docs/hardware_in_loop/live_write_validation_latest.md` — Write test results, safe devices, excluded operations
+- `docs/live_write_validation_latest.md` — written by `scripts/validate_api_writes.py` (write results, safe devices, excluded operations); it is not kept in git, so check it for addresses before you commit it
 
 Example entry for `hardware_smoke_latest.md`:
 
@@ -502,12 +503,6 @@ For deeper probes, run the standalone HIL scripts with a token:
 python3 tests/hardware_in_loop/hil_smoke.py --host sinum-sbus.local --token "$SINUM_API_TOKEN"
 python3 tests/hardware_in_loop/hil_api_coverage.py --host sinum-sbus.local --token "$SINUM_API_TOKEN"
 python3 tests/hardware_in_loop/hil_websocket.py --host sinum-sbus.local --token "$SINUM_API_TOKEN"
-```
-
-Or use the diagnostic script to survey device fields on your hub:
-
-```bash
-python3 scripts/validate_v040_features.py
 ```
 
 ---
