@@ -517,6 +517,30 @@
           "automatic": "Automatyczny",
           "off": "Wyłączony"
         }
+      },
+      "backlight_mode": {
+        "name": "Tryb podświetlenia",
+        "state": {
+          "auto": "Automatyczny",
+          "fixed": "Stały",
+          "off": "Wyłączony"
+        }
+      }
+    },
+    "light": {
+      "widget_color": {
+        "name": "Kolor kafelka"
+      },
+      "backlight_idle_color": {
+        "name": "Kolor podświetlenia (spoczynek)"
+      },
+      "backlight_active_color": {
+        "name": "Kolor podświetlenia (aktywny)"
+      }
+    },
+    "number": {
+      "backlight_brightness": {
+        "name": "Jasność podświetlenia"
       }
     }
   },
