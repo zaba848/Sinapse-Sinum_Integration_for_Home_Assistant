@@ -19,6 +19,10 @@ HA state mapping:
 
 The hub arms a zone with one command (`arm` takes only the PIN; a lab board armed a virtual zone identically
 with and without an extra `mode` key), so only ARM_AWAY is offered.
+
+A virtual alarm system answers a command with HTTP 200 whatever the PIN, and leaves the zone as it was when the
+PIN is wrong (checked on a lab board). The panel therefore compares the zone after the command with what was
+asked for and raises an error, otherwise a wrong PIN would look like nothing happened.
 """
 
 from __future__ import annotations
@@ -46,6 +50,8 @@ from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+_VIRTUAL_ALARM_SYSTEM = "virtual_alarm_system"
 
 _ZONE_STATUS_STATES = {
     "armed": AlarmControlPanelState.ARMED_AWAY,
@@ -173,27 +179,38 @@ class SinumAlarmZone(
             self.coordinator.alarm_zones.setdefault(self._zone_id, {}).update(updated)
         self.async_write_ha_state()
 
-    async def async_alarm_arm_away(self, code: str | None = None) -> None:
+    def _answers_with_final_state(self) -> bool:
+        """True for a zone of a virtual alarm system, which has applied a command when it answers.
+
+        A Satel zone follows its panel and may lag behind, so it is not judged by the answer.
+        """
+        parent_id = self._device.get("parent_id")
+        return any(
+            p.get("id") == parent_id and p.get("type") == _VIRTUAL_ALARM_SYSTEM
+            for p in self.coordinator.parent_devices
+        )
+
+    def _raise_if_pin_rejected(self, command: str, armed: bool) -> None:
+        if self._answers_with_final_state() and bool(self._device.get("armed")) is not armed:
+            raise HomeAssistantError(f"The hub did not {command} the alarm: check the PIN code")
+
+    async def _send_pin_command(self, command: str, code: str | None, armed: bool) -> None:
         if not code:
-            raise HomeAssistantError("PIN code is required to arm the alarm")
+            raise HomeAssistantError(f"PIN code is required to {command} the alarm")
         try:
             await self.coordinator.client.command_alarm_device(
-                self._zone_id, "arm", {"arm": str(code)}
+                self._zone_id, command, {command: str(code)}
             )
         except SinumConnectionError as err:
-            raise HomeAssistantError(f"Cannot arm alarm: {err}") from err
+            raise HomeAssistantError(f"Cannot {command} alarm: {err}") from err
         await self._refresh_zone_state()
+        self._raise_if_pin_rejected(command, armed)
+
+    async def async_alarm_arm_away(self, code: str | None = None) -> None:
+        await self._send_pin_command("arm", code, armed=True)
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
-        if not code:
-            raise HomeAssistantError("PIN code is required to disarm the alarm")
-        try:
-            await self.coordinator.client.command_alarm_device(
-                self._zone_id, "disarm", {"disarm": str(code)}
-            )
-        except SinumConnectionError as err:
-            raise HomeAssistantError(f"Cannot disarm alarm: {err}") from err
-        await self._refresh_zone_state()
+        await self._send_pin_command("disarm", code, armed=False)
 
     @callback
     def _handle_coordinator_update(self) -> None:
