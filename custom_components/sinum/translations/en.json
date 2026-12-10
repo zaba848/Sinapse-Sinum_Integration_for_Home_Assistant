@@ -425,6 +425,14 @@
           "face": "Face",
           "plate": "License plate"
         }
+      },
+      "thermal_demand": {
+        "name": "Thermal demand",
+        "state": {
+          "none": "None",
+          "heat": "Heating",
+          "cool": "Cooling"
+        }
       }
     },
     "binary_sensor": {
