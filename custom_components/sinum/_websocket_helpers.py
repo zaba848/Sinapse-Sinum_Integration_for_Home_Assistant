@@ -17,6 +17,7 @@ _WS_CLASS_PREFIXES = (
     "slink",
     "modbus",
     "video",
+    "custom_device_module",
 )
 
 

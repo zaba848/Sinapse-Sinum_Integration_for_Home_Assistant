@@ -24,13 +24,14 @@ def _coordinator() -> MagicMock:
     coordinator.modbus_devices = {6: {"id": 6}}
     coordinator.video_devices = {7: {"id": 7}}
     coordinator.ocpp_devices = {8: {"id": 8}}
+    coordinator.cdm_devices = {9: {"id": 9}}
     coordinator.client.patch_wtp_device = MagicMock()
     coordinator.client.patch_slink_device = MagicMock()
     return coordinator
 
 
-def test_bus_registry_has_eight_buses() -> None:
-    assert len(BUS_REGISTRY) == 8
+def test_bus_registry_has_nine_buses() -> None:
+    assert len(BUS_REGISTRY) == 9
     assert {spec.name for spec in BUS_REGISTRY} == {
         "virtual",
         "wtp",
@@ -40,6 +41,7 @@ def test_bus_registry_has_eight_buses() -> None:
         "modbus",
         "video",
         "ocpp",
+        "custom_device_module",
     }
 
 
