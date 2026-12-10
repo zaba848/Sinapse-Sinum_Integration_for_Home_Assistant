@@ -30,6 +30,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 ### Removed
 - **ARM_HOME and ARM_NIGHT on alarm zones.** The hub has one arm command: `arm` takes only the PIN. The integration added a `mode` key the API does not define; a lab board accepted it (HTTP 200) and armed the zone exactly as without it, so the Home and Night buttons did the same as Away. The panel now offers Away only and sends just the PIN. Satel zones have a separate `arm_in_mode` command (modes 0 to 3) that this integration does not use.
 
+### Changed
+- The weekly CI quality dashboard is written to the workflow's job summary instead of being committed to `main` (the branch ruleset has blocked the bot's push since 2026-10-19, so the run failed every week). The stale `docs/ci_quality_dashboard.md` is removed.
+
 ## [0.8.4] — 2026-12-10
 
 Write-path audit against the lab boards and the Sinum local API 1.26.0: every property the integration writes was checked against the hub, and the ones the hub ignores or rejects now use the documented commands.

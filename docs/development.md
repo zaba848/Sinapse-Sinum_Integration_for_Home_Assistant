@@ -457,7 +457,6 @@ After all phases complete, update:
 
 - `docs/hardware_smoke_latest.md` — Test dates, hub firmware versions, endpoint counts, PASS/FAIL status
 - `docs/hardware_in_loop/live_write_validation_latest.md` — Write test results, safe devices, excluded operations
-- `docs/ci_quality_dashboard.md` — Test count trend, CC violations (if any), ruff/mypy status
 
 Example entry for `hardware_smoke_latest.md`:
 
