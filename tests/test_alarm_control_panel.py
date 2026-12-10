@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.sinum.alarm_control_panel import SinumAlarmZone, async_setup_entry
 from custom_components.sinum.api import SinumConnectionError
@@ -263,3 +264,76 @@ class TestAlarmModes:
 
         coordinator.async_request_refresh.assert_called_once()
 
+
+
+def _pin_entity(parent_type: str | None, after_command: dict):
+    """An alarm zone whose single-zone GET after the command returns ``after_command``."""
+    zone = _make_zone(zone_id=1, parent_id=7)
+    coordinator = MagicMock()
+    coordinator.alarm_zones = {1: zone}
+    coordinator.parent_devices = (
+        [] if parent_type is None else [{"id": 7, "type": parent_type, "class": "alarm_system_parent"}]
+    )
+    coordinator.client.command_alarm_device = AsyncMock()
+    coordinator.client.get_alarm_device = AsyncMock(return_value=after_command)
+    entity = SinumAlarmZone(coordinator, zone, "test_entry")
+    entity.async_write_ha_state = MagicMock()
+    return entity
+
+
+_DISARMED = {"zone_status": "disarmed", "armed": False}
+_EXIT_TIME = {"zone_status": "exit_time", "armed": True}
+_ARMED = {"zone_status": "armed", "armed": True}
+
+
+class TestAlarmPinCheck:
+    """A virtual alarm system answers HTTP 200 and leaves the zone alone when the PIN is wrong."""
+
+    @pytest.mark.asyncio
+    async def test_arm_with_a_wrong_pin_raises(self):
+        entity = _pin_entity("virtual_alarm_system", _DISARMED)
+        with pytest.raises(HomeAssistantError, match="did not arm the alarm.*PIN"):
+            await entity.async_alarm_arm_away("0000")
+        entity.async_write_ha_state.assert_called_once()  # the state shown stays what the hub says
+
+    @pytest.mark.asyncio
+    async def test_disarm_with_a_wrong_pin_raises(self):
+        entity = _pin_entity("virtual_alarm_system", _ARMED)
+        with pytest.raises(HomeAssistantError, match="did not disarm the alarm.*PIN"):
+            await entity.async_alarm_disarm("0000")
+
+    @pytest.mark.asyncio
+    async def test_arm_with_the_right_pin_starts_the_exit_delay(self):
+        entity = _pin_entity("virtual_alarm_system", _EXIT_TIME)
+        await entity.async_alarm_arm_away("1234")
+        assert entity.alarm_state is AlarmControlPanelState.ARMING
+
+    @pytest.mark.asyncio
+    async def test_disarm_with_the_right_pin_disarms(self):
+        entity = _pin_entity("virtual_alarm_system", _DISARMED)
+        await entity.async_alarm_disarm("1234")
+        entity.coordinator.client.command_alarm_device.assert_called_once_with(
+            1, "disarm", {"disarm": "1234"}
+        )
+        assert entity.alarm_state is AlarmControlPanelState.DISARMED
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("parent_type", ["satel", None])
+    async def test_other_systems_are_not_judged_by_the_answer(self, parent_type):
+        """A Satel zone follows its panel and may lag, so an unchanged zone is not an error."""
+        entity = _pin_entity(parent_type, _DISARMED)
+        await entity.async_alarm_arm_away("1234")
+
+    @pytest.mark.asyncio
+    async def test_a_missing_pin_is_refused_before_the_hub_is_called(self):
+        entity = _pin_entity("virtual_alarm_system", _DISARMED)
+        with pytest.raises(HomeAssistantError, match="PIN code is required to disarm"):
+            await entity.async_alarm_disarm(None)
+        entity.coordinator.client.command_alarm_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_a_hub_error_is_reported(self):
+        entity = _pin_entity("virtual_alarm_system", _DISARMED)
+        entity.coordinator.client.command_alarm_device.side_effect = SinumConnectionError("down")
+        with pytest.raises(HomeAssistantError, match="Cannot arm alarm: down"):
+            await entity.async_alarm_arm_away("1234")
