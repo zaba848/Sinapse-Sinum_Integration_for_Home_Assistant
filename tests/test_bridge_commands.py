@@ -102,3 +102,18 @@ class TestCallHubFunction:
         coordinator.client.command_device = AsyncMock(side_effect=SinumConnectionError("boom"))
         with pytest.raises(HomeAssistantError, match="Could not call"):
             await call_hub_function(coordinator, "ping", None)
+
+
+class TestUsersWithoutABridge:
+    @pytest.mark.asyncio
+    async def test_a_message_for_chosen_users_is_not_broadcast_to_everyone(self):
+        coordinator = _coordinator(bridge_id=None)
+        with pytest.raises(HomeAssistantError, match="needs the Home Assistant bridge"):
+            await send_hub_notification(coordinator, "t", "m", users=[1])
+        coordinator.client.send_notification.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_without_users_the_rest_fallback_still_works(self):
+        coordinator = _coordinator(bridge_id=None)
+        await send_hub_notification(coordinator, "t", "m")
+        coordinator.client.send_notification.assert_awaited_once()

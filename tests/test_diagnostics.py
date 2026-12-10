@@ -293,3 +293,34 @@ class TestDiagnosticsBridge:
     async def test_reports_no_bridge(self):
         result = await async_get_config_entry_diagnostics(MagicMock(), _make_entry({"host": "x"}))
         assert result["bridge"] == {"device_id": None, "version": None}
+
+
+class TestUserLuaStaysOffTheDiagnostics:
+    """A user's ha_functions may hold a URL with a key or a PIN; the file goes into public issues."""
+
+    def test_device_code_is_replaced_by_its_length(self):
+        device = {
+            "id": 93,
+            "lua": "local k = 'sekret-key'",
+            "lua_extensions": [{"name": "ha_functions", "script": "return {pin='1234'}"}],
+        }
+        clean = _sanitize_device(device)
+        dumped = str(clean)
+        assert "sekret-key" not in dumped and "1234" not in dumped
+        assert clean["lua"] == "<omitted: 22 characters>"
+        assert clean["lua_extensions"][0] == {
+            "name": "ha_functions",
+            "script": "<omitted: 19 characters>",
+        }
+
+    def test_devices_without_code_are_unchanged(self):
+        assert _sanitize_device({"id": 1, "name": "x"}) == {"id": 1, "name": "x"}
+
+    def test_odd_shapes_pass_through(self):
+        device = {"lua": None, "lua_extensions": ["x", {"name": "no script"}]}
+        assert _sanitize_device(device) == device
+
+    def test_the_source_device_is_not_modified(self):
+        device = {"lua": "abc", "lua_extensions": [{"script": "def"}]}
+        _sanitize_device(device)
+        assert device == {"lua": "abc", "lua_extensions": [{"script": "def"}]}

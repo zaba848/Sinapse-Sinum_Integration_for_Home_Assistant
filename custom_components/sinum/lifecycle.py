@@ -146,3 +146,13 @@ async def cleanup_stale_entities(
             _LOGGER.info("Sinum: removing stale entity %s", entity_entry.entity_id)
             ent_reg.async_remove(entity_entry.entity_id)
     _remove_stale_devices(hass, entry_id, _stale_identifiers(entry_id, removed_ids))
+
+
+def remove_bridge_registry_entries(hass: HomeAssistant, entry_id: str) -> None:
+    """Forget the bridge's entities and device: it is switched off, so they would stay orphaned."""
+    prefixes = {f"{entry_id}_bridge"}
+    ent_reg = er.async_get(hass)
+    for entity_entry in list(ent_reg.entities.get_entries_for_config_entry_id(entry_id)):
+        if _is_stale_entity(entity_entry, prefixes):
+            ent_reg.async_remove(entity_entry.entity_id)
+    _remove_stale_devices(hass, entry_id, {(DOMAIN, f"{entry_id}_bridge")})

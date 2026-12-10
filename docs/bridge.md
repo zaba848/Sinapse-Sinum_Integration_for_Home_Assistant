@@ -15,9 +15,11 @@ The hub API has no REST endpoint for push notifications (firmware 1.26); the bri
 | Install | on setup, for every entry, new or existing (option **Install the Home Assistant bridge on the hub**, on by default) |
 | Update | the Lua and the version are replaced when the integration ships a newer bridge; your `ha_functions` extension and anything you added to the elements are kept |
 | Safety | every handler catches its own errors, the device is never banned, notifications are capped at 10 per minute |
-| Removal | never automatic. Service `sinum.remove_bridge`, or delete the device in the Sinum app (turn the option off first, otherwise the next setup installs it again) |
+| Removal | never automatic. Service `sinum.remove_bridge`, or delete the device in the Sinum app (turn the option off first, otherwise the next setup installs it again). With the option off the bridge's entities and device are removed from Home Assistant too |
 
 A hub that refuses the device (older firmware, a token without write rights) costs one warning in the log and nothing else; everything else keeps working. Tested on firmware 1.26.0-alpha.7, alpha.9 and alpha.10.
+
+Home Assistant follows the device on the hub: when it is deleted in the Sinum app, the next poll (30 s by default) notices, notifications fall back to the REST endpoint and `sinum.install_bridge` puts it back. A device recreated under another id is picked up the same way. Before it creates one, the integration asks the hub for the current list, so a hub that is slow at startup does not end up with two bridges.
 
 ## Home Assistant to the hub
 
@@ -34,7 +36,7 @@ data:
   users: [1, 3]                # Sinum user IDs; everyone when left out
 ```
 
-The hub answers before the Lua handler has run, so a refused push (for example the rate limit) shows in the **Status** sensor of the bridge device, not as an error in the service call. Without the bridge the integration falls back to the old REST endpoint, which firmware 1.26 does not have.
+The hub answers before the Lua handler has run, so a refused push (for example the rate limit) shows in the **Status** sensor of the bridge device, not as an error in the service call. Without the bridge the integration falls back to the old REST endpoint, which firmware 1.26 does not have; that endpoint cannot address users, so a call with `users` fails with an error instead of reaching everyone.
 
 ### Calling your own Lua functions
 
@@ -100,3 +102,4 @@ condition:
 - The hub ignores a command whose value equals the current one for text elements, so every event carries a counter (`seq`).
 - A command argument is one JSON string; very long ones work (4000 characters were tried), but an object or array in place of the string is ignored by the hub.
 - The status element shows only the last command; two commands in quick succession overwrite each other.
+- The diagnostics file shows the bridge id and version, but never the Lua of a custom device (yours may contain keys or PINs); it lists only its length.

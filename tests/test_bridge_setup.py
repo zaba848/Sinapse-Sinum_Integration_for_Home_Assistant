@@ -64,6 +64,28 @@ async def test_option_switches_the_bridge_off(hass):
     assert ensure.await_args.args[1] is False
 
 
+@pytest.mark.asyncio
+async def test_a_switched_off_bridge_leaves_nothing_in_the_registries(hass):
+    entry, coordinator, client = _entry({CONF_BRIDGE_ENABLED: False})
+    with (
+        patch("custom_components.sinum.ensure_bridge", new_callable=AsyncMock),
+        patch("custom_components.sinum.remove_bridge_registry_entries") as cleanup,
+    ):
+        await _setup(hass, entry, coordinator, client, [])
+    cleanup.assert_called_once_with(hass, "hub_a")
+
+
+@pytest.mark.asyncio
+async def test_a_switched_on_bridge_keeps_its_registry_entries(hass):
+    entry, coordinator, client = _entry()
+    with (
+        patch("custom_components.sinum.ensure_bridge", new_callable=AsyncMock),
+        patch("custom_components.sinum.remove_bridge_registry_entries") as cleanup,
+    ):
+        await _setup(hass, entry, coordinator, client, [])
+    cleanup.assert_not_called()
+
+
 def test_options_form_offers_the_bridge_switch_on_by_default():
     schema = _options_schema(lambda _key, default: default)
     assert schema({})[CONF_BRIDGE_ENABLED] is True

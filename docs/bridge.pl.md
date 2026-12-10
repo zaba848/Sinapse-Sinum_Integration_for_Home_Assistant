@@ -15,9 +15,11 @@ API centrali nie ma endpointu REST do powiadomień push (firmware 1.26); mostek 
 | Instalacja | przy starcie, dla każdego wpisu, nowego i istniejącego (opcja **Zainstaluj mostek Home Assistant w centrali**, domyślnie włączona) |
 | Aktualizacja | kod Lua i wersja są podmieniane, gdy integracja ma nowszy mostek; Twoje rozszerzenie `ha_functions` i wszystko, co dodasz do elementów, zostaje |
 | Bezpieczeństwo | każdy handler łapie własne błędy, urządzenie nigdy nie jest banowane, powiadomienia są ograniczone do 10 na minutę |
-| Usunięcie | nigdy samoczynne. Usługa `sinum.remove_bridge` albo usunięcie urządzenia w aplikacji Sinum (najpierw wyłącz opcję, inaczej kolejny start zainstaluje je znowu) |
+| Usunięcie | nigdy samoczynne. Usługa `sinum.remove_bridge` albo usunięcie urządzenia w aplikacji Sinum (najpierw wyłącz opcję, inaczej kolejny start zainstaluje je znowu). Przy wyłączonej opcji encje i urządzenie mostka znikają też z Home Assistanta |
 
 Centrala, która odrzuci urządzenie (starszy firmware, token bez prawa zapisu), kosztuje jedno ostrzeżenie w logu i nic więcej; reszta działa. Sprawdzone na firmware 1.26.0-alpha.7, alpha.9 i alpha.10.
+
+Home Assistant śledzi urządzenie w centrali: gdy usuniesz je w aplikacji Sinum, kolejne odpytanie (domyślnie co 30 s) to zauważy, powiadomienia wrócą na endpoint REST, a `sinum.install_bridge` zainstaluje mostek znowu. Urządzenie odtworzone pod innym id zostanie podjęte tak samo. Zanim integracja utworzy mostek, pyta centralę o aktualną listę, więc centrala wolno wstająca nie skończy z dwoma mostkami.
 
 ## Home Assistant do centrali
 
@@ -34,7 +36,7 @@ data:
   users: [1, 3]                     # identyfikatory użytkowników Sinum; wszyscy, gdy pominięte
 ```
 
-Centrala odpowiada, zanim handler Lua się wykona, więc odrzucone powiadomienie (na przykład przez limit) widać w czujniku **Status** urządzenia mostka, a nie jako błąd wywołania usługi. Bez mostka integracja wraca do starego endpointu REST, którego firmware 1.26 nie ma.
+Centrala odpowiada, zanim handler Lua się wykona, więc odrzucone powiadomienie (na przykład przez limit) widać w czujniku **Status** urządzenia mostka, a nie jako błąd wywołania usługi. Bez mostka integracja wraca do starego endpointu REST, którego firmware 1.26 nie ma; ten endpoint nie adresuje użytkowników, więc wywołanie z `users` kończy się błędem zamiast trafić do wszystkich.
 
 ### Wywoływanie własnych funkcji Lua
 
@@ -100,3 +102,4 @@ condition:
 - Centrala ignoruje zapis elementu tekstowego o wartości równej obecnej, dlatego każde zdarzenie ma licznik (`seq`).
 - Argument polecenia to jeden napis JSON; bardzo długie działają (próbowano 4000 znaków), ale obiekt lub tablica zamiast napisu jest przez centralę ignorowana.
 - Element statusu pokazuje tylko ostatnie polecenie; dwa polecenia w krótkim odstępie nadpisują się.
+- Plik diagnostyczny pokazuje id i wersję mostka, ale nigdy kodu Lua urządzenia niestandardowego (Twój może zawierać klucze albo PIN-y); podaje tylko jego długość.
