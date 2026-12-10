@@ -416,6 +416,28 @@ class TestAutoChargeSwitch:
         coordinator.client.patch_ocpp_parent.assert_not_awaited()
 
 
+class TestChargePointLookup:
+    """/parent-devices lists every bus; ids are only unique within one class."""
+
+    def test_a_parent_of_another_class_with_the_same_id_is_not_the_charge_point(self):
+        coordinator = _coordinator()
+        other = {"id": 40, "class": "alarm_system_parent", "name": "Alarm"}
+        coordinator.parent_devices = [other, _charge_point()]
+        assert charge_point(coordinator, coordinator.ocpp_devices[5])["class"] == "ocpp_parent_device"
+
+    def test_auto_charge_switch_is_built_next_to_parents_of_other_buses(self):
+        coordinator = _coordinator()
+        coordinator.parent_devices = [{"id": 40, "class": "wtp_parent_device"}, _charge_point()]
+        switches = build_ocpp_switches(coordinator, "e")
+        assert [type(s) for s in switches] == [SinumOcppChargingSwitch, SinumOcppAutoChargeSwitch]
+        assert switches[1].is_on is False
+
+    def test_no_charge_point_among_other_parents(self):
+        coordinator = _coordinator()
+        coordinator.parent_devices = [{"id": 40, "class": "wtp_parent_device"}]
+        assert charge_point(coordinator, coordinator.ocpp_devices[5]) is None
+
+
 class TestBuildSwitches:
     def test_charging_and_auto_charge_per_charger(self):
         switches = build_ocpp_switches(_coordinator(), "e")
