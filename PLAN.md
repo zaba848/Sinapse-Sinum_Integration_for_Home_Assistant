@@ -1,6 +1,6 @@
 # Sinapse — Maintenance & Release Plan
 
-**Current release:** 0.8.3  
+**Current release:** 0.8.4  
 **Last updated:** 2026-12-10 (write-path audit progress)
 
 ---
@@ -14,6 +14,7 @@ Released as 0.8.3 on 2026-12-09 (CHANGELOG): blinds, gates and wickets through t
 | # | Item | Why now | Needs |
 |---|---|---|---|
 | 1 | ~~Release v0.8.3~~ | **Done 2026-12-09** (version bump through a PR because the ruleset blocks pushes to `main`, then the tag) | |
+| 1b | ~~Release v0.8.4~~ | **Done 2026-12-10** (write-path audit fixes; owner prefers more, smaller releases) | |
 | 2 | **Hardware checks** | OCPP chargers and NVR channels follow the documentation only; the writes (commands, `auto_charge` PATCH, `enable_detection`) are exactly the kind that fail silently | A board with firmware that has `/devices/ocpp` (lab boards answer 404 on alpha.7 to alpha.10) and a charger; an NVR; repoint the Raspberry Pi's six Sinum entries (they hold old addresses, so nothing is verified on the Pi itself) |
 | 3 | **Finish the write-path audit** | The live harness found three bugs of one class in a day | **Done 2026-12-10, checked on hardware:** heat pump manager (target temperature written to the mode's own key; `enabled`, `work_mode` and the DHW switch confirmed), WTP and SBUS RGB controllers (documented commands instead of the Lua scene / PATCH of `color`), `fan.turn_on` (always raised `TypeError`), WTP fan coil V2 turn-on mode (`automatic` is HTTP 422), bus dimmer brightness 1. **Checked against the spec only (no such device on the lab boards):** SBUS valve `enabled`, PWM `duty_cycle`, analog output `value`, selects, scene activation. **Still open:** alarm `arm` / `disarm` (the API hides the PIN, so a lab run needs one from the owner) and the `mode` key that ARM_HOME / ARM_NIGHT add to `arm` (API 1.26.0: `arm` takes only the PIN; Satel zones have `arm_in_mode` with an integer mode 0 to 3), the button backlight light (`color` only recolours the widget; the real backlight is `backlight_*` on WTP / SBUS relays and dimmers), the notify entity (the endpoint it posts to is 404 on firmware alpha.9 and absent from the spec); read side of the sensors. RGB controllers also report `animations` / `active_animation` (effects), which no entity exposes yet |
 | 4 | **NVR follow-ups** | PTZ is the main reason to own an NVR camera | `ptz_move`, `ptz_stop`, `ptz_preset`, `ptz_cruise` as entity services on NVR cameras; `set_record_mode`; `/parent-devices/video/{id}/nvr/status` and `/nvr/info` (capabilities decide whether PTZ is offered) |
