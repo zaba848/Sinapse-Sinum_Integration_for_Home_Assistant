@@ -143,7 +143,7 @@ Jeśli token lub hasło ulegną zmianie, HA wyświetli powiadomienie. Kliknij **
 
 ### Wiele central
 
-Wiele central Sinum można dodać jako oddzielne wpisy konfiguracyjne. Usługi (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`) akceptują opcjonalne pole `entry_id` wskazujące konkretną centralę.
+Wiele central Sinum można dodać jako oddzielne wpisy konfiguracyjne. Usługi (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`, `sinum.call_hub_function`) akceptują opcjonalne pole `entry_id` wskazujące konkretną centralę.
 
 Gdy aktywne są dwie lub więcej central, nazwy urządzeń automatycznie otrzymują prefiks z nazwą centrali (np. `tablica-wtp: Energy Meter 1`), aby zapobiec kolizjom. W instalacjach z jedną centralą nazwy są wyświetlane bez prefiksu.
 
@@ -153,13 +153,14 @@ Gdy aktywne są dwie lub więcej central, nazwy urządzeń automatycznie otrzymu
 
 ### `sinum.send_notification`
 
-Wysyła powiadomienie push przez centralę do aplikacji mobilnej Sinum.
+Wysyła powiadomienie push przez centralę do aplikacji mobilnej Sinum. Idzie przez [mostek Home Assistant](docs/bridge.pl.md), który integracja instaluje w centrali; `level` (`info`, `warning`, `error`) i `users` (identyfikatory użytkowników Sinum) są opcjonalne.
 
 ```yaml
 service: sinum.send_notification
 data:
   title: "Home Assistant"
   message: "Drzwi wejściowe otwarte od 10 minut."
+  level: warning
 ```
 
 ### `sinum.update_schedule`
@@ -187,6 +188,17 @@ data:
   mqtt_scene_id: 1    # ID sceny w centrali do nadpisania
   mqtt_client_id: 1   # ID klienta MQTT z web UI Sinum
   dry_run: false      # true = podgląd skryptu Lua bez wgrywania
+```
+
+### `sinum.call_hub_function`
+
+Uruchamia w centrali funkcję z rozszerzenia Lua `ha_functions` [mostka Home Assistant](docs/bridge.pl.md) (tylko administratorzy). Wynik widać w czujniku **Status** mostka. Są też `sinum.install_bridge` i `sinum.remove_bridge`.
+
+```yaml
+service: sinum.call_hub_function
+data:
+  function: ping
+  argument: "z Home Assistanta"
 ```
 
 ### `sinum.reboot_hub`

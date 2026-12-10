@@ -182,6 +182,7 @@ class TestNotifyEntity:
         from custom_components.sinum.notify import SinumNotifyEntity
 
         c = MagicMock()
+        c.bridge_device_id = None
         c.hub_info = {"name": "My Hub"}
         c.client = MagicMock()
         c.client.send_notification = AsyncMock()
@@ -197,6 +198,7 @@ class TestNotifyEntity:
         from custom_components.sinum.notify import SinumNotifyEntity
 
         c = MagicMock()
+        c.bridge_device_id = None
         c.hub_info = {}
         c.client = MagicMock()
         c.client.send_notification = AsyncMock()

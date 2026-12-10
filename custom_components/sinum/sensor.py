@@ -18,6 +18,7 @@ from .const import (
     WTYPE_TEMPERATURE_REGULATOR,
 )
 from .coordinator import SinumCoordinator
+from .sensor_bridge import build_bridge_sensors
 from .sensor_bus import (
     _SENTINEL_INT16,
     LORA_SENSORS,
@@ -235,6 +236,7 @@ async def async_setup_entry(
     entities.extend(build_slink_sensor_entities(coordinator, entry.entry_id))
     entities.extend(build_ocpp_sensor_entities(coordinator, entry.entry_id))
     entities.extend(build_video_sensors(coordinator, entry.entry_id))
+    entities.extend(build_bridge_sensors(coordinator, entry.entry_id))
     await _add_optional_sensors(coordinator, entities, entry.entry_id)
     _add_schedule_sensors(coordinator, entities, entry.entry_id)
     _add_automation_sensors(coordinator, entities, entry.entry_id)

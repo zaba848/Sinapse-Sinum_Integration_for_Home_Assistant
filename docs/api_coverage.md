@@ -15,6 +15,7 @@ Snapshot source: saved Swagger UI export from `https://apidocs.sinum.tech/`, ren
 | `/devices/ocpp`, `/parent-devices/ocpp` | EV chargers (connectors) and their charge points: sensors, charging and auto charge switches, connectivity |
 | `/devices/custom-device-module` | Module devices of the custom devices written in Lua: relays, dimmers, RGB, blinds, regulators, air conditioners, radiator actuators, valves, buttons, sensors, meters, batteries, inverters, heat pump and hot water (read-only) |
 | `/scenes` | Scene buttons and activation |
+| `/devices/virtual` (custom device `Home Assistant bridge`) | Created and updated by the integration: push notifications, hub events and calls into the user's Lua extension, see [bridge.md](bridge.md) |
 | `/system/reboot` | Hub restart: a button (disabled by default) and the `sinum.reboot_hub` service |
 | `/variables` | Numeric Lua environment variables |
 | `/schedules` | Thermal schedule sensors plus explicit `sinum.update_schedule` service |

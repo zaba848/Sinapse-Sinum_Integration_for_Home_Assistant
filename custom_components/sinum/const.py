@@ -224,6 +224,15 @@ ATTR_MQTT_DRY_RUN = "dry_run"
 SERVICE_RUN_SCENE = "run_scene"
 ATTR_RUN_SCENE_ID = "scene_id"
 SERVICE_REBOOT_HUB = "reboot_hub"
+SERVICE_CALL_HUB_FUNCTION = "call_hub_function"
+SERVICE_INSTALL_BRIDGE = "install_bridge"
+SERVICE_REMOVE_BRIDGE = "remove_bridge"
+ATTR_FUNCTION = "function"
+ATTR_ARGUMENT = "argument"
+ATTR_LEVEL = "level"
+ATTR_USERS = "users"
+NOTIFICATION_LEVELS = ("info", "warning", "error")
+BRIDGE_SERVICES = (SERVICE_CALL_HUB_FUNCTION, SERVICE_INSTALL_BRIDGE, SERVICE_REMOVE_BRIDGE)
 
 # ── Home Assistant bridge (a custom device the integration installs on the hub) ─────────────
 BRIDGE_UID = "ha-bridge"
@@ -235,3 +244,4 @@ BRIDGE_ELEMENT_EVENT = "event"
 BRIDGE_COMMAND_NOTIFY = "notify"
 BRIDGE_COMMAND_CALL = "call"
 BRIDGE_EXTENSION_NAME = "ha_functions"
+BRIDGE_EVENT_TYPE = "hub_event"

@@ -22,7 +22,15 @@ async def async_get_config_entry_diagnostics(
         **_bus_counts(coordinator),
         **_performance_metrics(coordinator),
         "mqtt_enabled": coordinator.mqtt_bridge is not None,
+        "bridge": _bridge_info(coordinator),
     }
+
+
+def _bridge_info(coordinator: Any) -> dict[str, Any]:
+    """Id and version of the Home Assistant bridge; hub scripts address it as virtual[<id>]."""
+    bridge_id = coordinator.bridge_device_id
+    installed = coordinator.virtual_devices.get(bridge_id) or {}
+    return {"device_id": bridge_id, "version": installed.get("integration_version")}
 
 
 def _redact_entry_data(data: dict[str, Any]) -> dict[str, Any]:
