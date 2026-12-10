@@ -15,11 +15,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import SinumClient
+from .bridge import ensure_bridge
 from .const import (
     AUTH_MODE_PASSWORD,
     AUTH_MODE_TOKEN,
     CONF_API_TOKEN,
     CONF_AUTH_MODE,
+    CONF_BRIDGE_ENABLED,
     CONF_MAX_CONCURRENT_REQUESTS,
     DEFAULT_MAX_CONCURRENT_REQUESTS,
     DEFAULT_SCAN_INTERVAL,
@@ -194,6 +196,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SinumConfigEntry) -> boo
     entry.runtime_data = coordinator
 
     _sync_entry_title(hass, entry, coordinator)
+    await ensure_bridge(coordinator, opts.get(CONF_BRIDGE_ENABLED, True))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await _start_realtime_bridge(hass, entry, coordinator, opts)
 

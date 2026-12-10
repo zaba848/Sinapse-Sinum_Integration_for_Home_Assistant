@@ -76,7 +76,8 @@
           "mqtt_client_id": "MQTT client ID (on hub)",
           "ws_enabled": "Enable WebSocket real-time transport",
           "ws_path": "WebSocket path",
-          "max_concurrent_requests": "Max concurrent requests to hub"
+          "max_concurrent_requests": "Max concurrent requests to hub",
+          "bridge_enabled": "Install the Home Assistant bridge on the hub"
         },
         "data_description": {
           "mqtt_enabled": "Requires the Lua bridge script on the hub and a working MQTT broker in Home Assistant.",
@@ -85,7 +86,8 @@
           "mqtt_client_id": "MQTT client index (1-based) configured in the Sinum hub under Settings → System → Integrations → MQTT client → Client list. The broker address must be set to your Home Assistant IP in the hub web UI.",
           "ws_enabled": "Connect via WebSocket for instant state updates without polling. Requires hub firmware that supports /api/v1/ws.",
           "ws_path": "Hub WebSocket endpoint path (default: /api/v1/ws).",
-          "max_concurrent_requests": "Lower default (2) is safest for small/embedded hub firmware. Increase if your hub handles parallel requests reliably, to speed up polling cycles."
+          "max_concurrent_requests": "Lower default (2) is safest for small/embedded hub firmware. Increase if your hub handles parallel requests reliably, to speed up polling cycles.",
+          "bridge_enabled": "Writes one custom device (\"Home Assistant bridge\") to the hub and keeps it up to date. It carries notifications to the hub, hub events back to Home Assistant, and calls into your ha_functions Lua extension. Turn it off to leave the hub untouched; an installed bridge stays until you delete it in the Sinum app."
         }
       }
     },
