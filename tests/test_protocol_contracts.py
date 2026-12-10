@@ -970,6 +970,38 @@ class TestHubSystemContracts:
         assert result is None
 
 
+class TestVirtualDeviceLifecycleContracts:
+    @pytest.mark.asyncio
+    async def test_create_virtual_device_posts_the_body_and_returns_the_device(self):
+        session = MagicMock(spec=aiohttp.ClientSession)
+        resp = _make_response(200, {"data": {"id": 93, "type": "custom_device"}})
+        session.request = AsyncMock(return_value=resp)
+        client = _make_client(session)
+
+        with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
+            created = await client.create_virtual_device({"type": "custom_device", "name": "x"})
+
+        call_args = session.request.await_args
+        assert call_args.args[0] == "POST"
+        assert call_args.args[1] == f"{BASE}/api/v1/devices/virtual"
+        assert call_args.kwargs["json"] == {"type": "custom_device", "name": "x"}
+        assert created == {"id": 93, "type": "custom_device"}
+
+    @pytest.mark.asyncio
+    async def test_delete_virtual_device_deletes_by_id(self):
+        session = MagicMock(spec=aiohttp.ClientSession)
+        resp = _make_response(200, {"data": [{"class": "virtual", "id": 93}]})
+        session.request = AsyncMock(return_value=resp)
+        client = _make_client(session)
+
+        with patch("custom_components.sinum.api.asyncio.timeout", _fake_timeout):
+            await client.delete_virtual_device(93)
+
+        call_args = session.request.await_args
+        assert call_args.args[0] == "DELETE"
+        assert call_args.args[1] == f"{BASE}/api/v1/devices/virtual/93"
+
+
 # ---------------------------------------------------------------------------
 # Notification API contracts
 # ---------------------------------------------------------------------------

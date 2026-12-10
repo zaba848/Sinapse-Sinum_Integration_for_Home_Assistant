@@ -109,6 +109,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.alarm_zones: dict[int, dict[str, Any]] = {}  # alarm_zone id → device dict
         self.mqtt_bridge: Any | None = None  # set by __init__ if MQTT enabled
         self.ws_bridge: Any | None = None  # set by lifecycle.start_ws_bridge if WS enabled
+        self.bridge_device_id: int | None = None  # set by bridge.ensure_bridge
         self.removed_ids: dict[str, frozenset[int]] = {}
         # Lightweight performance counters, surfaced via diagnostics.py.
         # Reset on integration reload — not persisted.

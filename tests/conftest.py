@@ -7,7 +7,7 @@ import sys
 import types
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, create_autospec
+from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
 
 import pytest
 
@@ -161,3 +161,14 @@ def fixture_mock_coordinator(mock_client: MagicMock) -> MagicMock:
     coordinator.get_motion_event = MagicMock(return_value=None)
     coordinator.dispatch_motion_detected = MagicMock()
     return coordinator
+
+
+@pytest.fixture(autouse=True)
+def _no_bridge_install():
+    """Setting up an entry must not try to write the bridge device through a mocked client.
+
+    Tests of the bridge itself import ``custom_components.sinum.bridge.ensure_bridge`` directly,
+    and tests of the setup order patch ``custom_components.sinum.ensure_bridge`` themselves.
+    """
+    with patch("custom_components.sinum.ensure_bridge", AsyncMock(return_value=None)):
+        yield

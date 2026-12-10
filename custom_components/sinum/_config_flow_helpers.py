@@ -18,6 +18,7 @@ from .const import (
     AUTH_MODE_TOKEN,
     CONF_API_TOKEN,
     CONF_AUTH_MODE,
+    CONF_BRIDGE_ENABLED,
     CONF_HOST,
     CONF_MAX_CONCURRENT_REQUESTS,
     CONF_MQTT_CLIENT_ID,
@@ -246,6 +247,10 @@ def _options_schema(option_value: Callable[[str, object], object]) -> vol.Schema
                 CONF_WS_PATH,
                 default=option_value(CONF_WS_PATH, DEFAULT_WS_PATH),
             ): str,
+            vol.Optional(
+                CONF_BRIDGE_ENABLED,
+                default=option_value(CONF_BRIDGE_ENABLED, True),
+            ): bool,
             vol.Optional(
                 CONF_MAX_CONCURRENT_REQUESTS,
                 default=option_value(CONF_MAX_CONCURRENT_REQUESTS, DEFAULT_MAX_CONCURRENT_REQUESTS),
