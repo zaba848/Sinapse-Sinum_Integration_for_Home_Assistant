@@ -191,7 +191,7 @@ data:
 
 ### `sinum.reboot_hub`
 
-Restarts the hub (`POST /system/reboot`). The hub is unreachable for about a minute and heating control pauses meanwhile; the integration reconnects by itself. The same action is available as the **Restart hub** button on the hub device, which is disabled by default (enable it in the entity settings).
+Restarts the hub (`POST /system/reboot`). The hub is unreachable for about a minute and heating control pauses meanwhile; the integration reconnects by itself. Only administrators can call it. The same action is available as the **Restart hub** button on the hub device, which is disabled by default (enable it in the entity settings).
 
 ```yaml
 service: sinum.reboot_hub
