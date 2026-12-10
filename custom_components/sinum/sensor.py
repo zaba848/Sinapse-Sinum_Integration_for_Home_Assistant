@@ -29,6 +29,7 @@ from .sensor_bus import (
     SinumSensorDescription,
     SinumTemperatureRegulatorSensor,
 )
+from .sensor_cdm_descriptions import CDM_TYPE_SENSORS
 from .sensor_energy_center import (
     SinumEnergyCenterFlowSensor,  # noqa: F401
     SinumEnergyCenterStatusSensor,
@@ -75,6 +76,9 @@ _WTP_NORMAL_SENSORS = tuple(d for d in WTP_SENSORS if d.source == "wtp")
 # Custom device module devices have the WTP property names; they read from their own store.
 _CDM_REGULATOR_SENSORS = tuple(replace(d, source=CDM_BUS) for d in _WTP_REGULATOR_SENSORS)
 _CDM_NORMAL_SENSORS = tuple(replace(d, source=CDM_BUS) for d in _WTP_NORMAL_SENSORS)
+# A module script exposes ``battery: 0`` on an air conditioner, which is mains powered.
+_CDM_MAINS_TYPES = frozenset({"air_conditioner"})
+_CDM_NORMAL_SENSORS_MAINS = tuple(d for d in _CDM_NORMAL_SENSORS if d.key != "battery")
 
 
 def _append_sinum_sensors(
@@ -132,6 +136,13 @@ def _add_wtp_sensors(
             entities.append(SinumButtonSensor(coordinator, device_id, entry_id, "wtp"))
 
 
+def _cdm_descriptions(device: dict) -> tuple:
+    """Generic WTP-style descriptions plus the ones of the device's own type."""
+    device_type = device.get("type", "")
+    generic = _CDM_NORMAL_SENSORS_MAINS if device_type in _CDM_MAINS_TYPES else _CDM_NORMAL_SENSORS
+    return generic + CDM_TYPE_SENSORS.get(device_type, ())
+
+
 def _add_cdm_sensors(
     coordinator: SinumCoordinator,
     entities: list[SensorEntity],
@@ -144,7 +155,7 @@ def _add_cdm_sensors(
             )
             continue
         _append_sinum_sensors(
-            coordinator, entities, entry_id, device_id, device, _CDM_NORMAL_SENSORS
+            coordinator, entities, entry_id, device_id, device, _cdm_descriptions(device)
         )
         if device.get("type") == WTYPE_BUTTON:
             entities.append(SinumButtonSensor(coordinator, device_id, entry_id, CDM_BUS))

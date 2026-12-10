@@ -425,6 +425,14 @@
           "face": "Twarz",
           "plate": "Tablica rejestracyjna"
         }
+      },
+      "thermal_demand": {
+        "name": "Zapotrzebowanie cieplne",
+        "state": {
+          "none": "Brak",
+          "heat": "Grzanie",
+          "cool": "Chłodzenie"
+        }
       }
     },
     "binary_sensor": {
