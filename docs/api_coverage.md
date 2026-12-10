@@ -124,9 +124,9 @@ This matrix details the implementation status and live-write validation scope fo
 | Endpoint | Method | Purpose | Status | Notes |
 |---|---|---|---|---|
 | `/api/v1/devices/ocpp` | GET | List chargers (connectors) | ✅ Implemented | Read on a charge point with two connectors (2026-12-10) |
-| `/api/v1/devices/ocpp/{id}/command/{command}` | POST | `start_charge`, `stop_charge` | ✅ Implemented | Switch; not exercised on hardware |
+| `/api/v1/devices/ocpp/{id}/command/{command}` | POST | `start_charge`, `stop_charge` | ✅ Implemented | Switch; accepted by a charger with no vehicle plugged in (no charge started) (2026-12-10) |
 | `/api/v1/parent-devices/ocpp` | GET | List charge points | ✅ Implemented | Connectivity, firmware, `auto_charge` |
-| `/api/v1/parent-devices/ocpp/{id}` | PATCH | Set `auto_charge` | ✅ Implemented | Switch; not exercised on hardware |
+| `/api/v1/parent-devices/ocpp/{id}` | PATCH | Set `auto_charge` | ✅ Implemented | Switch; written through Home Assistant and restored on a charge point (2026-12-10) |
 
 ### Devices — Custom device module
 

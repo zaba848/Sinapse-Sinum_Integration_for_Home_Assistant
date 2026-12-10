@@ -21,6 +21,10 @@ error) and restore the original state afterwards. Use a test hub.
     export SINUM_HIL_VIRTUAL_THERMOSTAT=<id>
     export SINUM_HIL_HEAT_PUMP_MANAGER=<id>   # virtual heat pump manager
     export SINUM_HIL_INTERCOM_RELAY=<id>      # relay of an intercom (video bus)
+    export SINUM_HIL_OCPP_CHARGER=<id>        # OCPP connector (car_charger) of a charge point
+
+The alarm scenarios need no id: they create a throw-away virtual alarm system with its own random
+PIN on the hub and delete it again (the PIN never appears in an assertion message).
     python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s -p no:randomly
 
 Set only the ids you want to exercise; the other scenarios are skipped.
@@ -30,12 +34,14 @@ from __future__ import annotations
 
 import asyncio
 import os
+import secrets
 import socket
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 
 import pytest
 import pytest_socket
+from homeassistant.components.alarm_control_panel import AlarmControlPanelEntityFeature
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -454,3 +460,165 @@ async def test_intercom_relay_and_only_real_cameras(live) -> None:
         if e.platform == DOMAIN and e.domain == "camera"
     ]
     assert len(registered) == len(cameras)
+
+
+# ---------------------------------------------------------------------------- alarm
+
+_ALARM_PARENTS = "/api/v1/parent-devices/alarm-system"
+_ARMED_STATES = {"arming", "armed_away"}
+
+
+def _random_code() -> str:
+    return "".join(secrets.choice("0123456789") for _ in range(6))
+
+
+async def _zone_of(client, parent_id: int) -> dict:
+    zones = [z for z in await client.get_alarm_devices() if z.get("parent_id") == parent_id]
+    assert zones, "the new alarm system has no zone"
+    return zones[0]
+
+
+async def _delete_alarm_system(client, parent_id: int, modification_code: str) -> None:
+    """Delete the throw-away system; the hub wants its modification code as ``pin_code``."""
+    await client._request(  # noqa: SLF001 - the client has no write method for alarm systems
+        "DELETE", f"{_ALARM_PARENTS}/{parent_id}", params={"pin_code": modification_code}
+    )
+
+
+@pytest.fixture
+async def alarm_zone(live) -> AsyncIterator[tuple]:
+    """A throw-away virtual alarm system with one zone, removed again after the test.
+
+    The hub is changed through the raw API (the integration only controls zones); the entry is
+    then reloaded so the new zone becomes an entity. Yields (hass, entry, zone id, main PIN).
+    """
+    hass, entry, client = live
+    main_pin, modification_code = _random_code(), _random_code()
+    parent_id = None
+    try:
+        parent = await client._request(  # noqa: SLF001
+            "POST",
+            _ALARM_PARENTS,
+            json={
+                "type": "virtual_alarm_system",
+                "name": "ZZ HA test alarm",
+                "main_pin_code": main_pin,
+                "modification_access_code": modification_code,
+                "pin_codes": [],
+                "associations": {"outputs": []},
+            },
+        )
+        parent_id = parent["id"]
+        await client._request(  # noqa: SLF001
+            "POST",
+            f"{_ALARM_PARENTS}/{parent_id}/command/add_zone",
+            json={"add_zone": {"name": "ZZ test zone"}},
+        )
+        zone = await _zone_of(client, parent_id)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        yield hass, entry, zone["id"], main_pin
+    finally:
+        if parent_id is not None:
+            await _delete_alarm_system(client, parent_id, modification_code)
+            left = [p for p in await client.get_alarm_devices() if p.get("parent_id") == parent_id]
+            assert not left, "the throw-away alarm zone is still on the hub"
+
+
+async def _zone_status(client, zone_id: int) -> str:
+    return (await client.get_alarm_device(zone_id))["zone_status"]
+
+
+async def test_alarm_arm_and_disarm_with_pin(alarm_zone) -> None:
+    """The panel offers Away only; arming and disarming need the PIN, and the hub checks it."""
+    hass, entry, zone_id, pin = alarm_zone
+    client = entry.runtime_data.client
+    entity = _entity_id(hass, entry, f"alarm_{zone_id}", "alarm_control_panel")
+    state = hass.states.get(entity)
+    assert state.state == "disarmed"
+    assert state.attributes["supported_features"] == AlarmControlPanelEntityFeature.ARM_AWAY
+    assert state.attributes["code_format"] == "number"
+
+    # no code: refused before anything is sent to the hub
+    with pytest.raises(HomeAssistantError):
+        await _call(hass, "alarm_control_panel", "alarm_arm_away", entity)
+    assert await _zone_status(client, zone_id) == "disarmed"
+
+    # a wrong code: the hub answers HTTP 200 and does not arm the zone, the panel says so
+    wrong = "".join(str((int(c) + 1) % 10) for c in pin)
+    with pytest.raises(HomeAssistantError, match="did not arm"):
+        await _call(hass, "alarm_control_panel", "alarm_arm_away", entity, code=wrong)
+    assert await _zone_status(client, zone_id) == "disarmed"
+    assert hass.states.get(entity).state == "disarmed"
+
+    # the right code: exit delay first (arming), then armed_away
+    await _call(hass, "alarm_control_panel", "alarm_arm_away", entity, code=pin)
+    assert hass.states.get(entity).state in _ARMED_STATES
+
+    async def armed() -> bool:
+        return await _zone_status(client, zone_id) == "armed"
+
+    assert await _until(armed, 60), "the zone did not finish its exit delay"
+    await _refresh(hass, entry)
+    assert hass.states.get(entity).state == "armed_away"
+
+    # disarming with a wrong code leaves the zone armed, the right one disarms it
+    with pytest.raises(HomeAssistantError, match="did not disarm"):
+        await _call(hass, "alarm_control_panel", "alarm_disarm", entity, code=wrong)
+    assert await _zone_status(client, zone_id) == "armed"
+    await _call(hass, "alarm_control_panel", "alarm_disarm", entity, code=pin)
+    assert await _zone_status(client, zone_id) == "disarmed"
+    assert hass.states.get(entity).state == "disarmed"
+
+
+# ---------------------------------------------------------------------------- OCPP charger
+
+
+async def _ocpp_auto_charge(client, parent_id: int) -> bool:
+    parents = await client._request("GET", f"/api/v1/parent-devices/ocpp/{parent_id}")  # noqa: SLF001
+    return bool(parents["auto_charge"])
+
+
+async def test_ocpp_auto_charge_setting(live) -> None:
+    """``auto_charge`` is a setting of the charge point (the parent), not of the connector.
+
+    One quick write on the one setting that moves nothing physical (no vehicle is started or
+    stopped, no card or tag is touched); the original value is put back afterwards.
+    """
+    hass, entry, client = live
+    charger = _device_id("OCPP_CHARGER")
+    entity = _entity_id(hass, entry, f"ocpp_{charger}_auto_charge", "switch")
+    parent_id = (await client.get_ocpp_device(charger))["parent_id"]
+    original = await _ocpp_auto_charge(client, parent_id)
+    assert hass.states.get(entity).state == ("on" if original else "off")
+    try:
+        await _call(hass, "switch", "turn_off" if original else "turn_on", entity)
+        assert await _ocpp_auto_charge(client, parent_id) is (not original)
+        assert hass.states.get(entity).state == ("off" if original else "on")
+    finally:
+        await client.patch_ocpp_parent(parent_id, {"auto_charge": original})
+    assert await _ocpp_auto_charge(client, parent_id) is original
+
+
+async def test_ocpp_start_and_stop_charge_commands(live) -> None:
+    """The hub accepts ``start_charge`` and ``stop_charge``; the switch follows ``connector_status``.
+
+    Without a vehicle plugged in the connector stays ``available``, so no charge starts and the
+    switch has to stay off: it shows what the connector does, not what was asked for.
+    """
+    hass, entry, client = live
+    charger = _device_id("OCPP_CHARGER")
+    entity = _entity_id(hass, entry, f"ocpp_{charger}_charging", "switch")
+    original = (await client.get_ocpp_device(charger))["connector_status"]
+    if original != "available":
+        pytest.skip(f"the connector is {original}: this scenario needs an idle connector")
+    try:
+        await _call(hass, "switch", "turn_on", entity)
+        await asyncio.sleep(2)
+        assert (await client.get_ocpp_device(charger))["connector_status"] == "available"
+        assert hass.states.get(entity).state == "off"
+    finally:
+        await _call(hass, "switch", "turn_off", entity)
+    await asyncio.sleep(2)
+    assert (await client.get_ocpp_device(charger))["connector_status"] == original
+    assert hass.states.get(entity).state == "off"
