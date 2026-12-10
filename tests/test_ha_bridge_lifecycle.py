@@ -28,6 +28,8 @@ def _coordinator(devices=None):
         }
     )
     c.client.patch_virtual_device = AsyncMock(return_value={})
+    c.client.delete_virtual_device = AsyncMock(return_value=None)
+    c.client.get_virtual_devices = AsyncMock(return_value=[])
     return c
 
 
@@ -111,3 +113,78 @@ class TestDisabledAndFailing:
         warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
         assert len(warnings) == 1
         assert "bridge" in warnings[0].getMessage()
+
+
+class TestStoreIsNotTheHubsWord:
+    """The coordinator keeps its old (empty) store when the device list fails; that is not "absent"."""
+
+    @pytest.mark.asyncio
+    async def test_a_failed_listing_creates_nothing(self, caplog):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(side_effect=SinumConnectionError("408"))
+        with caplog.at_level(logging.WARNING):
+            assert await ensure_bridge(coordinator, True) is None
+        coordinator.client.create_virtual_device.assert_not_awaited()
+        assert coordinator.bridge_device_id is None
+        assert "Could not check" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_a_bridge_the_store_missed_is_adopted_not_duplicated(self):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(return_value=[_installed()])
+        assert await ensure_bridge(coordinator, True) == 12
+        coordinator.client.create_virtual_device.assert_not_awaited()
+        assert coordinator.virtual_devices[12]["integration_uid"] == BRIDGE_UID
+
+    @pytest.mark.asyncio
+    async def test_an_adopted_old_bridge_is_still_updated(self):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(return_value=[_installed("0.1.0")])
+        assert await ensure_bridge(coordinator, True) == 12
+        coordinator.client.patch_virtual_device.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_the_store_is_trusted_when_it_has_the_bridge(self):
+        coordinator = _coordinator({12: _installed()})
+        await ensure_bridge(coordinator, True)
+        coordinator.client.get_virtual_devices.assert_not_awaited()
+
+
+class TestTwoInstancesInstallingTogether:
+    @staticmethod
+    def _listing(*ids):
+        return [{"id": i, "integration_uid": BRIDGE_UID} for i in ids]
+
+    @pytest.mark.asyncio
+    async def test_the_later_copy_is_removed_and_the_older_one_used(self):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(side_effect=[[], self._listing(12, 93)])
+        assert await ensure_bridge(coordinator, True) == 12
+        coordinator.client.delete_virtual_device.assert_awaited_once_with(93)
+        assert 93 not in coordinator.virtual_devices
+        assert coordinator.virtual_devices[12]["id"] == 12
+
+    @pytest.mark.asyncio
+    async def test_the_older_copy_keeps_its_own(self):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(side_effect=[[], self._listing(93, 120)])
+        assert await ensure_bridge(coordinator, True) == 93
+        coordinator.client.delete_virtual_device.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_failing_second_listing_keeps_what_was_created(self):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(
+            side_effect=[[], SinumConnectionError("503")]
+        )
+        assert await ensure_bridge(coordinator, True) == 93
+        coordinator.client.delete_virtual_device.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_failing_delete_still_uses_the_older_copy(self, caplog):
+        coordinator = _coordinator()
+        coordinator.client.get_virtual_devices = AsyncMock(side_effect=[[], self._listing(12, 93)])
+        coordinator.client.delete_virtual_device = AsyncMock(side_effect=SinumConnectionError("x"))
+        with caplog.at_level(logging.WARNING):
+            assert await ensure_bridge(coordinator, True) == 12
+        assert "duplicate" in caplog.text

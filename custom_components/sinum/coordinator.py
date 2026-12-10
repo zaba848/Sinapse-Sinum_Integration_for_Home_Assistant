@@ -13,7 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from ._bridge_model import set_element_value
+from ._bridge_model import find_bridge, set_element_value
 from ._bus_registry import BUS_REGISTRY, ROOM_CLASSIFIED_BUSES
 from ._coordinator_helpers import (
     _apply_optional_stores,
@@ -112,6 +112,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.mqtt_bridge: Any | None = None  # set by __init__ if MQTT enabled
         self.ws_bridge: Any | None = None  # set by lifecycle.start_ws_bridge if WS enabled
         self.bridge_device_id: int | None = None  # set by bridge.ensure_bridge
+        self.bridge_enabled = False  # the user wants the bridge; ensure_bridge sets it
         self._bridge_listeners: list[Callable[[str, str], None]] = []
         self.removed_ids: dict[str, frozenset[int]] = {}
         # Lightweight performance counters, surfaced via diagnostics.py.
@@ -266,8 +267,16 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         bus_ids = self._room_classified_bus_ids(rooms)
         stores = await self._finish_device_stores(bulk, rooms, bus_ids)
         self._apply_device_store_results(stores, prev_by_bus)
+        self._resync_bridge_id()
         self._inject_parent_models_for_buses(stores.wtp, stores.sbus, stores.lora)
         return self._coordinator_data_payload(stores)
+
+    def _resync_bridge_id(self) -> None:
+        """Follow the bridge on the hub: deleted in the app, or recreated under another id."""
+        if not self.bridge_enabled:
+            return
+        found = find_bridge(self.virtual_devices)
+        self.bridge_device_id = int(found["id"]) if found else None
 
     async def _fetch_metadata_raw(self) -> list[Any]:
         return await asyncio.gather(

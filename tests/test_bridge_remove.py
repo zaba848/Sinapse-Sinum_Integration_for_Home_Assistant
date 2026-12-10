@@ -10,6 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.sinum._bridge_model import set_element_value
 from custom_components.sinum.api import SinumConnectionError
 from custom_components.sinum.bridge import remove_bridge
+from custom_components.sinum.const import BRIDGE_UID
 
 
 def _coordinator(bridge_id=93):
@@ -27,6 +28,15 @@ async def test_deletes_the_device_and_clears_the_store():
     coordinator.client.delete_virtual_device.assert_awaited_once_with(93)
     assert coordinator.virtual_devices == {5: {"id": 5}}
     assert coordinator.bridge_device_id is None
+
+
+@pytest.mark.asyncio
+async def test_a_bridge_left_on_the_hub_by_the_off_option_is_found_by_its_uid():
+    coordinator = _coordinator(bridge_id=None)
+    coordinator.virtual_devices = {93: {"id": 93, "integration_uid": BRIDGE_UID}, 5: {"id": 5}}
+    assert await remove_bridge(coordinator) is True
+    coordinator.client.delete_virtual_device.assert_awaited_once_with(93)
+    assert 93 not in coordinator.virtual_devices
 
 
 @pytest.mark.asyncio

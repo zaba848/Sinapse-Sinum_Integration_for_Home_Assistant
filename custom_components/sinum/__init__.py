@@ -36,6 +36,9 @@ from .lifecycle import (
     cleanup_stale_entities as _cleanup_stale_entities,
 )
 from .lifecycle import (
+    remove_bridge_registry_entries,
+)
+from .lifecycle import (
     start_realtime_bridge as _start_realtime_bridge,
 )
 from .lifecycle import (
@@ -184,6 +187,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: SinumConfigEntry) -> b
     return True
 
 
+async def _setup_bridge(
+    hass: HomeAssistant, entry: SinumConfigEntry, coordinator: SinumCoordinator, enabled: bool
+) -> None:
+    await ensure_bridge(coordinator, enabled)
+    if not enabled:
+        remove_bridge_registry_entries(hass, entry.entry_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: SinumConfigEntry) -> bool:
     client = _build_client(hass, entry)
     await client.login()
@@ -196,7 +207,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SinumConfigEntry) -> boo
     entry.runtime_data = coordinator
 
     _sync_entry_title(hass, entry, coordinator)
-    await ensure_bridge(coordinator, opts.get(CONF_BRIDGE_ENABLED, True))
+    await _setup_bridge(hass, entry, coordinator, opts.get(CONF_BRIDGE_ENABLED, True))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await _start_realtime_bridge(hass, entry, coordinator, opts)
 

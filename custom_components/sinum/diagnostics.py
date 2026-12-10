@@ -139,13 +139,34 @@ def _redacted_entry(key: str, value: Any) -> Any:
     return "**REDACTED**" if _is_secret_key(str(key)) else _redact_secrets(value)
 
 
+def _code_placeholder(code: Any) -> Any:
+    return f"<omitted: {len(code)} characters>" if isinstance(code, str) else code
+
+
+def _omit_extension_code(extension: Any) -> Any:
+    if isinstance(extension, dict) and "script" in extension:
+        return {**extension, "script": _code_placeholder(extension["script"])}
+    return extension
+
+
+def _omit_user_code(device: dict[str, Any]) -> dict[str, Any]:
+    """Lua of custom devices and their extensions stays out: it may hold URLs, keys or PINs."""
+    omitted = dict(device)
+    if "lua" in omitted:
+        omitted["lua"] = _code_placeholder(omitted["lua"])
+    extensions = omitted.get("lua_extensions")
+    if isinstance(extensions, list):
+        omitted["lua_extensions"] = [_omit_extension_code(e) for e in extensions]
+    return omitted
+
+
 def _sanitize_device(device: dict[str, Any]) -> dict[str, Any]:
-    """Remove the coordinator's internal helper keys and redact credential-like values.
+    """Remove the coordinator's internal helper keys, user Lua and credential-like values.
 
     Devices of the custom device module and the other optional buses are defined by user
     scripts, so a credential-like key cannot be ruled out even though the documented schemas
     carry none.
     """
     kept = {k: v for k, v in device.items() if not k.startswith("_")}
-    redacted: dict[str, Any] = _redact_secrets(kept)
+    redacted: dict[str, Any] = _redact_secrets(_omit_user_code(kept))
     return redacted
