@@ -30,6 +30,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 ### Documentation
 - `docs/development.pl.md` has the hardware testing section again, so it matches `docs/development.md`; both point at the scripts that exist today, and the README no longer hardcodes a Homebrew path for `ruff` and `mypy`.
 
+### Fixed
+- **Parent devices with the same id in different classes showed each other's state.** `/parent-devices` lists the parents of every bus and an id is unique only within one class, but the connectivity sensor, the problem sensor and the firmware update entity of a parent looked it up by id alone, so the first parent with that id won. On a hub with an alarm system and a video parent both with id 1, the video parent's connectivity sensor showed `off` while it was online (found on a lab board through the live Home Assistant). They now match class and id, like the alarm panel and the OCPP charge point already did.
+
 ## [0.9.0] — 2026-12-10
 
 The custom device module bus (devices written in Lua in the Sinum app) with entities for every type of the API, backlight settings and light effects for WTP and SBUS devices, and fixes for the alarm panel, the Configure and Reconfigure dialogs and the OCPP auto charge switch. Adds `AGENTS.md`, a guide for coding agents.

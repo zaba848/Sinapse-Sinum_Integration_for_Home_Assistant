@@ -312,3 +312,41 @@ class TestBinarySensorStoreRouting:
         )
         entity = SinumBinarySensor(coordinator, 1, desc, "entry")
         assert entity.is_on is None
+
+
+class TestParentsWithTheSameIdInOtherClasses:
+    """/parent-devices lists the parents of every bus and an id is unique only within one class."""
+
+    ALARM = {
+        "id": 1,
+        "class": "alarm_system_parent_device",
+        "name": "Sat",
+        "status": "offline",
+        "has_messages": True,
+    }
+    VIDEO = {
+        "id": 1,
+        "class": "video_parent_device",
+        "name": "Cam",
+        "status": "online",
+        "has_messages": False,
+    }
+
+    def _coordinator(self):
+        coordinator = MagicMock()
+        coordinator.parent_devices = [self.ALARM, self.VIDEO]
+        return coordinator
+
+    def test_online_sensor_reads_its_own_class(self):
+        coordinator = self._coordinator()
+        video = SinumParentOnlineSensor(coordinator, self.VIDEO, "e")
+        alarm = SinumParentOnlineSensor(coordinator, self.ALARM, "e")
+        assert video.is_on is True
+        assert alarm.is_on is False
+
+    def test_problem_sensor_reads_its_own_class(self):
+        coordinator = self._coordinator()
+        video = SinumParentErrorSensor(coordinator, self.VIDEO, "e")
+        alarm = SinumParentErrorSensor(coordinator, self.ALARM, "e")
+        assert video.is_on is False
+        assert alarm.is_on is True

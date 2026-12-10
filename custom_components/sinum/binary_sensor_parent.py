@@ -9,6 +9,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._parent_helpers import find_parent
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator, hub_prefixed_name
 
@@ -31,6 +32,7 @@ class SinumParentOnlineSensor(CoordinatorEntity[SinumCoordinator], BinarySensorE
         super().__init__(coordinator)
         self._parent_id = parent.get("id")
         parent_class = parent.get("class", "device")
+        self._parent_class = parent_class
         unique_key = f"{entry_id}_parent_{parent_class}_{self._parent_id}"
         self._attr_unique_id = unique_key
         label = parent.get("name") or f"{parent_class} {self._parent_id}"
@@ -43,10 +45,8 @@ class SinumParentOnlineSensor(CoordinatorEntity[SinumCoordinator], BinarySensorE
         )
 
     def _current(self) -> dict[str, Any]:
-        for p in self.coordinator.parent_devices:
-            if p.get("id") == self._parent_id:
-                return p
-        return {}
+        found = find_parent(self.coordinator.parent_devices, self._parent_class, self._parent_id)
+        return found or {}
 
     @property
     def is_on(self) -> bool | None:
@@ -86,6 +86,7 @@ class SinumParentErrorSensor(CoordinatorEntity[SinumCoordinator], BinarySensorEn
         super().__init__(coordinator)
         self._parent_id = parent.get("id")
         parent_class = parent.get("class", "device")
+        self._parent_class = parent_class
         unique_key = f"{entry_id}_parent_{parent_class}_{self._parent_id}_problem"
         self._attr_unique_id = unique_key
         label = parent.get("name") or f"{parent_class} {self._parent_id}"
@@ -98,10 +99,8 @@ class SinumParentErrorSensor(CoordinatorEntity[SinumCoordinator], BinarySensorEn
         )
 
     def _current(self) -> dict[str, Any]:
-        for p in self.coordinator.parent_devices:
-            if p.get("id") == self._parent_id:
-                return p
-        return {}
+        found = find_parent(self.coordinator.parent_devices, self._parent_class, self._parent_id)
+        return found or {}
 
     @property
     def is_on(self) -> bool | None:
