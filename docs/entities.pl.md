@@ -478,9 +478,23 @@ Urządzenia modułu urządzeń własnych (`/devices/custom-device-module`, pisan
 | `rgb_controller` | światło z kolorem, temperaturą bieli, jasnością i animacjami sterownika jako efektami (udokumentowane komendy urządzenia) |
 | `blind_controller` | roleta z pozycją i pochyleniem (udokumentowane komendy urządzenia) |
 | `temperature_regulator` | climate; temperatura docelowa i czujnik binarny `target_reached` |
-| `temperature_sensor`, `humidity_sensor`, `light_sensor`, `co2_sensor`, `pressure_sensor`, `iaq_sensor` | czujniki (oraz bateria i sygnał, gdy są zgłaszane) |
+| `air_conditioner` | climate: włączony/wyłączony, tryb (`automatic` = grzanie/chłodzenie, `cooling`, `heating`, `fan`, `drying`), temperatura docelowa, prędkość wentylatora i wahanie pionowe/poziome, każde oferowane tylko wtedy, gdy urządzenie podaje wybór. `eco` i `ion` nie mają odpowiednika w Home Assistant: nie są oferowane, a bieżący tryb zostaje czytelny w atrybucie `mode` |
+| `temperature_sensor`, `humidity_sensor`, `light_sensor`, `co2_sensor`, `pressure_sensor`, `iaq_sensor`, `aq_sensor` | czujniki (oraz bateria i sygnał, gdy są zgłaszane; klimatyzator zgłasza `battery: 0` i nie dostaje czujnika baterii) |
 | `two_state_input_sensor`, `motion_sensor`, `flood_sensor`, `smoke_sensor`, `opening_sensor` | czujniki binarne (zwykły boolean na typ) |
 | `analog_output` | liczba |
+| `analog_input` | czujnik w jednostce urządzenia i diagnostyczny czujnik binarny `value_valid` |
+| `radiator_actuator` | liczba dla otwarcia zaworu w granicach `opening_minimum`–`opening_maximum` (PATCH `opening`) |
+| `common_valve` | przełącznik dla `enabled` (PATCH), `blockade` jako atrybut |
+| `button` | encja zdarzenia (`pressed`, z akcją i liczbą przycisków) oraz czujnik ostatniej akcji |
+| `energy_meter` | moc czynna łączna (W) i energia łączna (Wh) |
+| `battery` | stan naładowania, moc ładowania, energia naładowana i rozładowana dziś |
+| `inverter` | moc PV, moc oddawana do sieci, energia wyprodukowana |
+| `car_charger` | moc ładowania i energia naładowana |
+| `water_meter`, `gas_meter`, `heat_meter` | czujniki objętości i przepływu; licznik ciepła dodaje temperaturę zasilania i powrotu (jego energię czyta wspólny opis) |
+| `heat_pump` | zapotrzebowanie cieplne (`none`, `heat`, `cool`), temperatury, `electric_heater_active` i diagnostyczny czujnik binarny `enabled`. Tylko odczyt: bez encji climate, bo API nie ma udokumentowanego zapisu sprawdzonego na sprzęcie |
+| `common_dhw_main` | temperatury i czujnik binarny `heat_demand`, tylko odczyt z tego samego powodu |
+
+Jednostki wg API: moc w mW, energia w Wh, objętości i przepływy w 0,01 m³ i 0,01 m³/h, temperatury w 0,1 °C; czujniki je przeliczają. Zapis sprawdzono na centrali testowej dla klimatyzatora (`state`, `mode`, `fan_speed`, razem i osobno) i siłownika grzejnikowego (`opening`); każdą wartość przywrócono.
 
 Diagnostyka wymienia urządzenia pod `cdm_devices`; wartości pod kluczami podobnymi do poświadczeń są zasłaniane na każdej głębokości.
 

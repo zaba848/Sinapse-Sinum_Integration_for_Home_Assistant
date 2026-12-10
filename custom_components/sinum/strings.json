@@ -138,6 +138,44 @@
       },
       "heat_pump_manager": {
         "name": "Heat Pump"
+      },
+      "air_conditioner": {
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "automatic": "Automatic",
+              "low": "Low",
+              "low_medium": "Low to medium",
+              "medium": "Medium",
+              "medium_high": "Medium to high",
+              "high": "High",
+              "turbo": "Turbo",
+              "silent": "Silent"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "stopped": "Stopped",
+              "full_swing": "Full swing",
+              "fixed_top": "Fixed top",
+              "fixed_top_center": "Fixed upper middle",
+              "fixed_center": "Fixed middle",
+              "fixed_bottom_center": "Fixed lower middle",
+              "fixed_bottom": "Fixed bottom"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "stopped": "Stopped",
+              "full_swing": "Full swing",
+              "fixed_left": "Fixed left",
+              "fixed_left_center": "Fixed left of middle",
+              "fixed_center": "Fixed middle",
+              "fixed_right_center": "Fixed right of middle",
+              "fixed_right": "Fixed right"
+            }
+          }
+        }
       }
     },
     "sensor": {
@@ -495,6 +533,18 @@
       },
       "nvr_detection_plate": {
         "name": "License plate"
+      },
+      "electric_heater_active": {
+        "name": "Electric heater active"
+      },
+      "enabled": {
+        "name": "Enabled"
+      },
+      "heat_demand": {
+        "name": "Heat demand"
+      },
+      "value_valid": {
+        "name": "Value valid"
       }
     },
     "switch": {
@@ -549,6 +599,9 @@
     "number": {
       "backlight_brightness": {
         "name": "Backlight brightness"
+      },
+      "valve_opening": {
+        "name": "Valve opening"
       }
     }
   },

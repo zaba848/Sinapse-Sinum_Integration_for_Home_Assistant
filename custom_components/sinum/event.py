@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
-from ._bus_registry import bus_label
+from ._bus_registry import CDM_BUS, bus_label
 from ._bus_registry import bus_store as _shared_bus_store
 from .const import DOMAIN, MANUFACTURER, STYPE_BUTTON, WTYPE_BUTTON
 from .coordinator import SinumCoordinator, hub_prefixed_name
@@ -85,6 +85,14 @@ async def async_setup_entry(
         coordinator.sbus_devices,
         STYPE_BUTTON,
         "sbus",
+    )
+    _add_button_events(
+        coordinator,
+        entry.entry_id,
+        entities,
+        coordinator.cdm_devices,
+        WTYPE_BUTTON,
+        CDM_BUS,
     )
 
     # Add motion event entities for video cameras

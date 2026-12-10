@@ -138,6 +138,44 @@
       },
       "heat_pump_manager": {
         "name": "Pompa ciepła"
+      },
+      "air_conditioner": {
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "automatic": "Automatyczny",
+              "low": "Niski",
+              "low_medium": "Niski do średniego",
+              "medium": "Średni",
+              "medium_high": "Średni do wysokiego",
+              "high": "Wysoki",
+              "turbo": "Turbo",
+              "silent": "Cichy"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "stopped": "Zatrzymane",
+              "full_swing": "Pełne wahanie",
+              "fixed_top": "Stałe: góra",
+              "fixed_top_center": "Stałe: górny środek",
+              "fixed_center": "Stałe: środek",
+              "fixed_bottom_center": "Stałe: dolny środek",
+              "fixed_bottom": "Stałe: dół"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "stopped": "Zatrzymane",
+              "full_swing": "Pełne wahanie",
+              "fixed_left": "Stałe: lewo",
+              "fixed_left_center": "Stałe: lewy środek",
+              "fixed_center": "Stałe: środek",
+              "fixed_right_center": "Stałe: prawy środek",
+              "fixed_right": "Stałe: prawo"
+            }
+          }
+        }
       }
     },
     "sensor": {
@@ -495,6 +533,18 @@
       },
       "nvr_detection_plate": {
         "name": "Tablica rejestracyjna"
+      },
+      "electric_heater_active": {
+        "name": "Grzałka elektryczna włączona"
+      },
+      "enabled": {
+        "name": "Włączony"
+      },
+      "heat_demand": {
+        "name": "Zapotrzebowanie na ciepło"
+      },
+      "value_valid": {
+        "name": "Wartość ważna"
       }
     },
     "switch": {
@@ -549,6 +599,9 @@
     "number": {
       "backlight_brightness": {
         "name": "Jasność podświetlenia"
+      },
+      "valve_opening": {
+        "name": "Otwarcie zaworu"
       }
     }
   },

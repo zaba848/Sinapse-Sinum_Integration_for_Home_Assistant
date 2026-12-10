@@ -93,6 +93,8 @@ def _slink_switch_entity(
 def _cdm_switch_entity(
     coordinator: SinumCoordinator, device_id: int, entry_id: str, device: dict[str, Any]
 ) -> SwitchEntity | None:
+    if device.get("type") == STYPE_COMMON_VALVE:
+        return SinumCommonValveSwitch(coordinator, device_id, entry_id, CDM_BUS)
     if device.get("type") != WTYPE_RELAY:
         return None
     return SinumBusRelaySwitch(coordinator, device_id, entry_id, CDM_BUS)
