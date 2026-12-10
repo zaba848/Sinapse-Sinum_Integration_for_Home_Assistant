@@ -245,11 +245,12 @@ Takie same funkcje jak roleta WTP. Stan jest `unknown`, a pozycja `None` gdy bra
 - **Tryb koloru**: `HS` dla koloru, `COLOR_TEMP` dla temperatury barwowej
 - **Taśmy bez białych diod** (`led_strip_type` `rgb`): temperatura barwowa jest mieszana z czerwonego, zielonego i niebieskiego i wysyłana jako `set_color`
 - **Kolejność komend**: włączenie (gdy wyłączony), potem kolor albo temperatura, na końcu jasność
+- **Efekty**: animacje użytkownika sterownika (`animations`, tworzone w aplikacji Sinum) są efektami światła, pod swoimi nazwami, plus `off`. Wybór wysyła `activate_animation {"id": n}`; `off` wysyła `stop_animation` i centralka wraca do poprzedniego trybu. Kolor wysłany razem z efektem jest pomijany, bo zakończyłby animację. Sprawdzone na sprzęcie (sterowniki WTP i SBUS, firmware 1.26.0)
 
 ### Sterownik RGB — SBUS (`rgb_controller`)
 
 - **Funkcje**: włącz/wyłącz, jasność, kolor RGB, temperatura barwowa
-- **Sterowanie**: te same udokumentowane komendy co w sterowniku WTP, `POST /devices/sbus/{id}/command/{komenda}`
+- **Sterowanie**: te same udokumentowane komendy co w sterowniku WTP, `POST /devices/sbus/{id}/command/{komenda}`, i te same efekty
 - **Aktualizacja**: wersje do 0.8.3 sterowały sterownikami RGB SBUS przez trwałą scenę Lua o nazwie `_ha_rgb_sbus_{id}`. Integracja już ich nie używa ani nie usuwa; jeśli nie są potrzebne, usuń je w aplikacji Sinum
 
 ### Podświetlenie przycisku (`button`)

@@ -28,6 +28,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 - **Alarm zones showed `disarmed` during the whole exit delay.** After `arm` the hub reports `zone_status: exit_time` (checked on a throw-away virtual alarm system on a lab board) and the entity mapped every status except `armed` to disarmed. `exit_time` is now `arming`, `entry_time` is `pending`, and `violated`, `fire`, `emergency` and `flooding` are `triggered`.
 - **Reconfigure could not be submitted for an entry without a saved WebSocket path** (most entries): the field defaulted to `None`, which the form rejected (`expected str`). It now defaults to the standard path `/api/v1/ws`.
 
+### Added
+- **Effects on WTP and SBUS RGB controllers.** The user animations of a controller are listed as light effects (plus `off`); choosing one sends `activate_animation`, `off` sends `stop_animation`. Checked on a lab WTP controller: the hub set `active_animation` and `color_mode: animation`, and returned to `temperature` after `stop_animation`.
+
 ### Removed
 - **ARM_HOME and ARM_NIGHT on alarm zones.** The hub has one arm command: `arm` takes only the PIN. The integration added a `mode` key the API does not define; a lab board accepted it (HTTP 200) and armed the zone exactly as without it, so the Home and Night buttons did the same as Away. The panel now offers Away only and sends just the PIN. Satel zones have a separate `arm_in_mode` command (modes 0 to 3) that this integration does not use.
 
