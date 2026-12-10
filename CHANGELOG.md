@@ -23,6 +23,12 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-10
+
+The custom device module bus (devices written in Lua in the Sinum app) with entities for every type of the API, backlight settings and light effects for WTP and SBUS devices, and fixes for the alarm panel, the Configure and Reconfigure dialogs and the OCPP auto charge switch. Adds `AGENTS.md`, a guide for coding agents.
+
+_Tests:_ 2417 passing, 23 skipped (the opt-in live suite among them), 100% coverage on Home Assistant 2026.2.3 and 2026.6.4.
+
 ### Fixed
 - **A wrong alarm PIN looked like nothing happened.** A virtual alarm system answers `arm` and `disarm` with HTTP 200 whatever the PIN and leaves the zone as it was (checked on a lab board with a throw-away alarm system), so Home Assistant showed no error. The panel now compares the zone after the command with what was asked for and raises "The hub did not arm the alarm: check the PIN code" (or disarm). Satel zones follow their panel and may lag behind the answer, so they are not judged this way.
 - **The auto charge switch of an OCPP charger was missing on hubs that have other parent devices.** `/parent-devices` lists the parents of every bus and an id is unique only within a class; the charge point was looked up by id alone and could be the parent of another bus (an alarm system, a module, a WTP device). It is now matched by class `ocpp_parent_device` and id. Found by writing the switch on a lab charger.
