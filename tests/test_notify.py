@@ -96,7 +96,7 @@ class TestSinumNotifySendMessage:
         coordinator.client.send_notification = AsyncMock(
             side_effect=SinumNotSupportedError("not supported")
         )
-        with pytest.raises(HomeAssistantError, match="not support"):
+        with pytest.raises(HomeAssistantError, match="no REST endpoint for push.*install_bridge"):
             await entity.async_send_message("msg")
 
     @pytest.mark.asyncio

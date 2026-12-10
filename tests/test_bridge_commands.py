@@ -68,11 +68,14 @@ class TestNotificationWithoutTheBridge:
         coordinator.client.command_device.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_hub_without_the_endpoint_gets_the_old_message(self):
+    async def test_hub_without_the_endpoint_points_at_the_bridge(self):
+        # firmware 1.26 has no REST push endpoint but can push through the bridge, so "this hub
+        # does not support push notifications" would be wrong there
         coordinator = _coordinator(bridge_id=None)
         coordinator.client.send_notification = AsyncMock(side_effect=SinumNotSupportedError("404"))
-        with pytest.raises(HomeAssistantError, match="does not support push notifications"):
+        with pytest.raises(HomeAssistantError, match="sinum.install_bridge") as caught:
             await send_hub_notification(coordinator, "t", "m")
+        assert "does not support push" not in str(caught.value)
 
 
 class TestCallHubFunction:
