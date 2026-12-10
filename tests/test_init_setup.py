@@ -926,7 +926,7 @@ class TestNotificationServiceErrors:
         ):
             await async_setup_entry(hass, entry)
 
-        with pytest.raises(HomeAssistantError, match="does not support push notifications"):
+        with pytest.raises(HomeAssistantError, match="no REST endpoint for push notifications"):
             await hass.services.async_call(
                 DOMAIN,
                 SERVICE_SEND_NOTIFICATION,

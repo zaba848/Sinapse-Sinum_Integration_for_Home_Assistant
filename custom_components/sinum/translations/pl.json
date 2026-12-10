@@ -662,7 +662,11 @@
         },
         "users": {
           "name": "Użytkownicy",
-          "description": "Identyfikatory użytkowników Sinum, którzy dostaną powiadomienie; wszyscy, gdy puste. Działa, gdy w centrali jest zainstalowany mostek Home Assistant."
+          "description": "Identyfikatory użytkowników Sinum, którzy dostaną powiadomienie; wszyscy, gdy puste. Wymaga mostka Home Assistant w centrali: bez niego wywołanie z użytkownikami kończy się błędem, zamiast trafić do wszystkich. Identyfikatory należą do jednej centrali, więc przy kilku centralach podaj też ID wpisu konfiguracji."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "Wysyła tylko przez tę centralę. Bez niego powiadomienie idzie przez każdą załadowaną centralę Sinum."
         }
       }
     },

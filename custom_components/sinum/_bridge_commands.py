@@ -40,7 +40,9 @@ async def _send_over_rest(client: SinumClient, title: str, message: str) -> None
         await client.send_notification(title=title, message=message)
     except SinumNotSupportedError as err:
         raise HomeAssistantError(
-            "This Sinum hub model does not support push notifications"
+            "This hub has no REST endpoint for push notifications; firmware 1.26 sends them "
+            "through the Home Assistant bridge (turn it on in the options or call "
+            "sinum.install_bridge)"
         ) from err
 
 

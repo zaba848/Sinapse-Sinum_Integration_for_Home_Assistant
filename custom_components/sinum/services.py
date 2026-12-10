@@ -53,6 +53,7 @@ DATA_COORDINATORS = "coordinators"
 
 NOTIFY_SCHEMA = vol.Schema(
     {
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
         vol.Required(ATTR_NOTIFICATION_TITLE): cv.string,
         vol.Required(ATTR_NOTIFICATION_MESSAGE): cv.string,
         vol.Optional(ATTR_LEVEL, default="info"): vol.In(NOTIFICATION_LEVELS),
@@ -115,6 +116,13 @@ def select_coordinator(hass: HomeAssistant, entry_id: str | None) -> SinumCoordi
     return coordinator
 
 
+def notification_targets(hass: HomeAssistant, entry_id: str | None) -> list[SinumCoordinator]:
+    """Every loaded hub, or only the one the call names (Sinum user ids belong to one hub)."""
+    if not entry_id:
+        return list(coordinators(hass).values())
+    return [select_coordinator(hass, entry_id)]
+
+
 def merge_schedule(
     coordinator: SinumCoordinator,
     schedule_id: int,
@@ -173,7 +181,7 @@ def register_services(hass: HomeAssistant) -> None:
                     level=call.data[ATTR_LEVEL],
                     users=call.data.get(ATTR_USERS),
                 )
-                for coordinator in coordinators(hass).values()
+                for coordinator in notification_targets(hass, call.data.get(ATTR_ENTRY_ID))
             )
         )
 

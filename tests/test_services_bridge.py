@@ -119,6 +119,45 @@ class TestSendNotification:
         client.send_notification.assert_awaited_once_with(title="T", message="M")
         client.command_device.assert_not_awaited()
 
+    @pytest.mark.asyncio
+    async def test_without_entry_id_every_hub_gets_it(self, hass):
+        a, ca, cla = _entry("hub_a")
+        b, cb, clb = _entry("hub_b", bridge_id=94)
+        await _setup(hass, (a, ca, cla), (b, cb, clb))
+        await hass.services.async_call(
+            DOMAIN, SERVICE_SEND_NOTIFICATION, {"title": "T", "message": "M"}, blocking=True
+        )
+        cla.command_device.assert_awaited_once()
+        clb.command_device.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_entry_id_sends_through_that_hub_only(self, hass):
+        # user ids belong to one hub, so a message for chosen users must be able to name it
+        a, ca, cla = _entry("hub_a")
+        b, cb, clb = _entry("hub_b", bridge_id=94)
+        await _setup(hass, (a, ca, cla), (b, cb, clb))
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_SEND_NOTIFICATION,
+            {"title": "T", "message": "M", "users": [1], ATTR_ENTRY_ID: "hub_b"},
+            blocking=True,
+        )
+        cla.command_device.assert_not_awaited()
+        assert _payload(clb)[1]["users"] == [1]
+
+    @pytest.mark.asyncio
+    async def test_an_entry_id_that_is_not_loaded_is_an_error(self, hass):
+        entry, coordinator, client = _entry()
+        await _setup(hass, (entry, coordinator, client))
+        with pytest.raises(HomeAssistantError, match="not loaded"):
+            await hass.services.async_call(
+                DOMAIN,
+                SERVICE_SEND_NOTIFICATION,
+                {"title": "T", "message": "M", ATTR_ENTRY_ID: "nope"},
+                blocking=True,
+            )
+        client.command_device.assert_not_awaited()
+
 
 class TestCallHubFunction:
     @pytest.mark.asyncio
