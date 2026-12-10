@@ -10,6 +10,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
 
 from ._hub_commands import reboot_hub
 from .api import SinumClient, SinumNotSupportedError
@@ -131,10 +132,15 @@ def _register_service_if_missing(
     service: str,
     handler: Any,
     schema: vol.Schema,
+    *,
+    admin: bool = False,
 ) -> None:
     if hass.services.has_service(DOMAIN, service):
         return
-    hass.services.async_register(DOMAIN, service, handler, schema=schema)
+    if admin:
+        async_register_admin_service(hass, DOMAIN, service, handler, schema=schema)
+    else:
+        hass.services.async_register(DOMAIN, service, handler, schema=schema)
 
 
 def _make_reboot_hub_handler(hass: HomeAssistant) -> Any:
@@ -242,6 +248,7 @@ def register_services(hass: HomeAssistant) -> None:
         SERVICE_REBOOT_HUB,
         _make_reboot_hub_handler(hass),
         REBOOT_HUB_SCHEMA,
+        admin=True,
     )
 
 

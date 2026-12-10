@@ -191,7 +191,7 @@ data:
 
 ### `sinum.reboot_hub`
 
-Restartuje centralę (`POST /system/reboot`). Centrala jest niedostępna przez około minutę, a sterowanie ogrzewaniem jest w tym czasie wstrzymane; integracja łączy się ponownie sama. To samo robi przycisk **Restart centrali** na urządzeniu centrali; jest domyślnie wyłączony (włącz go w ustawieniach encji).
+Restartuje centralę (`POST /system/reboot`). Centrala jest niedostępna przez około minutę, a sterowanie ogrzewaniem jest w tym czasie wstrzymane; integracja łączy się ponownie sama. Usługę mogą wywołać tylko administratorzy. To samo robi przycisk **Restart centrali** na urządzeniu centrali; jest domyślnie wyłączony (włącz go w ustawieniach encji).
 
 ```yaml
 service: sinum.reboot_hub
