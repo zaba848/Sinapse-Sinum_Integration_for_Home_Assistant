@@ -226,13 +226,13 @@ python3 -m pytest -q
 python3 -m pytest -q tests/test_code_quality.py
 
 # Ruff style checks
-/opt/homebrew/bin/ruff check custom_components/
+ruff check custom_components/
 
 # No uncommitted formatting issues
-/opt/homebrew/bin/ruff format --check custom_components/
+ruff format --check custom_components/
 
 # Type safety (Python 3.9+ compatible)
-/opt/homebrew/bin/mypy custom_components/sinum/ \
+mypy custom_components/sinum/ \
   --ignore-missing-imports --no-site-packages
 
 # No credentials in staged commits
