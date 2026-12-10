@@ -241,16 +241,16 @@ Takie same funkcje jak roleta WTP. Stan jest `unknown`, a pozycja `None` gdy bra
 ### Sterownik RGB — WTP (`rgb_controller`)
 
 - **Funkcje**: włącz/wyłącz, jasność, kolor RGB, temperatura barwowa
-- **Sterowanie**: REST PATCH
+- **Sterowanie**: udokumentowane komendy urządzenia, `POST /devices/wtp/{id}/command/{komenda}` z `set_color`, `set_brightness`, `set_temperature`, `turn_on`, `turn_off`. `led_color`, `brightness`, `white_temperature` i `color_mode` są wyjściami tylko do odczytu; PATCH ogólnej właściwości `color` zmienia tylko kolor widżetu urządzenia w aplikacji Sinum i nie rusza diody (sprawdzone na sprzęcie, firmware 1.26.0-alpha.9)
 - **Tryb koloru**: `HS` dla koloru, `COLOR_TEMP` dla temperatury barwowej
-- **Ograniczenie**: w trybie temperatury barwowej firmware centrali ignoruje wartości koloru; działa tylko `color_temp_kelvin`
+- **Taśmy bez białych diod** (`led_strip_type` `rgb`): temperatura barwowa jest mieszana z czerwonego, zielonego i niebieskiego i wysyłana jako `set_color`
+- **Kolejność komend**: włączenie (gdy wyłączony), potem kolor albo temperatura, na końcu jasność
 
 ### Sterownik RGB — SBUS (`rgb_controller`)
 
 - **Funkcje**: włącz/wyłącz, jasność, kolor RGB, temperatura barwowa
-- **Sterowanie**: scena Lua centrali — każda encja RGB SBUS używa dedykowanej trwałej sceny o nazwie `_ha_rgb_sbus_{id}`
-- **Sekwencja komend**: GET/POST do find-or-create sceny → PATCH kodu Lua sceny → POST `/activate`
-- **Ważne**: `set_color` jest wysyłane przed `set_brightness` — firmware resetuje jasność przy zmianie koloru
+- **Sterowanie**: te same udokumentowane komendy co w sterowniku WTP, `POST /devices/sbus/{id}/command/{komenda}`
+- **Aktualizacja**: wersje do 0.8.3 sterowały sterownikami RGB SBUS przez trwałą scenę Lua o nazwie `_ha_rgb_sbus_{id}`. Integracja już ich nie używa ani nie usuwa; jeśli nie są potrzebne, usuń je w aplikacji Sinum
 
 ### Podświetlenie przycisku (`button`)
 

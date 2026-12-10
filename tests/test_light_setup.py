@@ -313,7 +313,9 @@ class TestSinumDimmerLight:
     async def test_brightness_is_at_least_one_percent(self):
         entity, coordinator = self._make_off(state=True)
         await entity.async_turn_on(**{ATTR_BRIGHTNESS: 1})
-        assert self._sent(coordinator) == [("virtual", 1, "set_brightness", {"set_brightness": [1]})]
+        assert self._sent(coordinator) == [
+            ("virtual", 1, "set_brightness", {"set_brightness": [1]})
+        ]
 
     @pytest.mark.asyncio
     async def test_async_turn_on_with_hs_color(self):
@@ -447,34 +449,6 @@ class TestSinumBusRgbLight:
         assert hs[0] == pytest.approx(120.0, abs=1)
 
     @pytest.mark.asyncio
-    async def test_turn_on_wtp_sends_color(self):
-        entity, coordinator = self._make_wtp()
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_HS_COLOR: (240.0, 100.0)})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        assert payload == {"state": True, "color": "#0000FF"}
-
-    @pytest.mark.asyncio
-    async def test_turn_on_with_color_temp_converts_to_led_color(self):
-        entity, coordinator = self._make_wtp()
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_COLOR_TEMP_KELVIN: 3000})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        assert payload["state"] is True
-        assert "color" in payload
-        assert "led_color" not in payload
-        assert "white_temperature" not in payload
-
-    @pytest.mark.asyncio
-    async def test_turn_off_sbus(self):
-        d = {"id": 6, "type": STYPE_RGB_CONTROLLER, "name": "RGB", "state": True}
-        coordinator = _make_coordinator(sbus={6: d})
-        entity = _wire(SinumBusRgbLight(coordinator, 6, "test_entry", "sbus"))
-        coordinator.client.patch_sbus_device = AsyncMock(return_value={})
-        await entity.async_turn_off()
-        coordinator.client.patch_sbus_device.assert_awaited_once_with(6, {"state": False})
-
-    @pytest.mark.asyncio
     async def test_turn_off_raises_for_unrecognized_bus(self):
         from homeassistant.exceptions import HomeAssistantError
 
@@ -506,41 +480,6 @@ class TestSinumBusRgbLight:
         entity, _ = self._make_wtp(d)
         assert entity.color_mode == ColorMode.HS
 
-    @pytest.mark.asyncio
-    async def test_turn_on_with_brightness_sends_brightness(self):
-        # brightness is read-only on rgb_controller — encoded as V in color hex
-        entity, coordinator = self._make_wtp()
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_BRIGHTNESS: 128})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        # HS preserved from led_color "#00FF00" (120°, 100%), V = 128/255
-        assert payload == {"state": True, "color": "#008000"}
-
-    @pytest.mark.asyncio
-    async def test_turn_on_rgbww_device_sends_color_with_brightness_encoded(self):
-        d = {
-            "id": 4,
-            "type": WTYPE_RGB_CONTROLLER,
-            "name": "RGB",
-            "state": False,
-            "labels": ["rgbww"],
-        }
-        coordinator = _make_coordinator(wtp={4: d})
-        entity = _wire(SinumBusRgbLight(coordinator, 4, "test_entry", "wtp"))
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_HS_COLOR: (120.0, 100.0), ATTR_BRIGHTNESS: 200})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        # brightness (200/255) encoded into color V — no separate brightness field
-        assert payload == {"state": True, "color": "#00C800"}
-
-    @pytest.mark.asyncio
-    async def test_turn_off_wtp(self):
-        """Lines 372-375: async_turn_off on wtp bus calls patch_wtp_device."""
-        entity, coordinator = self._make_wtp()
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_off()
-        coordinator.client.patch_wtp_device.assert_awaited_once_with(4, {"state": False})
-
     # ---- tests that verify real hardware behavior ----
 
     def test_hs_color_reads_led_color_not_command_target(self):
@@ -559,110 +498,6 @@ class TestSinumBusRgbLight:
         assert hs is not None
         # Must report red (led_color), not blue (color)
         assert hs[0] == pytest.approx(0.0, abs=1)
-
-    @pytest.mark.asyncio
-    async def test_turn_on_temperature_mode_sends_only_state(self):
-        """In temperature mode the hub ignores color/brightness — only state (on/off) works."""
-        d = {
-            "id": 4,
-            "type": WTYPE_RGB_CONTROLLER,
-            "name": "RGB",
-            "state": False,
-            "color_mode": "temperature",
-            "brightness": 80,
-            "led_color": "#cc1000",
-        }
-        coordinator = _make_coordinator(wtp={4: d})
-        entity = _wire(SinumBusRgbLight(coordinator, 4, "test_entry", "wtp"))
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_BRIGHTNESS: 200, ATTR_HS_COLOR: (0.0, 100.0)})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        # brightness and color must NOT be in payload — firmware owns them in temperature mode
-        assert payload == {"state": True}
-
-    @pytest.mark.asyncio
-    async def test_turn_on_temperature_mode_ignores_kelvin(self):
-        """Kelvin change is also ignored in temperature mode — schedule system controls it."""
-        d = {
-            "id": 4,
-            "type": WTYPE_RGB_CONTROLLER,
-            "name": "RGB",
-            "state": False,
-            "color_mode": "temperature",
-            "white_temperature": 3000,
-        }
-        coordinator = _make_coordinator(wtp={4: d})
-        entity = _wire(SinumBusRgbLight(coordinator, 4, "test_entry", "wtp"))
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_COLOR_TEMP_KELVIN: 6500})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        assert payload == {"state": True}
-
-    @pytest.mark.asyncio
-    async def test_turn_on_animation_mode_sends_only_state(self):
-        """In animation mode the firmware runs its own color sequence — only on/off works."""
-        d = {
-            "id": 4,
-            "type": WTYPE_RGB_CONTROLLER,
-            "name": "RGB",
-            "state": False,
-            "color_mode": "animation",
-        }
-        coordinator = _make_coordinator(wtp={4: d})
-        entity = _wire(SinumBusRgbLight(coordinator, 4, "test_entry", "wtp"))
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_BRIGHTNESS: 200})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        assert payload == {"state": True}
-
-    @pytest.mark.asyncio
-    async def test_turn_on_color_mode_sends_color_with_brightness(self):
-        """In color mode brightness IS encoded in the color hex (V component in HSV)."""
-        d = {
-            "id": 4,
-            "type": WTYPE_RGB_CONTROLLER,
-            "name": "RGB",
-            "state": True,
-            "color_mode": "color",
-            "led_color": "#00FF00",  # current green at full brightness
-        }
-        coordinator = _make_coordinator(wtp={4: d})
-        entity = _wire(SinumBusRgbLight(coordinator, 4, "test_entry", "wtp"))
-        coordinator.client.patch_wtp_device = AsyncMock(return_value={})
-        await entity.async_turn_on(**{ATTR_BRIGHTNESS: 128})
-        payload = coordinator.client.patch_wtp_device.await_args.args[1]
-        # Green (120°, 100%) at 50% brightness → #008000
-        assert payload == {"state": True, "color": "#008000"}
-
-    @pytest.mark.asyncio
-    async def test_turn_on_sbus_temperature_mode_uses_lua(self):
-        """SBUS Lua works regardless of color_mode — brightness change sent via Lua even in temperature mode."""
-        from unittest.mock import AsyncMock as AM
-
-        d = {
-            "id": 119,
-            "type": STYPE_RGB_CONTROLLER,
-            "name": "RGB Controller 1",
-            "state": True,
-            "color_mode": "temperature",
-            "brightness": 80,
-            "led_color": "#cc1000",
-            "white_temperature": 3000,
-        }
-        coordinator = _make_coordinator(sbus={119: d})
-        coordinator.client.get_or_create_scene = AM(return_value=10)
-        coordinator.client.patch_scene_lua = AM(return_value=None)
-        coordinator.client.run_scene = AM(return_value=None)
-        coordinator.client.patch_sbus_device = AM(return_value={})
-        entity = _wire(SinumBusRgbLight(coordinator, 119, "test_entry", "sbus"))
-        await entity.async_turn_on(**{ATTR_BRIGHTNESS: 255})
-        # Lua was called with set_brightness
-        lua_code = coordinator.client.patch_scene_lua.await_args.args[1]
-        assert "set_brightness" in lua_code
-        assert "100" in lua_code  # 255/255*100 = 100
-        # REST carries only state=True (no color fields for SBUS)
-        payload = coordinator.client.patch_sbus_device.await_args.args[1]
-        assert payload == {"state": True}
 
 
 class TestSinumButtonLight:
@@ -745,7 +580,7 @@ class TestSinumButtonLight:
 
 
 class TestSinumBusRgbLightHelpers:
-    """Unit tests for _sbus_lua_commands and _wtp_color_payload extracted helpers."""
+    """Builders for the bus RGB light tests (an SBUS and a WTP RGB controller)."""
 
     def _make_sbus(self, device: dict | None = None):
         d = device or {
@@ -786,88 +621,6 @@ class TestSinumBusRgbLightHelpers:
         entity.hass = MagicMock()
         entity.async_write_ha_state = MagicMock()
         return entity
-
-    def test_sbus_lua_kelvin_produces_set_temperature(self):
-        entity = self._make_sbus()
-        lines, optimistic = entity._sbus_lua_commands(**{ATTR_COLOR_TEMP_KELVIN: 4000})
-        assert any("set_temperature" in line for line in lines)
-        assert 4000 in lines[0].__class__.__mro__ or "4000" in lines[0]
-        assert optimistic["color_mode"] == "temperature"
-        assert optimistic["white_temperature"] == 4000
-
-    def test_sbus_lua_hs_produces_set_color(self):
-        entity = self._make_sbus()
-        lines, optimistic = entity._sbus_lua_commands(**{ATTR_HS_COLOR: (0.0, 100.0)})
-        assert any("set_color" in line for line in lines)
-        assert optimistic["color_mode"] == "rgb"
-
-    def test_sbus_lua_hs_switches_mode_from_temperature_to_rgb(self):
-        """Regression: user color command must switch mode out of temperature."""
-        entity = self._make_sbus(
-            {
-                "id": 7,
-                "type": STYPE_RGB_CONTROLLER,
-                "name": "RGB",
-                "state": True,
-                "color_mode": "temperature",
-                "white_temperature": 3200,
-                "led_color": "#cc1000",
-            }
-        )
-        _, optimistic = entity._sbus_lua_commands(**{ATTR_HS_COLOR: (120.0, 100.0)})
-        assert optimistic["color_mode"] == "rgb"
-        assert optimistic["led_color"].startswith("#")
-
-    def test_sbus_lua_brightness_produces_set_brightness(self):
-        entity = self._make_sbus()
-        lines, optimistic = entity._sbus_lua_commands(**{ATTR_BRIGHTNESS: 128})
-        assert any("set_brightness" in line for line in lines)
-        assert optimistic["brightness"] == round(128 / 255 * 100)
-
-    def test_sbus_lua_hs_and_brightness_produces_two_commands(self):
-        entity = self._make_sbus()
-        lines, _ = entity._sbus_lua_commands(
-            **{ATTR_HS_COLOR: (120.0, 100.0), ATTR_BRIGHTNESS: 200}
-        )
-        assert len(lines) == 2
-        assert any("set_color" in line for line in lines)
-        assert any("set_brightness" in line for line in lines)
-
-    def test_sbus_lua_kelvin_takes_precedence_over_hs(self):
-        entity = self._make_sbus()
-        lines, optimistic = entity._sbus_lua_commands(
-            **{ATTR_COLOR_TEMP_KELVIN: 3000, ATTR_HS_COLOR: (0.0, 100.0)}
-        )
-        assert all("set_temperature" in line or line == "" for line in lines)
-        assert "white_temperature" in optimistic
-
-    def test_wtp_color_payload_kelvin(self):
-        entity = self._make_wtp()
-        payload = entity._wtp_color_payload(**{ATTR_COLOR_TEMP_KELVIN: 2700})
-        assert "color" in payload
-        assert payload["color"].startswith("#")
-
-    def test_wtp_color_payload_hs_and_brightness(self):
-        entity = self._make_wtp()
-        payload = entity._wtp_color_payload(**{ATTR_HS_COLOR: (240.0, 100.0), ATTR_BRIGHTNESS: 200})
-        assert payload["color"] != "#0000FF"  # brightness encoded in V, so not full blue
-
-    def test_wtp_color_payload_hs_only_full_brightness(self):
-        entity = self._make_wtp()
-        payload = entity._wtp_color_payload(**{ATTR_HS_COLOR: (240.0, 100.0)})
-        assert payload["color"] == "#0000FF"  # full brightness blue
-
-    def test_wtp_color_payload_brightness_only_preserves_hue(self):
-        entity = self._make_wtp()  # led_color=#FF0000 (red)
-        payload = entity._wtp_color_payload(**{ATTR_BRIGHTNESS: 128})
-        assert "color" in payload
-        # Red hue preserved, brightness halved → #800000
-        assert payload["color"] == "#800000"
-
-    def test_wtp_color_payload_no_color_args_returns_empty(self):
-        entity = self._make_wtp()
-        payload = entity._wtp_color_payload()
-        assert payload == {}
 
 
 class TestHexHsvEdgeCases:
@@ -1246,38 +999,6 @@ class TestBusRgbLightRestorePath:
             entity = SinumBusRgbLight(coordinator, 7, "e", "sbus")
         assert entity.hs_color is None
 
-    @pytest.mark.asyncio
-    async def test_rgb_light_will_remove_deletes_scene(self):
-        """Lines 501-506: async_will_remove_from_hass deletes scene."""
-        coordinator = _make_coordinator(sbus={7: {"id": 7, "type": STYPE_RGB_CONTROLLER}})
-        coordinator.client.delete_scene = AsyncMock(return_value=None)
-        from unittest.mock import patch as _patch
-
-        with _patch("homeassistant.helpers.frame.report_usage", return_value=None):
-            entity = SinumBusRgbLight(coordinator, 7, "e", "sbus")
-        entity.hass = MagicMock()
-        entity._lua_scene_id = 42
-
-        await entity.async_will_remove_from_hass()
-
-        coordinator.client.delete_scene.assert_awaited_once_with(42)
-        assert entity._lua_scene_id is None
-
-    @pytest.mark.asyncio
-    async def test_rgb_light_will_remove_handles_delete_error(self):
-        """Line 503: delete_scene exception is silently ignored."""
-        coordinator = _make_coordinator(sbus={7: {"id": 7, "type": STYPE_RGB_CONTROLLER}})
-        coordinator.client.delete_scene = AsyncMock(side_effect=Exception("gone"))
-        from unittest.mock import patch as _patch
-
-        with _patch("homeassistant.helpers.frame.report_usage", return_value=None):
-            entity = SinumBusRgbLight(coordinator, 7, "e", "sbus")
-        entity.hass = MagicMock()
-        entity._lua_scene_id = 42
-
-        await entity.async_will_remove_from_hass()
-        assert entity._lua_scene_id is None  # cleaned up despite error
-
 
 class TestButtonLightBehavior:
     """Lines 563, 567-568: SinumButtonLight properties and actions."""
@@ -1498,24 +1219,6 @@ class TestRemainingLightCoverage:
             entity = SinumBusRgbLight(coordinator, 7, "e", "sbus")
 
         assert entity.color_temp_kelvin == 3100
-
-    @pytest.mark.asyncio
-    async def test_apply_sbus_color_returns_empty_without_color_kwargs(self):
-        entity = TestSinumBusRgbLightHelpers()._make_sbus()
-
-        optimistic = await entity._apply_sbus_color({})
-
-        assert optimistic == {}
-
-    @pytest.mark.asyncio
-    async def test_apply_sbus_color_raises_homeassistant_error_on_run_lua_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        entity = TestSinumBusRgbLightHelpers()._make_sbus()
-        entity._run_lua = AsyncMock(side_effect=Exception("boom"))
-
-        with pytest.raises(HomeAssistantError, match="Cannot control RGB"):
-            await entity._apply_sbus_color({ATTR_HS_COLOR: (0.0, 100.0)})
 
     @pytest.mark.asyncio
     async def test_button_restore_sets_hs_color_from_last_state(self):

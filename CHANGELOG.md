@@ -23,6 +23,17 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Fixed
+- **Heat pump manager target temperature.** Setting the temperature wrote `target_temperature.current`, which the hub rejects as read-only (HTTP 422), so the climate entity never changed the setpoint. The value now goes to the key of the active work mode (`heating`, `cooling` or `automatic`); in `fireplace` mode, which has no target temperature, the service call fails with a clear message instead of a silent no-op. Checked on hardware.
+- **WTP and SBUS RGB controllers.** Colour, white temperature, brightness and on/off now use the documented device commands (`set_color`, `set_temperature`, `set_brightness`, `turn_on`, `turn_off`). Until now WTP controllers got a PATCH of the generic `color` property, which only recolours the widget in the Sinum app and left the LED untouched (the hub answered 200), and SBUS controllers went through a persistent Lua scene. A colour request on a controller that is off switches it on first. Checked on hardware (WTP and SBUS controllers, firmware 1.26.0-alpha.9 and alpha.7).
+
+### Changed
+- SBUS RGB controllers no longer create or use the `_ha_rgb_sbus_<id>` scenes. Earlier versions left such scenes on the hub; the integration does not delete them, so remove them in the Sinum app if you do not need them.
+- The "WTP RGB in temperature mode" limitation is gone from the documentation: it described the PATCH path.
+
+### Added
+- Live end-to-end scenarios for the heat pump manager and for WTP and SBUS RGB controllers (`SINUM_HIL_HEAT_PUMP_MANAGER`, `SINUM_HIL_WTP_RGB`, `SINUM_HIL_SBUS_RGB`).
+
 ## [0.8.3] — 2026-12-09
 
 Aligned with the Sinum Lua API manual v1.26.0 (rev. 2026-09-28) and the Sinum local API 1.26.0 documentation (2026-12-09).

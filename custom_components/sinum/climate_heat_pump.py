@@ -19,6 +19,9 @@ from ._climate_helpers import _HVAC_TO_MODE, _MODE_TO_HVAC
 from .const import DOMAIN, MANUFACTURER, TEMP_MAX, TEMP_MIN
 from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
 
+# Work modes that own a writable target temperature (the fireplace mode has none).
+_TARGET_KEY_MODES = frozenset({"heating", "cooling", "automatic"})
+
 
 def _heat_pump_target_temp_attrs(device: dict[str, Any], decode: Any) -> dict[str, Any]:
     attrs: dict[str, Any] = {}
@@ -138,10 +141,16 @@ class SinumHeatPumpManagerClimate(
         raw = self.coordinator.client.encode_temperature(
             max(self.min_temp, min(self.max_temp, temperature))
         )
-        tt = self._device.get("target_temperature")
-        if isinstance(tt, dict):
-            return {"target_temperature": {"current": raw}}
-        return {"target_temperature": raw}
+        if not isinstance(self._device.get("target_temperature"), dict):
+            return {"target_temperature": raw}
+        # ``target_temperature.current`` is read-only (the hub answers 422): the value of the
+        # active work mode lives under that mode's own key and ``current`` follows it.
+        mode = self._device.get("work_mode")
+        if mode not in _TARGET_KEY_MODES:
+            raise HomeAssistantError(
+                f"The heat pump manager has no target temperature in {mode} mode"
+            )
+        return {"target_temperature": {mode: raw}}
 
     async def _patch_and_apply(self, payload: dict[str, Any], err_msg: str) -> None:
         try:

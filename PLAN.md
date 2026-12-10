@@ -1,7 +1,7 @@
 # Sinapse — Maintenance & Release Plan
 
 **Current release:** 0.8.3  
-**Last updated:** 2026-12-09 (roadmap section added)
+**Last updated:** 2026-12-10 (write-path audit progress)
 
 ---
 
@@ -15,7 +15,7 @@ Released as 0.8.3 on 2026-12-09 (CHANGELOG): blinds, gates and wickets through t
 |---|---|---|---|
 | 1 | ~~Release v0.8.3~~ | **Done 2026-12-09** (version bump through a PR because the ruleset blocks pushes to `main`, then the tag) | |
 | 2 | **Hardware checks** | OCPP chargers and NVR channels follow the documentation only; the writes (commands, `auto_charge` PATCH, `enable_detection`) are exactly the kind that fail silently | A board with firmware that has `/devices/ocpp` (lab boards answer 404 on alpha.7 to alpha.10) and a charger; an NVR; repoint the Raspberry Pi's six Sinum entries (they hold old addresses, so nothing is verified on the Pi itself) |
-| 3 | **Finish the write-path audit** | The live harness found three bugs of one class in a day | Heat pump manager (`enabled`, `work_mode`), DHW switch, SBUS common valve, PWM / analog numbers, selects, WTP and SBUS RGB (Lua scene path), alarm arm/disarm, scenes, notifications; read side of the sensors |
+| 3 | **Finish the write-path audit** | The live harness found three bugs of one class in a day | **Done 2026-12-10, checked on hardware:** heat pump manager target temperature (written to the mode's own key), WTP and SBUS RGB controllers (documented commands instead of the Lua scene / PATCH of `color`). **Still open:** heat pump manager `enabled` / `work_mode`, DHW switch, SBUS valves (`enabled` is writable on valve, MPEC valve and irrigation circuit; `state` is read-only on valve and valve pump), PWM `duty_cycle` and analog output `value` numbers, selects, button backlight (`color` only recolours the widget), alarm arm/disarm, scenes, notifications; read side of the sensors. RGB controllers also report `animations` / `active_animation` (effects), which no entity exposes yet |
 | 4 | **NVR follow-ups** | PTZ is the main reason to own an NVR camera | `ptz_move`, `ptz_stop`, `ptz_preset`, `ptz_cruise` as entity services on NVR cameras; `set_record_mode`; `/parent-devices/video/{id}/nvr/status` and `/nvr/info` (capabilities decide whether PTZ is offered) |
 | 5 | **`custom_device_module` bus** | Largest functional gap: Lua custom devices (relay → switch, dimmer/RGB → light, sensors, meters, heat pump, air conditioner, blind controller) are not exposed at all; the lab has online dimmers and relays on `tablica-wtp` and two blind modules on `TablicaKlimakonwektory` | `BusSpec` + `/devices/custom-device-module`; reuse the existing entity classes through the registry |
 | 6 | **`weather` entity** | Only sensors exist today; the hub's `/weather` is already wrapped | Check the payload (scale, forecast fields) on a board; hourly and daily forecast |
