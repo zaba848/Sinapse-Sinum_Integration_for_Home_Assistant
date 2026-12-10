@@ -86,6 +86,8 @@ export SINUM_HIL_SBUS_BLIND=<id> SINUM_HIL_SBUS_DIMMER=<id> SINUM_HIL_SBUS_RELAY
 python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
 ```
 
+Scenariusze alarmu nie potrzebują identyfikatora: test sam tworzy jednorazowy wirtualny system alarmowy z losowym PIN-em, który nigdzie się nie wypisuje, i usuwa go na końcu. Scenariusz ładowarki potrzebuje `SINUM_HIL_OCPP_CHARGER=<id złącza>` i zmienia `auto_charge` punktu ładowania oraz wysyła `start_charge` i `stop_charge` (nie rusza kart ani tagów), po czym przywraca stan; drugi scenariusz wymaga wolnego złącza (`available`).
+
 Wykonano na trzech centralach (firmware 1.26.0-alpha.7, alpha.9, alpha.10) z Home Assistant 2026.6.4 (wersja testowego RPi) i 2026.2.3 (przypięta w CI):
 
 | Obszar | Scenariusz | Wynik |
@@ -102,12 +104,14 @@ Wykonano na trzech centralach (firmware 1.26.0-alpha.7, alpha.9, alpha.10) z Hom
 | Fan | bieg wentylokonwektora SBUS (obiekt `fan`, klucz z kropką jest ignorowany) | znalezione i naprawione |
 | Fan | `fan.turn_on` zawsze kończyło się `TypeError` (HA woła `async_turn_on(percentage, preset_mode)` pozycyjnie); WTP `fan_coil_v2` odrzuca `work_mode: automatic` (HTTP 422, ma tylko off/heating/cooling); wyłączenie i ponowne włączenie na WTP V2 i SBUS (2026-12-10) | znalezione i naprawione |
 | Climate | manager pompy ciepła: `enabled` i `dhw_control.enabled` zapisują się i wracają (2026-12-10) | OK |
-| Alarm | `PATCH {"bypassed", "pin"}` na strefie: HTTP 304, pole nieznane (metody usunięte); `arm` / `disarm` niesprawdzone, API nie oddaje PIN-u (`main_pin_code` zamaskowany) | częściowo |
+| Alarm | `PATCH {"bypassed", "pin"}` na strefie: HTTP 304, pole nieznane (metody usunięte) | znalezione i naprawione |
+| Alarm | jednorazowy wirtualny system alarmowy z własnym PIN-em (test tworzy go i usuwa): uzbrojenie przez panel HA daje `arming`, po 15 s `armed_away`, rozbrojenie wraca do `disarmed`; brak PIN-u odrzucany przed wysłaniem; zły PIN: centrala odpowiada HTTP 200 i nie zmienia strefy, a panel nie pokazywał żadnego błędu (2026-12-10) | znalezione i naprawione |
 | Notify | `POST /api/v1/notify`: HTTP 404 na firmware alpha.9, endpointu nie ma w API 1.26.0 | otwarta decyzja |
 | WebSocket | HA widzi końcową pozycję rolety bez ręcznego odświeżenia (ok. 6 s) | OK |
 | Video | tylko kamery są encjami kamery (8 → 2 na tablicy z domofonem) | naprawione |
 | Start HA | nieosiągalna centrala nie blokuje startu (257 s → 65 s na RPi z sześcioma martwymi wpisami) | naprawione |
-| OCPP | ładowarka (Sinum Lite 1.26.0-alpha.9, jeden punkt, dwa złącza) odczytana 2026-12-10, encje zbudowane z tych danych bez błędów; start/stop i `auto_charge` nie były wypróbowane | tylko odczyt |
+| OCPP | ładowarka (Sinum Lite 1.26.0-alpha.9, jeden punkt, dwa złącza) odczytana 2026-12-10, encje zbudowane z tych danych bez błędów; `auto_charge` zapisany przez HA i przywrócony; `start_charge` i `stop_charge` przyjęte bez błędu, ale bez podłączonego pojazdu złącze zostaje `available` i przełącznik zostaje wyłączony; ładowanie z pojazdem nie było uruchamiane | odczyt i zapis |
+| OCPP | przełącznik `auto_charge` nie powstawał: `/parent-devices` zawiera rodziców wszystkich magistral, a punkt ładowania był szukany po samym `id`, więc trafiał na rodzica innej magistrali (2026-12-10) | znalezione i naprawione |
 | NVR | rejestrator jest w sieci, brak tokenu API | niesprawdzone |
 
 Uwaga: rolety WTP na `tablica-wtp` przyjmują komendę (HTTP 200), ale centrala po ok. 4 s cofa cel bez ruchu (stanowisko testowe); rolety SBUS się poruszają.

@@ -411,9 +411,13 @@ Bezpośrednie sterowanie wyjściem napięciowym. Zakres HA: `0`–`100` mapowany
 
 Dostępny tylko gdy centrala ma system alarmowy (`/api/v1/devices/alarm-system` zwraca dane).
 
-- **Stany**: `disarmed`, `armed_home`, `armed_away`, `triggered`
-- **Dodatkowe atrybuty**: lista wejść w formacie `{klasa}/{id}`
-- **Wymagany kod**: zależy od konfiguracji centrali
+Jedna encja na strefę alarmową.
+
+- **Akcja**: uzbrojenie (away). Centrala ma jedną komendę uzbrajania i przyjmuje ona tylko PIN, więc nie ma trybów home ani night.
+- **Stany**: `disarmed`, `arming` (trwa opóźnienie wyjścia), `armed_away`, `pending` (trwa opóźnienie wejścia), `triggered` (naruszenie, pożar, alarm osobisty lub zalanie)
+- **Kod**: do uzbrajania i rozbrajania potrzebny jest numeryczny PIN systemu alarmowego; bez niego wywołanie jest odrzucane, zanim cokolwiek trafi do centrali.
+- **Zły PIN**: wirtualny system alarmowy odpowiada HTTP 200 i zostawia strefę bez zmian. Panel porównuje strefę po komendzie z tym, o co poproszono, i zgłasza błąd „The hub did not arm the alarm: check the PIN code" (albo „disarm"). Strefa Satel podąża za swoją centralką i może się spóźniać względem odpowiedzi, więc tak nie jest oceniana.
+- **Dodatkowe atrybuty**: `entry_delay_s`, `exit_delay_s`, `armed_mode` (gdy centrala go podaje), lista wejść w formacie `{klasa}/{id}`
 
 ---
 
@@ -449,7 +453,7 @@ Części domofonu są grupowane pod urządzeniem domofonu. Encje kanałów NVR *
 
 ## Ładowarka EV — OCPP
 
-Punkty ładowania podłączone przez OCPP (magistrala `ocpp`, typ urządzenia `car_charger`) wymagają firmware, który udostępnia `/api/v1/devices/ocpp` (API Sinum 1.26). Starszy firmware odpowiada 404 i encje nie powstają. Odczytane i zmapowane na prawdziwym punkcie ładowania (Sinum Lite 1.26.0-alpha.9 z jednym punktem ładowania i dwoma złączami, 2026-12-10): wszystkie encje powstają z tych danych bez błędów. Start i stop ładowania oraz automatyczne ładowanie nie były wypróbowane na sprzęcie.
+Punkty ładowania podłączone przez OCPP (magistrala `ocpp`, typ urządzenia `car_charger`) wymagają firmware, który udostępnia `/api/v1/devices/ocpp` (API Sinum 1.26). Starszy firmware odpowiada 404 i encje nie powstają. Odczytane i zmapowane na prawdziwym punkcie ładowania (Sinum Lite 1.26.0-alpha.9 z jednym punktem ładowania i dwoma złączami, 2026-12-10): wszystkie encje powstają z tych danych bez błędów, a przełącznik automatycznego ładowania zmieniono przez Home Assistant i przywrócono. Centrala przyjmuje `start_charge` i `stop_charge`; bez podłączonego pojazdu złącze zostaje `available`, więc ładowanie się nie rozpoczęło, a przełącznik został wyłączony. Ładowanie z podłączonym pojazdem nie było uruchamiane na sprzęcie.
 
 | Encja | Platforma | Źródło | Uwagi |
 |---|---|---|---|
@@ -461,7 +465,7 @@ Punkty ładowania podłączone przez OCPP (magistrala `ocpp`, typ urządzenia `c
 | Faza 1–3: moc, napięcie, prąd | `sensor` (diagnostyczny) | `phase_N.active_power`, `.voltage`, `.current` | mW, mV, mA → W, V, A. Faza 1 jest włączona domyślnie; faza, której ładowarka nie zgłasza, nie dostaje encji |
 | Ładowanie, Pojazd podłączony, Problem | `binary_sensor` | `connector_status` | Problem = `faulted` |
 | Ładowanie | `switch` | `connector_status`; komendy `start_charge` / `stop_charge` | Włączony podczas ładowania; bez stanu optymistycznego, stan aktualizuje odpowiedź centrali i zdarzenia WebSocket |
-| Automatyczne ładowanie | `switch` (konfiguracja) | `auto_charge` punktu ładowania (urządzenia nadrzędnego) | `PATCH /parent-devices/ocpp/{id}`; tylko gdy punkt ładowania zgłasza to ustawienie |
+| Automatyczne ładowanie | `switch` (konfiguracja) | `auto_charge` punktu ładowania (urządzenia nadrzędnego) | `PATCH /parent-devices/ocpp/{id}`; tylko gdy punkt ładowania zgłasza to ustawienie. Punkt ładowania jest szukany po klasie (`ocpp_parent_device`) i id, bo `/parent-devices` wymienia rodziców wszystkich magistral, a id jest unikalne tylko w obrębie klasy |
 
 Urządzenie ładowarki ma identyfikator punktu ładowania jako numer seryjny i wersję oprogramowania; punkt ładowania jest jego urządzeniem nadrzędnym.
 

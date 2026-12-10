@@ -411,9 +411,13 @@ Parent device firmware tracker. Each Sinum parent device (hardware module) appea
 
 Present only when the hub has an alarm system (`/api/v1/devices/alarm-system` returns data).
 
-- **States**: `disarmed`, `armed_home`, `armed_away`, `triggered`
-- **Extra attributes**: input list formatted as `{class}/{id}`
-- **Code required**: depends on hub configuration
+One entity per alarm zone.
+
+- **Action**: arm away. The hub has one arm command and it takes only the PIN, so there are no home or night modes.
+- **States**: `disarmed`, `arming` (exit delay running), `armed_away`, `pending` (entry delay running), `triggered` (violated, fire, emergency or flooding)
+- **Code**: the numeric PIN of the alarm system is required to arm and to disarm; without it the call is refused before anything is sent.
+- **Wrong PIN**: a virtual alarm system answers HTTP 200 and leaves the zone as it was. The panel compares the zone after the command with what was asked for and raises "The hub did not arm the alarm: check the PIN code" (or "disarm"). A Satel zone follows its panel and may lag behind the answer, so it is not judged this way.
+- **Extra attributes**: `entry_delay_s`, `exit_delay_s`, `armed_mode` (when the hub reports it), input list formatted as `{class}/{id}`
 
 ---
 
@@ -449,7 +453,7 @@ The parts of an intercom are grouped under the intercom's device. NVR channel en
 
 ## EV Charger — OCPP
 
-Charge points connected over OCPP (bus `ocpp`, device type `car_charger`) need firmware that exposes `/api/v1/devices/ocpp` (Sinum API 1.26). Older firmware answers 404 and no entities are created. Read and mapped against a real charge point (a Sinum Lite on 1.26.0-alpha.9 with one charge point and two connectors, 2026-12-10): every entity is built from that data without errors. Starting and stopping a charge and auto charge were not exercised on hardware.
+Charge points connected over OCPP (bus `ocpp`, device type `car_charger`) need firmware that exposes `/api/v1/devices/ocpp` (Sinum API 1.26). Older firmware answers 404 and no entities are created. Read and mapped against a real charge point (a Sinum Lite on 1.26.0-alpha.9 with one charge point and two connectors, 2026-12-10): every entity is built from that data without errors, and the auto charge switch was changed through Home Assistant and put back. The hub accepts `start_charge` and `stop_charge`; with no vehicle plugged in the connector stays `available`, so no charge started and the switch stayed off. A charge with a vehicle plugged in was not run on hardware.
 
 | Entity | Platform | Source | Notes |
 |---|---|---|---|
@@ -461,7 +465,7 @@ Charge points connected over OCPP (bus `ocpp`, device type `car_charger`) need f
 | Phase 1–3 power, voltage, current | `sensor` (diagnostic) | `phase_N.active_power`, `.voltage`, `.current` | mW, mV, mA → W, V, A. Phase 1 is enabled by default; a phase the charger does not report gets no entity |
 | Charging, Vehicle connected, Problem | `binary_sensor` | `connector_status` | Problem = `faulted` |
 | Charging | `switch` | `connector_status`; commands `start_charge` / `stop_charge` | On while charging; no optimistic state, the hub answer and WebSocket events update it |
-| Auto charge | `switch` (config) | charge point (parent) `auto_charge` | `PATCH /parent-devices/ocpp/{id}`; only when the charge point reports the setting |
+| Auto charge | `switch` (config) | charge point (parent) `auto_charge` | `PATCH /parent-devices/ocpp/{id}`; only when the charge point reports the setting. The charge point is looked up by class (`ocpp_parent_device`) and id, because `/parent-devices` lists the parents of every bus and an id is unique only within a class |
 
 The charger device carries the charge point id as serial number and its software version; the charge point is its parent device.
 
