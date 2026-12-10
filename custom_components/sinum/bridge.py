@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.exceptions import HomeAssistantError
+
 from ._bridge_model import bridge_is_outdated, build_bridge_device, find_bridge, update_payload
 from .api import SinumAuthError, SinumConnectionError, SinumNotSupportedError
 from .const import BRIDGE_VERSION
@@ -63,3 +65,17 @@ async def ensure_bridge(coordinator: SinumCoordinator, enabled: bool) -> int | N
     )
     coordinator.bridge_device_id = int(device["id"]) if device else None
     return coordinator.bridge_device_id
+
+
+async def remove_bridge(coordinator: SinumCoordinator) -> bool:
+    """Delete the bridge from the hub; False when none is installed. Raises when the hub refuses."""
+    bridge_id = coordinator.bridge_device_id
+    if bridge_id is None:
+        return False
+    try:
+        await coordinator.client.delete_virtual_device(bridge_id)
+    except _HUB_ERRORS as err:
+        raise HomeAssistantError(f"Could not remove the Home Assistant bridge: {err}") from err
+    coordinator.virtual_devices.pop(bridge_id, None)
+    coordinator.bridge_device_id = None
+    return True

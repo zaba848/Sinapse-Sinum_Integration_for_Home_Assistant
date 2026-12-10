@@ -143,7 +143,7 @@ If the hub token or password changes, HA shows a persistent notification. Click 
 
 ### Multiple hubs
 
-Multiple Sinum hubs can be added as separate config entries. Services (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`) accept an optional `entry_id` field to target a specific hub.
+Multiple Sinum hubs can be added as separate config entries. Services (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`, `sinum.call_hub_function`) accept an optional `entry_id` field to target a specific hub.
 
 When two or more hubs are active, device names automatically gain a hub-name prefix (e.g. `tablica-wtp: Energy Meter 1`) to prevent collisions. Single-hub installations show clean names without a prefix.
 
@@ -153,13 +153,14 @@ When two or more hubs are active, device names automatically gain a hub-name pre
 
 ### `sinum.send_notification`
 
-Sends a push notification via the hub to the Sinum mobile app.
+Sends a push notification via the hub to the Sinum mobile app. It goes through the [Home Assistant bridge](docs/bridge.md) that the integration installs on the hub; `level` (`info`, `warning`, `error`) and `users` (Sinum user IDs) are optional.
 
 ```yaml
 service: sinum.send_notification
 data:
   title: "Home Assistant"
   message: "Front door open for 10 minutes."
+  level: warning
 ```
 
 ### `sinum.update_schedule`
@@ -187,6 +188,17 @@ data:
   mqtt_scene_id: 1    # scene ID on the hub to overwrite
   mqtt_client_id: 1   # MQTT client ID from Sinum web UI
   dry_run: false      # set true to preview Lua without uploading
+```
+
+### `sinum.call_hub_function`
+
+Runs a function of the `ha_functions` Lua extension of the [Home Assistant bridge](docs/bridge.md) on the hub (administrators only). The result shows in the bridge **Status** sensor. Also: `sinum.install_bridge` and `sinum.remove_bridge`.
+
+```yaml
+service: sinum.call_hub_function
+data:
+  function: ping
+  argument: "from Home Assistant"
 ```
 
 ### `sinum.reboot_hub`

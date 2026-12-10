@@ -11,12 +11,14 @@ import asyncio
 import contextlib
 import json
 import logging
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import aiohttp
 
 from ._bus_registry import BUS_REGISTRY, bus_store
+from ._websocket_bridge import _WebSocketBridgeMixin
 from ._websocket_helpers import (  # noqa: F401
     _as_int,
     _device_class,
@@ -57,7 +59,7 @@ def _redact_ws_url(url: str) -> str:
     )
 
 
-class SinumWebSocketBridge(_WebSocketVideoMixin):
+class SinumWebSocketBridge(_WebSocketVideoMixin, _WebSocketBridgeMixin):
     """Bridges Sinum websocket events to the coordinator data store."""
 
     def __init__(
@@ -174,13 +176,18 @@ class SinumWebSocketBridge(_WebSocketVideoMixin):
         if evt_type == "unauthorized":
             self._mark_auth_failed()
             return False
-        if evt_type == "video_stream_message":
-            self._handle_video_stream_message(data)
-            return False
-        if evt_type == "motion_detected":
-            self._handle_motion_detected(data)
-            return False
-        return None
+        handler = self._special_handlers().get(evt_type)
+        if handler is None:
+            return None
+        handler(data)
+        return False
+
+    def _special_handlers(self) -> dict[str | None, Callable[[dict[str, Any]], None]]:
+        return {
+            "video_stream_message": self._handle_video_stream_message,
+            "motion_detected": self._handle_motion_detected,
+            "custom_device_element_state_changed": self._handle_bridge_element,
+        }
 
     def _dispatch_event_type(self, data: dict[str, Any]) -> bool:
         evt_type = data.get("type")

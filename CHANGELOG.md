@@ -24,6 +24,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 ## [Unreleased]
 
 ### Added
+- **Home Assistant bridge**: the integration installs one custom device written in Lua on the hub (option `bridge_enabled`, on by default, also for existing entries) and keeps it up to date. Notifications now go through it, so `notify` entities and `sinum.send_notification` work on firmware 1.26, which has no REST endpoint for push (new fields `level` and `users`). Hub scripts can send events to Home Assistant (`virtual[<id>]:call("event", ...)`, a **Hub event** entity and a diagnostic **Status** sensor), and Home Assistant can run functions from the device's own `ha_functions` Lua extension (`sinum.call_hub_function`, administrators only). New services `sinum.install_bridge` and `sinum.remove_bridge`; the bridge id is in the diagnostics. See `docs/bridge.md`. Verified on firmware 1.26.0-alpha.7, alpha.9 and alpha.10; the integration never deletes the device on its own.
 - Hub restart: the `sinum.reboot_hub` service and a **Restart hub** button on the hub device (`POST /system/reboot`, HTTP 204 on firmware 1.26). The button is disabled by default because a restart interrupts heating control for about a minute, and the service is admin-only.
 
 ## [0.9.0] — 2026-12-10

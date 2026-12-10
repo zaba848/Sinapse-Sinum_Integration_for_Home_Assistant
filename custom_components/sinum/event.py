@@ -13,6 +13,7 @@ from ._bus_registry import CDM_BUS, bus_label
 from ._bus_registry import bus_store as _shared_bus_store
 from .const import DOMAIN, MANUFACTURER, STYPE_BUTTON, WTYPE_BUTTON
 from .coordinator import SinumCoordinator, hub_prefixed_name
+from .event_bridge import build_bridge_events
 
 PARALLEL_UPDATES = 0
 
@@ -97,6 +98,8 @@ async def async_setup_entry(
 
     # Add motion event entities for video cameras
     _add_motion_events(coordinator, entry.entry_id, entities)
+
+    entities.extend(build_bridge_events(coordinator, entry.entry_id))
 
     async_add_entities(entities)
 

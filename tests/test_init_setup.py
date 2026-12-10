@@ -493,6 +493,8 @@ class TestSendNotificationService:
         mock_client.login = AsyncMock()
 
         coord = MagicMock()
+
+        coord.bridge_device_id = None
         coord.async_config_entry_first_refresh = AsyncMock()
         coord.client = mock_client
 
@@ -537,10 +539,14 @@ class TestSendNotificationService:
         client_b.login = AsyncMock()
 
         coordinator_a = MagicMock()
+        coordinator_a.bridge_device_id = None
+        coordinator_a.client = client_a
         coordinator_a.async_config_entry_first_refresh = AsyncMock()
         coordinator_a.hub_info = {"name": "Hub A"}
         coordinator_a.mqtt_bridge = None
         coordinator_b = MagicMock()
+        coordinator_b.bridge_device_id = None
+        coordinator_b.client = client_b
         coordinator_b.async_config_entry_first_refresh = AsyncMock()
         coordinator_b.hub_info = {"name": "Hub B"}
         coordinator_b.mqtt_bridge = None
@@ -608,6 +614,8 @@ class TestUpdateScheduleService:
         mock_client.patch_schedule = AsyncMock(return_value={"id": 1, "name": "Morning"})
 
         coordinator = MagicMock()
+
+        coordinator.bridge_device_id = None
         coordinator.async_config_entry_first_refresh = AsyncMock()
         coordinator.client = mock_client
         coordinator.hub_info = {"name": "Hub A"}
@@ -660,6 +668,7 @@ class TestUpdateScheduleService:
         client_b.patch_schedule = AsyncMock(return_value={"id": 7, "name": "Evening"})
 
         coordinator_a = MagicMock()
+        coordinator_a.bridge_device_id = None
         coordinator_a.async_config_entry_first_refresh = AsyncMock()
         coordinator_a.client = client_a
         coordinator_a.hub_info = {"name": "Hub A"}
@@ -668,6 +677,7 @@ class TestUpdateScheduleService:
         coordinator_a.data = {}
         coordinator_a.async_set_updated_data = MagicMock()
         coordinator_b = MagicMock()
+        coordinator_b.bridge_device_id = None
         coordinator_b.async_config_entry_first_refresh = AsyncMock()
         coordinator_b.client = client_b
         coordinator_b.hub_info = {"name": "Hub B"}
@@ -741,6 +751,8 @@ class TestRunSceneServiceRouting:
         mock_client.run_scene = AsyncMock(return_value=None)
 
         coordinator = MagicMock()
+
+        coordinator.bridge_device_id = None
         coordinator.async_config_entry_first_refresh = AsyncMock()
         coordinator.client = mock_client
 
@@ -892,6 +904,7 @@ class TestNotificationServiceErrors:
         )
 
         coordinator = MagicMock()
+        coordinator.bridge_device_id = None
         coordinator.async_config_entry_first_refresh = AsyncMock()
         coordinator.client = mock_client
 

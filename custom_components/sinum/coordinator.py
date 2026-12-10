@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -12,6 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from ._bridge_model import set_element_value
 from ._bus_registry import BUS_REGISTRY, ROOM_CLASSIFIED_BUSES
 from ._coordinator_helpers import (
     _apply_optional_stores,
@@ -110,6 +112,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.mqtt_bridge: Any | None = None  # set by __init__ if MQTT enabled
         self.ws_bridge: Any | None = None  # set by lifecycle.start_ws_bridge if WS enabled
         self.bridge_device_id: int | None = None  # set by bridge.ensure_bridge
+        self._bridge_listeners: list[Callable[[str, str], None]] = []
         self.removed_ids: dict[str, frozenset[int]] = {}
         # Lightweight performance counters, surfaced via diagnostics.py.
         # Reset on integration reload — not persisted.
@@ -141,6 +144,25 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "device_id": device_id,
         }
         self.async_set_updated_data(self.data)
+
+    def add_bridge_listener(self, listener: Callable[[str, str], None]) -> Callable[[], None]:
+        """Call ``listener(element, value)`` for every change of a bridge element; returns the remover."""
+        self._bridge_listeners.append(listener)
+
+        def _remove() -> None:
+            if listener in self._bridge_listeners:
+                self._bridge_listeners.remove(listener)
+
+        return _remove
+
+    def dispatch_bridge_element(self, name: str, value: str) -> None:
+        """Keep the stored bridge element current and tell the bridge entities about the change."""
+        bridge_id = self.bridge_device_id
+        device = self.virtual_devices.get(bridge_id) if bridge_id is not None else None
+        if device is not None:
+            set_element_value(device, name, value)
+        for listener in list(self._bridge_listeners):
+            listener(name, value)
 
     def get_motion_event(self, device_id: int) -> dict[str, Any] | None:
         """Get and clear motion event for device."""
