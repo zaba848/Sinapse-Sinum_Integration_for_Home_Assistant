@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Changed
+- The weekly CI quality dashboard is written to the workflow's job summary instead of being committed to `main` (the branch ruleset has blocked the bot's push since 2026-10-19, so the run failed every week). The stale `docs/ci_quality_dashboard.md` is removed.
+
 ## [0.8.4] — 2026-12-10
 
 Write-path audit against the lab boards and the Sinum local API 1.26.0: every property the integration writes was checked against the hub, and the ones the hub ignores or rejects now use the documented commands.
