@@ -103,6 +103,14 @@ class DevicesMixin:
     async def patch_virtual_device(self, device_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("PATCH", API_VIRTUAL_DEVICE.format(id=device_id), json=payload)
 
+    async def create_virtual_device(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Create a virtual device; the hub answers with the full new device."""
+        result = await self._request("POST", API_VIRTUAL_DEVICES, json=body)
+        return result if isinstance(result, dict) else {}
+
+    async def delete_virtual_device(self, device_id: int) -> None:
+        await self._request("DELETE", API_VIRTUAL_DEVICE.format(id=device_id))
+
     # ----------------------------------------------------------- WTP devices
 
     async def get_wtp_devices(self) -> list[dict[str, Any]]:

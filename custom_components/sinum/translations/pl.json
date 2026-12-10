@@ -76,7 +76,8 @@
           "mqtt_client_id": "ID klienta MQTT (na centrali)",
           "ws_enabled": "Włącz transport WebSocket w czasie rzeczywistym",
           "ws_path": "Ścieżka WebSocket",
-          "max_concurrent_requests": "Maks. równoczesnych żądań do centrali"
+          "max_concurrent_requests": "Maks. równoczesnych żądań do centrali",
+          "bridge_enabled": "Zainstaluj mostek Home Assistant w centrali"
         },
         "data_description": {
           "mqtt_enabled": "Wymaga skryptu Lua wgranego na centralę i działającego brokera MQTT w Home Assistant.",
@@ -85,7 +86,8 @@
           "mqtt_client_id": "Indeks klienta MQTT skonfigurowanego w web UI centrali Sinum (Ustawienia → System → Integracje → Klient MQTT → Lista klientów). Tam ustaw adres brokera na IP Home Assistant.",
           "ws_enabled": "Połącz przez WebSocket dla natychmiastowych aktualizacji stanu. Wymaga firmware huba z obsługą /api/v1/ws.",
           "ws_path": "Ścieżka WebSocket huba (domyślnie: /api/v1/ws).",
-          "max_concurrent_requests": "Niższa domyślna wartość (2) jest najbezpieczniejsza dla małego/wbudowanego firmware centrali. Zwiększ, jeśli Twoja centrala dobrze znosi równoległe żądania — przyspieszy to cykle odpytywania."
+          "max_concurrent_requests": "Niższa domyślna wartość (2) jest najbezpieczniejsza dla małego/wbudowanego firmware centrali. Zwiększ, jeśli Twoja centrala dobrze znosi równoległe żądania — przyspieszy to cykle odpytywania.",
+          "bridge_enabled": "Zapisuje w centrali jedno urządzenie niestandardowe („Home Assistant bridge”) i dba o jego aktualność. Przenosi powiadomienia do centrali, zdarzenia z centrali do Home Assistanta oraz wywołania funkcji z Twojego rozszerzenia Lua ha_functions. Wyłącz, aby centrala została nietknięta; zainstalowany mostek zostaje, dopóki go nie usuniesz w aplikacji Sinum."
         }
       }
     },
