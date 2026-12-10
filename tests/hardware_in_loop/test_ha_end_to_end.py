@@ -16,6 +16,7 @@ error) and restore the original state afterwards. Use a test hub.
     export SINUM_HIL_WTP_RGB=<id>             # rgb_controller on the WTP bus
     export SINUM_HIL_SBUS_RGB=<id>            # rgb_controller on the SBUS bus
     export SINUM_HIL_SBUS_FAN_COIL=<id>       # SBUS fan coil in manual mode
+    export SINUM_HIL_WTP_FAN_COIL_V2=<id>     # WTP fan_coil_v2 (its work modes: off/heating/cooling)
     export SINUM_HIL_SBUS_REGULATOR=<id>      # SBUS temperature regulator
     export SINUM_HIL_VIRTUAL_THERMOSTAT=<id>
     export SINUM_HIL_HEAT_PUMP_MANAGER=<id>   # virtual heat pump manager
@@ -215,6 +216,9 @@ async def test_dimmer(live) -> None:
         device = await client.get_sbus_device(dimmer)
         assert (device["state"], device["target_level"]) == (True, 40)
         assert hass.states.get(entity).attributes["brightness"] == 102
+        # the lowest HA brightness would round to 0 %; target_level starts at 1 (0 is HTTP 422)
+        await _call(hass, "light", "turn_on", entity, brightness=1)
+        assert (await client.get_sbus_device(dimmer))["target_level"] == 1
         await _call(hass, "light", "turn_off", entity)
         assert (await client.get_sbus_device(dimmer))["state"] is False
     finally:
@@ -339,6 +343,36 @@ async def test_fan_coil_gear(live) -> None:
         assert (await client.get_sbus_device(fan_coil))["fan"]["manual_fan_gear"] == "third"
     finally:
         await client.patch_sbus_device(fan_coil, {"fan": {"manual_fan_gear": original}})
+
+
+async def _check_fan_coil_power(live, bus: str, env_name: str) -> None:
+    """Switching a unit on again must use a work mode the unit accepts.
+
+    WTP ``fan_coil_v2`` answers HTTP 422 to ``work_mode: automatic`` (it only has
+    off/heating/cooling), SBUS ``fan_coil`` accepts it.
+    """
+    hass, entry, client = live
+    device_id = _device_id(env_name)
+    fan_entity = _entity_id(hass, entry, f"{bus}_{device_id}_fan", "fan")
+    read = client.get_wtp_device if bus == "wtp" else client.get_sbus_device
+    original = (await read(device_id))["work_mode"]
+    try:
+        await _call(hass, "fan", "turn_off", fan_entity)
+        assert (await read(device_id))["work_mode"] == "off"
+        await _call(hass, "fan", "turn_on", fan_entity)
+        turned_on = (await read(device_id))["work_mode"]
+        assert turned_on in {"heating", "cooling"} if bus == "wtp" else turned_on != "off"
+    finally:
+        patch = client.patch_wtp_device if bus == "wtp" else client.patch_sbus_device
+        await patch(device_id, {"work_mode": original})
+
+
+async def test_wtp_fan_coil_v2_power(live) -> None:
+    await _check_fan_coil_power(live, "wtp", "WTP_FAN_COIL_V2")
+
+
+async def test_sbus_fan_coil_power(live) -> None:
+    await _check_fan_coil_power(live, "sbus", "SBUS_FAN_COIL")
 
 
 async def test_regulator_temperature_and_mode(live) -> None:

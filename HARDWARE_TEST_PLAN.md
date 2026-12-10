@@ -95,10 +95,15 @@ Wykonano na trzech centralach (firmware 1.26.0-alpha.7, alpha.9, alpha.10) z Hom
 | Cover | brama: komenda, której centrala nie przyjęła, nie zmienia stanu | naprawione |
 | Light | dimmer: jasność i wyłączanie; wirtualny integrator RGB: kolor, temperatura barwowa i jasność przez komendy (`led_color` i `white_temperature` są tylko do odczytu) | OK po naprawie |
 | Light | sterowniki RGB WTP (id 226) i SBUS (id 274): kolor, jasność, wyłączanie przez `POST /command`; PATCH `color` zmieniał tylko kolor widżetu, nie diodę (2026-12-10) | znalezione i naprawione |
+| Light | ściemniacz SBUS: `brightness=1` dawało `target_level` 0, a centrala przyjmuje 1–100 (HTTP 422) (2026-12-10) | znalezione i naprawione |
 | Switch | przekaźnik SBUS i WTP, integrator przekaźników, przekaźnik domofonu | OK |
 | Climate | termostat wirtualny, regulatory SBUS i WTP: temperatura i tryb | OK |
 | Climate | manager pompy ciepła: `target_temperature.current` jest tylko do odczytu (HTTP 422), zapis idzie do klucza trybu (`heating`, `cooling`, `automatic`); w trybie `fireplace` brak temperatury docelowej (2026-12-10) | znalezione i naprawione |
 | Fan | bieg wentylokonwektora SBUS (obiekt `fan`, klucz z kropką jest ignorowany) | znalezione i naprawione |
+| Fan | `fan.turn_on` zawsze kończyło się `TypeError` (HA woła `async_turn_on(percentage, preset_mode)` pozycyjnie); WTP `fan_coil_v2` odrzuca `work_mode: automatic` (HTTP 422, ma tylko off/heating/cooling); wyłączenie i ponowne włączenie na WTP V2 i SBUS (2026-12-10) | znalezione i naprawione |
+| Climate | manager pompy ciepła: `enabled` i `dhw_control.enabled` zapisują się i wracają (2026-12-10) | OK |
+| Alarm | `PATCH {"bypassed", "pin"}` na strefie: HTTP 304, pole nieznane (metody usunięte); `arm` / `disarm` niesprawdzone, API nie oddaje PIN-u (`main_pin_code` zamaskowany) | częściowo |
+| Notify | `POST /api/v1/notify`: HTTP 404 na firmware alpha.9, endpointu nie ma w API 1.26.0 | otwarta decyzja |
 | WebSocket | HA widzi końcową pozycję rolety bez ręcznego odświeżenia (ok. 6 s) | OK |
 | Video | tylko kamery są encjami kamery (8 → 2 na tablicy z domofonem) | naprawione |
 | Start HA | nieosiągalna centrala nie blokuje startu (257 s → 65 s na RPi z sześcioma martwymi wpisami) | naprawione |

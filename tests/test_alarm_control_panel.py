@@ -149,6 +149,11 @@ class TestAlarmZoneAttributes:
         assert "inputs" in attrs
         assert attrs["inputs"] == ["sbus/10"]
 
+    def test_armed_mode_is_an_attribute_when_the_hub_reports_it(self):
+        entity = _make_entity(_make_zone(armed_mode="night"))
+        assert entity.extra_state_attributes["armed_mode"] == "night"
+        assert "armed_mode" not in _make_entity(_make_zone()).extra_state_attributes
+
     def test_no_inputs_omits_key(self):
         zone = _make_zone()
         zone["associations"] = {"inputs": []}
@@ -339,120 +344,3 @@ class TestAlarmModes:
 
         with pytest.raises(HomeAssistantError, match="Cannot arm alarm in night mode"):
             await entity.async_alarm_arm_night("1234")
-
-
-class TestAlarmBypass:
-    """Test zone bypass and unbypass functionality."""
-
-    @pytest.mark.asyncio
-    async def test_bypass_zone(self):
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.patch_alarm_device = AsyncMock(
-            return_value=_make_zone(zone_id=1, bypassed=True)
-        )
-        coordinator.async_request_refresh = AsyncMock()
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-        entity.async_write_ha_state = MagicMock()
-
-        await entity.async_bypass_zone("1234")
-
-        coordinator.client.patch_alarm_device.assert_called_once_with(
-            1, {"bypassed": True, "pin": "1234"}
-        )
-        # Applies the PATCH response locally instead of a full coordinator refresh.
-        coordinator.async_request_refresh.assert_not_called()
-        assert coordinator.alarm_zones[1]["bypassed"] is True
-        entity.async_write_ha_state.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_unbypass_zone(self):
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.patch_alarm_device = AsyncMock(
-            return_value=_make_zone(zone_id=1, bypassed=False)
-        )
-        coordinator.async_request_refresh = AsyncMock()
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-        entity.async_write_ha_state = MagicMock()
-
-        await entity.async_unbypass_zone("1234")
-
-        coordinator.client.patch_alarm_device.assert_called_once_with(
-            1, {"bypassed": False, "pin": "1234"}
-        )
-        coordinator.async_request_refresh.assert_not_called()
-        entity.async_write_ha_state.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_bypass_zone_without_code_raises_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        zone = _make_zone(zone_id=1)
-        entity = _make_entity(zone)
-
-        with pytest.raises(HomeAssistantError, match="PIN code is required to bypass zone"):
-            await entity.async_bypass_zone(None)
-
-    @pytest.mark.asyncio
-    async def test_bypass_zone_connection_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.patch_alarm_device = AsyncMock(
-            side_effect=SinumConnectionError("Connection lost")
-        )
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-
-        with pytest.raises(HomeAssistantError, match="Cannot bypass zone"):
-            await entity.async_bypass_zone("1234")
-
-    @pytest.mark.asyncio
-    async def test_unbypass_zone_without_code_raises_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        zone = _make_zone(zone_id=1)
-        entity = _make_entity(zone)
-
-        with pytest.raises(HomeAssistantError, match="PIN code is required to unbypass zone"):
-            await entity.async_unbypass_zone(None)
-
-    @pytest.mark.asyncio
-    async def test_unbypass_zone_connection_error(self):
-        from homeassistant.exceptions import HomeAssistantError
-
-        zone = _make_zone(zone_id=1)
-        coordinator = MagicMock()
-        coordinator.alarm_zones = {1: zone}
-        coordinator.client.patch_alarm_device = AsyncMock(
-            side_effect=SinumConnectionError("Connection lost")
-        )
-        entity = SinumAlarmZone(coordinator, zone, "test_entry")
-
-        with pytest.raises(HomeAssistantError, match="Cannot unbypass zone"):
-            await entity.async_unbypass_zone("1234")
-
-    def test_attributes_with_armed_mode(self):
-        zone = _make_zone(zone_id=1, armed_mode="home")
-        entity = _make_entity(zone)
-        attrs = entity.extra_state_attributes
-        assert attrs.get("armed_mode") == "home"
-
-    def test_attributes_with_bypassed_zones(self):
-        zone = _make_zone(zone_id=1)
-        zone["bypassed_inputs"] = [{"class": "sbus", "id": 5}, {"class": "sbus", "id": 10}]
-        entity = _make_entity(zone)
-        attrs = entity.extra_state_attributes
-        assert "bypassed_zones" in attrs
-        assert attrs["bypassed_zones"] == ["sbus/5", "sbus/10"]
-
-    def test_no_bypassed_zones_omits_key(self):
-        zone = _make_zone(zone_id=1)
-        zone["bypassed_inputs"] = []
-        entity = _make_entity(zone)
-        attrs = entity.extra_state_attributes
-        assert "bypassed_zones" not in attrs
