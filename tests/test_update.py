@@ -149,3 +149,15 @@ class TestUpdateAsyncSetupEntry:
             await async_setup_entry(MagicMock(), entry, lambda e: added.extend(e))
 
         assert len(added) == 1
+
+
+class TestParentsWithTheSameIdInOtherClasses:
+    def test_each_entity_reads_the_parent_of_its_own_class(self):
+        alarm = _make_parent(dev_id=1, cls="alarm_system_parent_device", version="1.0.0")
+        video = _make_parent(dev_id=1, cls="video_parent_device", version="2.0.0")
+        coordinator = _make_coordinator(parent_devices=[alarm, video])
+        with patch("homeassistant.helpers.frame.report_usage", return_value=None):
+            alarm_entity = SinumParentDeviceUpdate(coordinator, alarm, "test_entry")
+            video_entity = SinumParentDeviceUpdate(coordinator, video, "test_entry")
+        assert alarm_entity.installed_version == "1.0.0"
+        assert video_entity.installed_version == "2.0.0"
