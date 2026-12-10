@@ -2,6 +2,8 @@
 
 **[← Back to README](../README.md)** · **[Polski](development.pl.md)**
 
+> Using an AI coding agent? [AGENTS.md](../AGENTS.md) in the repo root is its guide: ground rules, verified commands, architecture, hub quirks, debugging, deployment and releases.
+
 ---
 
 ## Contents
