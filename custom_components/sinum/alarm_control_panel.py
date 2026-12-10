@@ -10,9 +10,15 @@ State fields:
   violated    : bool  — zone sensor currently tripped
 
 HA state mapping:
-  violated=True        → TRIGGERED
-  zone_status="armed"  → ARMED_AWAY
-  default              → DISARMED
+  violated=True                              → TRIGGERED
+  zone_status="armed"                        → ARMED_AWAY
+  zone_status="exit_time"                    → ARMING   (armed, exit delay running)
+  zone_status="entry_time"                   → PENDING  (sensor tripped, entry delay running)
+  zone_status="violated"/"fire"/"emergency"/"flooding" → TRIGGERED
+  default                                    → DISARMED
+
+The hub arms a zone with one command (`arm` takes only the PIN; a lab board armed a virtual zone identically
+with and without an extra `mode` key), so only ARM_AWAY is offered.
 """
 
 from __future__ import annotations
@@ -40,6 +46,16 @@ from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+_ZONE_STATUS_STATES = {
+    "armed": AlarmControlPanelState.ARMED_AWAY,
+    "exit_time": AlarmControlPanelState.ARMING,
+    "entry_time": AlarmControlPanelState.PENDING,
+    "violated": AlarmControlPanelState.TRIGGERED,
+    "fire": AlarmControlPanelState.TRIGGERED,
+    "emergency": AlarmControlPanelState.TRIGGERED,
+    "flooding": AlarmControlPanelState.TRIGGERED,
+}
 
 
 def _format_alarm_inputs(inputs: list) -> list[str]:
@@ -82,11 +98,7 @@ class SinumAlarmZone(
 
     _attr_has_entity_name = True
     _attr_name = None
-    _attr_supported_features = (
-        AlarmControlPanelEntityFeature.ARM_AWAY
-        | AlarmControlPanelEntityFeature.ARM_HOME
-        | AlarmControlPanelEntityFeature.ARM_NIGHT
-    )
+    _attr_supported_features = AlarmControlPanelEntityFeature.ARM_AWAY
     _attr_code_arm_required = True
     _attr_code_format = CodeFormat.NUMBER
     _attr_icon = "mdi:shield-home"
@@ -118,9 +130,7 @@ class SinumAlarmZone(
         d = self._device
         if d.get("violated"):
             return AlarmControlPanelState.TRIGGERED
-        if d.get("zone_status") == "armed":
-            return AlarmControlPanelState.ARMED_AWAY
-        return AlarmControlPanelState.DISARMED
+        return _ZONE_STATUS_STATES.get(d.get("zone_status", ""), AlarmControlPanelState.DISARMED)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -168,32 +178,10 @@ class SinumAlarmZone(
             raise HomeAssistantError("PIN code is required to arm the alarm")
         try:
             await self.coordinator.client.command_alarm_device(
-                self._zone_id, "arm", {"arm": str(code), "mode": "away"}
+                self._zone_id, "arm", {"arm": str(code)}
             )
         except SinumConnectionError as err:
             raise HomeAssistantError(f"Cannot arm alarm: {err}") from err
-        await self._refresh_zone_state()
-
-    async def async_alarm_arm_home(self, code: str | None = None) -> None:
-        if not code:
-            raise HomeAssistantError("PIN code is required to arm the alarm")
-        try:
-            await self.coordinator.client.command_alarm_device(
-                self._zone_id, "arm", {"arm": str(code), "mode": "home"}
-            )
-        except SinumConnectionError as err:
-            raise HomeAssistantError(f"Cannot arm alarm in home mode: {err}") from err
-        await self._refresh_zone_state()
-
-    async def async_alarm_arm_night(self, code: str | None = None) -> None:
-        if not code:
-            raise HomeAssistantError("PIN code is required to arm the alarm")
-        try:
-            await self.coordinator.client.command_alarm_device(
-                self._zone_id, "arm", {"arm": str(code), "mode": "night"}
-            )
-        except SinumConnectionError as err:
-            raise HomeAssistantError(f"Cannot arm alarm in night mode: {err}") from err
         await self._refresh_zone_state()
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:

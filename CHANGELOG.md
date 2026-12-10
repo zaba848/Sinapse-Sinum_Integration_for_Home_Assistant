@@ -25,6 +25,10 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ### Fixed
 - **The Configure (options) and Reconfigure dialogs could not open.** The WebSocket path and MQTT topic prefix fields were checked by plain functions inside the form schema; Home Assistant serialises that schema for the frontend and fails on such a field (`Unable to convert schema`), so the dialog showed an error (HTTP 500 when the flow is started over REST). The two text fields are now plain strings; the check runs when the form is submitted and a bad value is reported on its own field (`invalid_ws_path`, `invalid_mqtt_topic_prefix`), with what you typed kept in the form. Found while repointing a Raspberry Pi installation to new hub addresses; the flow unit tests called the steps directly and never reached the serialisation.
+- **Alarm zones showed `disarmed` during the whole exit delay.** After `arm` the hub reports `zone_status: exit_time` (checked on a throw-away virtual alarm system on a lab board) and the entity mapped every status except `armed` to disarmed. `exit_time` is now `arming`, `entry_time` is `pending`, and `violated`, `fire`, `emergency` and `flooding` are `triggered`.
+
+### Removed
+- **ARM_HOME and ARM_NIGHT on alarm zones.** The hub has one arm command: `arm` takes only the PIN. The integration added a `mode` key the API does not define; a lab board accepted it (HTTP 200) and armed the zone exactly as without it, so the Home and Night buttons did the same as Away. The panel now offers Away only and sends just the PIN. Satel zones have a separate `arm_in_mode` command (modes 0 to 3) that this integration does not use.
 
 ## [0.8.4] — 2026-12-10
 

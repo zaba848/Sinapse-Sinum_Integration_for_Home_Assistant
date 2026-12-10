@@ -425,7 +425,7 @@ python3 scripts/validate_api_writes.py
 
 #### Phase 4: Alarm-Specific Testing (Requires Explicit Approval)
 
-**DESTRUCTIVE** — Do not run without explicit user approval and backups. Tests ARM_HOME, ARM_NIGHT, and zone bypass.
+**DESTRUCTIVE** — Do not run without explicit user approval and backups. Tests arm and disarm of a zone. The hub has one arm command (`arm` takes only the PIN), so there are no home and night modes. A throw-away virtual alarm system (`POST /parent-devices/alarm-system`, then `add_zone`) is the safe way to try it: you choose its PIN and delete it afterwards.
 
 ```bash
 export SINUM_ALARM_TEST_PIN="<PIN>"    # Only set if alarm testing approved
@@ -434,11 +434,9 @@ python3 scripts/validate_api_writes.py --alarm-only
 
 **Sequence**:
 1. Disarm alarm (baseline)
-2. Arm in HOME mode (verify zone_status)
+2. Arm (verify `zone_status` is `exit_time` for the exit delay, then `armed`)
 3. Disarm (immediate cleanup)
-4. Arm in NIGHT mode
-5. Disarm
-6. Verify alarm is in original state
+4. Verify alarm is in original state
 
 #### Phase 5: WebSocket Event Validation (30s Passive Listen)
 

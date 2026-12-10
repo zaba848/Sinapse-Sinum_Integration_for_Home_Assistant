@@ -396,7 +396,7 @@ class TestAlarmArmDisarm:
         entity, coordinator = self._make()
         await entity.async_alarm_arm_away(code="1234")
         coordinator.client.command_alarm_device.assert_awaited_once_with(
-            1, "arm", {"arm": "1234", "mode": "away"}
+            1, "arm", {"arm": "1234"}
         )
 
     @pytest.mark.asyncio
