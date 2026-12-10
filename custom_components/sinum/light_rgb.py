@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.light import ColorMode, LightEntity
+from homeassistant.components.light import EFFECT_OFF, ColorMode, LightEntity, LightEntityFeature
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -10,7 +10,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import bus_command_method
 from ._bus_registry import bus_store as _shared_bus_store
-from ._light_commands import RgbCommand, rgb_turn_on_commands, send_rgb_commands
+from ._light_commands import (
+    RgbCommand,
+    active_animation_label,
+    animation_labels,
+    rgb_turn_on_commands,
+    send_rgb_commands,
+)
 from ._light_helpers import (
     _color_mode,
     _hex_to_hs,
@@ -119,6 +125,26 @@ class SinumBusRgbLight(
     @property
     def color_temp_kelvin(self) -> int | None:
         return self._device.get("white_temperature")
+
+    # ------------------------------------------------------------------ effects
+    # The controller's user animations (``animations``) are the effects; ``off`` stops the running one.
+
+    @property
+    def supported_features(self) -> LightEntityFeature:
+        if animation_labels(self._device):
+            return LightEntityFeature.EFFECT
+        return LightEntityFeature(0)
+
+    @property
+    def effect_list(self) -> list[str] | None:
+        labels = list(animation_labels(self._device))
+        return [*labels, EFFECT_OFF] if labels else None
+
+    @property
+    def effect(self) -> str | None:
+        if not animation_labels(self._device):
+            return None
+        return active_animation_label(self._device) or EFFECT_OFF
 
     # ------------------------------------------------------------------ commands
 

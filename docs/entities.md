@@ -245,11 +245,12 @@ Same features as WTP blind. State is `unknown` and position is `None` when no ph
 - **Color mode**: `HS` for color, `COLOR_TEMP` for white temperature
 - **Strips without white LEDs** (`led_strip_type` `rgb`): a color temperature is mixed from red, green and blue and sent as `set_color`
 - **Command order**: switch on (when off), then color or temperature, then brightness
+- **Effects**: the controller's user animations (`animations`, created in the Sinum app) are the light's effects, shown by name, plus `off`. Choosing one sends `activate_animation {"id": n}`; `off` sends `stop_animation` and the hub returns to the previous mode. A colour sent together with an effect is dropped, because it would end the animation. Checked on hardware (WTP and SBUS controllers, firmware 1.26.0)
 
 ### RGB Controller — SBUS (`rgb_controller`)
 
 - **Features**: on/off, brightness, RGB color, color temperature
-- **Control**: the same documented commands as the WTP controller, `POST /devices/sbus/{id}/command/{command}`
+- **Control**: the same documented commands as the WTP controller, `POST /devices/sbus/{id}/command/{command}`, and the same effects
 - **Upgrading**: versions up to 0.8.3 drove SBUS RGB controllers through a persistent Lua scene named `_ha_rgb_sbus_{id}`. The integration no longer uses or deletes them; remove those scenes in the Sinum app if you do not need them
 
 ### Backlight and widget colour (WTP and SBUS devices)
