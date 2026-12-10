@@ -61,7 +61,8 @@ custom_components/sinum/
       └── pl.json
 
 lua_scripts/
-  ├── mqtt_bridge.lua          MQTT bridge Lua script v0.8.1 — upload to hub
+  ├── ha_bridge_device.lua     Home Assistant bridge, a custom device the integration installs (a test keeps it equal to lua_ha_bridge.py)
+  ├── mqtt_bridge.lua          MQTT bridge Lua script v0.8.3 — upload to hub
   └── sinapse_api.lua          Optional HTTP diagnostics endpoint on hub
 
 tests/
@@ -385,10 +386,10 @@ git diff --cached | grep -iE "password|token|secret" && echo "❌ FAIL" || echo 
 
 #### Phase 1: Read-Only Smoke Test
 
-No writes, no credentials needed. Tests that endpoints are reachable and payloads are parseable.
+No writes to the hubs. Tests that endpoints are reachable and payloads are parseable, and rewrites `docs/hardware_smoke_latest.md` (check the diff for addresses before you commit it). Every hub needs credentials, or it fails: a token from `SINUM_<LABEL>_TOKEN` (for example `SINUM_WTP_TOKEN`) or `SINUM_API_TOKEN`, else a password login with `SINUM_<LABEL>_PASSWORD` or `SINUM_PASSWORD` (user from `SINUM_<LABEL>_USERNAME` or `SINUM_USERNAME`, default `admin`). Set them in the environment, for example from a git-ignored `.env` file.
 
 ```bash
-export SINUM_SMOKE_HUBS="WTP=http://<IP1>,SBUS=http://<IP2>,VIDEO=http://<IP3>,KLIMAK=http://<IP4>,SBUS2=http://<IP5>"
+export SINUM_SMOKE_HUBS="WTP=http://<hub-ip-1>,SBUS=http://<hub-ip-2>,VIDEO=http://<hub-ip-3>,KLIMAK=http://<hub-ip-4>,SBUS2=http://<hub-ip-5>"
 python3 scripts/hardware_smoke_check.py
 ```
 
@@ -405,61 +406,61 @@ Smoke results: 5/5 hubs PASS
 
 #### Phase 2: API Coverage & Device-Level Validation
 
-Tests all endpoints for proper response codes, field presence, and type correctness. No writes.
+Tests all endpoints for proper response codes, field presence, and type correctness. No writes. Takes the host and a token as arguments.
 
 ```bash
-export SINUM_SMOKE_HUBS="SBUS=http://<SBUS_IP>"
-python3 tests/hardware_in_loop/hil_api_coverage.py --host <SBUS_IP> --token "$SINUM_API_TOKEN"
+python3 tests/hardware_in_loop/hil_api_coverage.py --host <hub-ip> --token "$SINUM_API_TOKEN"
 ```
 
-#### Phase 3: Safe Write Validation (Dimmers + Schedules)
+#### Phase 3: Write Validation (Writes and Restores)
 
-Tests PATCH operations on non-destructive devices (dimmers, schedules, RTSP URLs). Writes are immediately rolled back.
+Writes to one hub and restores every value it changed; use a test hub. Logs in as `admin` with a password (`--host` and `--password`, or `SINUM_HOST` and `SINUM_PASSWORD`); it does not take a token.
 
 ```bash
-export SINUM_SBUS_TOKEN="<api-token>"
+export SINUM_HOST="<hub-ip>"    # SINUM_PASSWORD comes from your environment
 python3 scripts/validate_api_writes.py
 ```
 
-**Writes tested**:
-- Dimmer brightness (set to 50%, verify, restore to 100%)
-- Schedule active status (toggle, verify, restore)
-- RTSP URL (if applicable)
+**Writes tested** (each value is read back, then the original is written back):
+- A: the state of up to two LoRa relays (skipped without LoRa devices)
+- B: the target level of up to two SBUS dimmers, sent twice to check that a repeated write changes nothing
+- C: the work mode of the first heat pump manager (heating, cooling, automatic) and its `enabled` flag
+- D: the first schedule's `fallback.target_temperature`, raised by 10 (that is 1 °C; skipped when the schedule has no such field)
+- E: the alarm, see Phase 4
 
-#### Phase 4: Alarm-Specific Testing (Requires Explicit Approval)
+A request that fails midway can leave a value changed: read the errors in the report.
 
-**DESTRUCTIVE** — Do not run without explicit user approval and backups. Tests arm and disarm of a zone. The hub has one arm command (`arm` takes only the PIN), so there are no home and night modes. A throw-away virtual alarm system (`POST /parent-devices/alarm-system`, then `add_zone`) is the safe way to try it: you choose its PIN and delete it afterwards.
+#### Phase 4: Alarm Testing (Requires Explicit Approval)
 
-```bash
-export SINUM_ALARM_TEST_PIN="<PIN>"    # Only set if alarm testing approved
-python3 scripts/validate_api_writes.py --alarm-only
-```
-
-**Sequence**:
-1. Disarm alarm (baseline)
-2. Arm (verify `zone_status` is `exit_time` for the exit delay, then `armed`)
-3. Disarm (immediate cleanup)
-4. Verify alarm is in original state
-
-#### Phase 5: WebSocket Event Validation (30s Passive Listen)
-
-Captures any WS events flowing through the bridge. Does not require motion or button presses.
+**DESTRUCTIVE** — Do not run without explicit user approval and backups. There is no separate alarm run: part E of `validate_api_writes.py` runs only when `SINUM_ALARM_TEST_PIN` is set and at least one zone is disarmed (it skips when every zone is armed). The hub has one arm command (`arm` takes only the PIN), so there are no home and night modes. A throw-away virtual alarm system (`POST /parent-devices/alarm-system`, then `add_zone`) is the safe way to try it: you choose its PIN and delete it afterwards.
 
 ```bash
-python3 tests/hardware_in_loop/hil_websocket.py --host <SBUS_IP> --token "$SINUM_API_TOKEN" --duration=30
+export SINUM_ALARM_TEST_PIN="<PIN>"    # only when alarm testing is approved; runs parts A to E
+python3 scripts/validate_api_writes.py
 ```
 
-**Expected capture** (if motion/events occur):
-- `device_state_changed` events for updated devices
-- `motion_detected` events if cameras see motion
-- `button_pressed` events if buttons are pressed
+**Sequence** (part E):
+1. Pick the first disarmed zone
+2. Arm it twice with the PIN (the second arm must change nothing)
+3. Read the zone back (`armed`)
+4. Disarm it
+
+#### Phase 5: WebSocket Event Validation
+
+Connects to `/api/v1/ws` and waits for `device_state_changed` events: it stops after five, checks that every frame is a list, and fails when none arrives within `--timeout` seconds (default 15). Run it while devices change state. The host goes without `http://`.
+
+```bash
+python3 tests/hardware_in_loop/hil_websocket.py --host <hub-ip> --token "$SINUM_API_TOKEN" --timeout 30
+```
+
+Other event types it receives (for example `motion_detected` or `button_pressed`) are counted and printed, not checked.
 
 ### Post-Test Documentation
 
 After all phases complete, update:
 
 - `docs/hardware_smoke_latest.md` — Test dates, hub firmware versions, endpoint counts, PASS/FAIL status
-- `docs/live_write_validation_latest.md` — written by `scripts/validate_api_writes.py` (write results, safe devices, excluded operations); it is not kept in git, so check it for addresses before you commit it
+- `docs/live_write_validation_latest.md` — a local report written by `scripts/validate_api_writes.py` (write results, safe devices, excluded operations). It names the hub, so it is ignored by git: do not commit it
 
 Example entry for `hardware_smoke_latest.md`:
 

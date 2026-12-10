@@ -59,7 +59,8 @@ custom_components/sinum/
       └── pl.json
 
 lua_scripts/
-  ├── mqtt_bridge.lua          Skrypt Lua mostu MQTT v0.8.1 — wgrać do centrali
+  ├── ha_bridge_device.lua     Mostek Home Assistant, urządzenie niestandardowe instalowane przez integrację (test pilnuje, by był równy lua_ha_bridge.py)
+  ├── mqtt_bridge.lua          Skrypt Lua mostu MQTT v0.8.3 — wgrać do centrali
   └── sinapse_api.lua          Opcjonalny diagnostyczny endpoint HTTP w centrali
 
 tests/
@@ -383,10 +384,10 @@ git diff --cached | grep -iE "password|token|secret" && echo "FAIL" || echo "PAS
 
 #### Faza 1: smoke test tylko do odczytu
 
-Bez zapisów i bez poświadczeń. Sprawdza, że endpointy odpowiadają, a payloady da się sparsować.
+Bez zapisów do central. Sprawdza, że endpointy odpowiadają, a payloady da się sparsować, i nadpisuje `docs/hardware_smoke_latest.md` (przed commitem sprawdź diff pod kątem adresów). Każda centrala potrzebuje poświadczeń, inaczej test się nie uda: token z `SINUM_<ETYKIETA>_TOKEN` (na przykład `SINUM_WTP_TOKEN`) albo `SINUM_API_TOKEN`, a bez tokena logowanie hasłem z `SINUM_<ETYKIETA>_PASSWORD` albo `SINUM_PASSWORD` (użytkownik z `SINUM_<ETYKIETA>_USERNAME` albo `SINUM_USERNAME`, domyślnie `admin`). Ustaw je w środowisku, na przykład z pliku `.env` ignorowanego przez git.
 
 ```bash
-export SINUM_SMOKE_HUBS="WTP=http://<IP1>,SBUS=http://<IP2>,VIDEO=http://<IP3>,KLIMAK=http://<IP4>,SBUS2=http://<IP5>"
+export SINUM_SMOKE_HUBS="WTP=http://<hub-ip-1>,SBUS=http://<hub-ip-2>,VIDEO=http://<hub-ip-3>,KLIMAK=http://<hub-ip-4>,SBUS2=http://<hub-ip-5>"
 python3 scripts/hardware_smoke_check.py
 ```
 
@@ -394,60 +395,61 @@ python3 scripts/hardware_smoke_check.py
 
 #### Faza 2: pokrycie API i walidacja urządzeń
 
-Sprawdza kody odpowiedzi, obecność pól i typy dla wszystkich endpointów. Bez zapisów.
+Sprawdza kody odpowiedzi, obecność pól i typy dla wszystkich endpointów. Bez zapisów. Adres i token przyjmuje jako argumenty.
 
 ```bash
-python3 tests/hardware_in_loop/hil_api_coverage.py --host <SBUS_IP> --token "$SINUM_API_TOKEN"
+python3 tests/hardware_in_loop/hil_api_coverage.py --host <hub-ip> --token "$SINUM_API_TOKEN"
 ```
 
-#### Faza 3: bezpieczne zapisy (ściemniacze i harmonogramy)
+#### Faza 3: zapisy z przywróceniem stanu
 
-Zapisy PATCH na urządzeniach niegroźnych (ściemniacze, harmonogramy, adresy RTSP), od razu cofane.
+Zapisuje do jednej centrali i przywraca każdą zmienioną wartość; używaj centrali testowej. Loguje się jako `admin` hasłem (`--host` i `--password` albo `SINUM_HOST` i `SINUM_PASSWORD`); tokena nie przyjmuje.
 
 ```bash
-export SINUM_SBUS_TOKEN="<api-token>"
+export SINUM_HOST="<hub-ip>"    # SINUM_PASSWORD bierze się z Twojego środowiska
 python3 scripts/validate_api_writes.py
 ```
 
-**Sprawdzane zapisy**:
-- jasność ściemniacza (ustaw 50 %, odczytaj, przywróć 100 %)
-- aktywność harmonogramu (przełącz, odczytaj, przywróć)
-- adres RTSP (jeśli dotyczy)
+**Sprawdzane zapisy** (każda wartość jest odczytana, a potem przywrócona):
+- A: stan najwyżej dwóch przekaźników LoRa (pomijane bez urządzeń LoRa)
+- B: poziom docelowy najwyżej dwóch ściemniaczy SBUS, wysłany dwa razy, żeby sprawdzić, że powtórzony zapis niczego nie zmienia
+- C: tryb pracy pierwszego menedżera pompy ciepła (heating, cooling, automatic) i jego flaga `enabled`
+- D: `fallback.target_temperature` pierwszego harmonogramu, podniesione o 10 (czyli o 1 °C; pomijane, gdy harmonogram nie ma tego pola)
+- E: alarm, patrz faza 4
+
+Żądanie, które nie powiedzie się w połowie, może zostawić zmienioną wartość: przeczytaj błędy w raporcie.
 
 #### Faza 4: alarm (tylko za wyraźną zgodą)
 
-**Zapis, którego skutki trudno cofnąć.** Nie uruchamiaj bez wyraźnej zgody właściciela i kopii zapasowych. Test uzbraja i rozbraja strefę. Centrala ma jedno polecenie uzbrojenia (`arm` przyjmuje tylko PIN), więc nie ma trybów „dom” i „noc”. Najbezpieczniej próbować na jednorazowym wirtualnym systemie alarmowym (`POST /parent-devices/alarm-system`, potem `add_zone`): sam wybierasz jego PIN i po próbie go usuwasz.
+**Zapis, którego skutki trudno cofnąć.** Nie uruchamiaj bez wyraźnej zgody właściciela i kopii zapasowych. Osobnego przebiegu alarmu nie ma: część E skryptu `validate_api_writes.py` działa tylko wtedy, gdy ustawiony jest `SINUM_ALARM_TEST_PIN` i co najmniej jedna strefa jest rozbrojona (gdy wszystkie są uzbrojone, część E jest pomijana). Centrala ma jedno polecenie uzbrojenia (`arm` przyjmuje tylko PIN), więc nie ma trybów „dom” i „noc”. Najbezpieczniej próbować na jednorazowym wirtualnym systemie alarmowym (`POST /parent-devices/alarm-system`, potem `add_zone`): sam wybierasz jego PIN i po próbie go usuwasz.
 
 ```bash
-export SINUM_ALARM_TEST_PIN="<PIN>"    # tylko gdy test alarmu został zatwierdzony
-python3 scripts/validate_api_writes.py --alarm-only
+export SINUM_ALARM_TEST_PIN="<PIN>"    # tylko gdy test alarmu został zatwierdzony; uruchamia części A do E
+python3 scripts/validate_api_writes.py
 ```
 
-**Przebieg**:
-1. Rozbrój alarm (stan wyjściowy).
-2. Uzbrój (sprawdź, że `zone_status` to `exit_time` w czasie na wyjście, potem `armed`).
-3. Rozbrój (natychmiastowe sprzątanie).
-4. Sprawdź, że alarm wrócił do stanu wyjściowego.
+**Przebieg** (część E):
+1. Wybór pierwszej rozbrojonej strefy.
+2. Dwukrotne uzbrojenie PIN-em (drugie nie może niczego zmienić).
+3. Odczyt strefy (`armed`).
+4. Rozbrojenie.
 
-#### Faza 5: zdarzenia WebSocket (30 s nasłuchu)
+#### Faza 5: zdarzenia WebSocket
 
-Rejestruje zdarzenia płynące przez WebSocket. Nie wymaga ruchu ani naciskania przycisków.
+Łączy się z `/api/v1/ws` i czeka na zdarzenia `device_state_changed`: kończy po pięciu, sprawdza, że każda ramka jest listą, i zgłasza błąd, gdy w ciągu `--timeout` sekund (domyślnie 15) nie przyjdzie żadne. Uruchamiaj, gdy urządzenia zmieniają stan. Adres podaj bez `http://`.
 
 ```bash
-python3 tests/hardware_in_loop/hil_websocket.py --host <SBUS_IP> --token "$SINUM_API_TOKEN" --duration=30
+python3 tests/hardware_in_loop/hil_websocket.py --host <hub-ip> --token "$SINUM_API_TOKEN" --timeout 30
 ```
 
-**Oczekiwany zapis** (gdy coś się dzieje):
-- `device_state_changed` dla zmienionych urządzeń
-- `motion_detected`, gdy kamera widzi ruch
-- `button_pressed`, gdy ktoś naciśnie przycisk
+Zdarzenia innych typów (na przykład `motion_detected` albo `button_pressed`) są liczone i wypisywane, ale nie sprawdzane.
 
 #### Dokumentacja po testach
 
 Po wszystkich fazach zaktualizuj:
 
 - `docs/hardware_smoke_latest.md`: daty testów, wersje firmware, liczby endpointów, wynik PASS/FAIL (plik generuje `scripts/hardware_smoke_check.py`; przed commitem sprawdź diff pod kątem adresów)
-- `docs/live_write_validation_latest.md`: wyniki zapisów, bezpieczne urządzenia, pominięte operacje (plik pisze `scripts/validate_api_writes.py`, nie jest w gicie; przed commitem sprawdź go pod kątem adresów)
+- `docs/live_write_validation_latest.md`: lokalny raport `scripts/validate_api_writes.py` (wyniki zapisów, bezpieczne urządzenia, pominięte operacje). Zawiera adres centrali, więc git go ignoruje: nie commituj go
 
 ---
 

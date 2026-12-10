@@ -12,7 +12,7 @@ Without a real-time transport, entity states update every 30 seconds (REST polli
 | **MQTT bridge** | < 1 s | MQTT broker + Lua script on hub | Fallback only |
 | REST polling | 30 s (default) | Always active | Safety net |
 
-REST polling always runs in parallel as a reconciliation path — it catches anything missed by push transports.
+REST polling always runs in parallel as a reconciliation path — it catches any state change missed by push transports.
 
 ---
 
@@ -48,6 +48,8 @@ Example hub push payload:
 Supported buses: `virtual`, `wtp`, `sbus`, `lora`, `modbus`, `video`.
 
 If the connection drops, the bridge reconnects automatically using exponential backoff: 5s → 10s → 20s → 40s → 60s (max). On successful reconnect, a full REST refresh ensures no state changes were missed.
+
+The socket also carries `custom_device_element_state_changed` frames. The integration reads them only for the [Home Assistant bridge](bridge.md): its **Status** sensor and its **Hub event** entity. Hub events reach Home Assistant only this way. With the WebSocket option off (also when only MQTT is used), or while the socket is not connected (reconnecting, or a hub without `/api/v1/ws`), events sent by hub scripts never arrive: an event is not a state, so neither polling nor the full refresh after a reconnect replays it.
 
 ### Setup
 
@@ -181,7 +183,7 @@ The heartbeat topic can be used in HA to detect if the Lua script has stopped ru
 
 ### Lua script version
 
-The bundled Lua script is `mqtt_bridge.lua` v0.8.1. Always upload a fresh copy after updating the integration — the script format may change between versions.
+The bundled Lua script is `mqtt_bridge.lua` v0.8.3. Always upload a fresh copy after updating the integration — the script format may change between versions.
 
 ```bash
 # From the repo root

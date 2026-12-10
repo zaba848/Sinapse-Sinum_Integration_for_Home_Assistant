@@ -49,6 +49,7 @@
 | [Przewodnik instalacji](docs/installation.pl.md) | HACS, instalacja ręczna, generowanie tokena, zrzuty ekranu |
 | [Referencja encji](docs/entities.pl.md) | Wszystkie platformy, atrybuty, przykłady automatyzacji |
 | [Transport czasu rzeczywistego](docs/real-time.pl.md) | Konfiguracja WebSocket + most MQTT (wariant awaryjny) |
+| [Mostek Home Assistant](docs/bridge.pl.md) | Urządzenie niestandardowe, które integracja instaluje w centrali: powiadomienia, zdarzenia z centrali, własne funkcje Lua |
 | [Przewodnik developera](docs/development.pl.md) | Środowisko, testy, reguły CC, nowe typy urządzeń |
 | [Historia zmian](CHANGELOG.md) | Pełna historia wersji |
 | [Bezpieczeństwo](SECURITY.md) | Zgłaszanie podatności |
@@ -100,8 +101,8 @@ SinumCoordinator (coordinator.py)
 | `switch` | Integratory przekaźników · przekaźniki WTP/SBUS · elektrozaczep · pompa zaworu · zawór wspólny · ładowanie EV i automatyczne ładowanie · przekaźnik domofonu · przełączniki detekcji NVR |
 | `cover` | Integratory rolet wirtualnych · brama · sterowniki rolet WTP/SBUS |
 | `light` | Integratory ściemniaczy/RGB · ściemniacze WTP/SBUS · sterowniki RGB WTP/SBUS |
-| `event` | Zdarzenia przycisków fizycznych — idealne do automatyzacji HA (magistrale i moduł urządzeń własnych) |
-| `button` | Sceny Sinum Lua (uruchamiane przez `POST /activate`) |
+| `event` | Zdarzenia przycisków fizycznych — idealne do automatyzacji HA (magistrale i moduł urządzeń własnych) · **Zdarzenie z centrali** mostka Home Assistant (zdarzenia wysyłane przez skrypty centrali) |
+| `button` | Sceny Sinum Lua (uruchamiane przez `POST /activate`) · **Restart centrali** na urządzeniu centrali (domyślnie wyłączony) |
 | `number` | Numeryczne zmienne środowiskowe Lua · wyjście analogowe SBUS (0–10 V) · otwarcie zaworu grzejnikowego (moduł urządzeń własnych) |
 | `update` | Śledzenie firmware urządzeń nadrzędnych |
 | `alarm_control_panel` | System alarmowy (jeśli dostępny w centrali) |
@@ -132,10 +133,11 @@ SinumCoordinator (coordinator.py)
 | Opcja | Domyślnie | Opis |
 |---|---|---|
 | Scan interval | 30 s | Interwał odpytywania REST (10–300 s). Zawsze aktywne jako ścieżka kontrolna. |
-| Enable WebSocket real-time transport | wyłączone | Stałe połączenie WebSocket z centralą dla natychmiastowych aktualizacji. Zalecane. |
+| Enable WebSocket real-time transport | **włączone** | Stałe połączenie WebSocket z centralą dla natychmiastowych aktualizacji. Zalecane. |
 | WebSocket endpoint path | `/api/v1/ws` | Zmień tylko jeśli Twój firmware centrali używa innej ścieżki. |
 | Enable MQTT real-time transport | wyłączone | Starszy wariant push przez Lua i MQTT. Używaj tylko gdy WebSocket nie działa. |
 | MQTT topic prefix | `sinum` | Musi być zgodny z `TOPIC_PREFIX` w skrypcie `mqtt_bridge.lua`. |
+| Zainstaluj mostek Home Assistant w centrali | **włączone** | Instaluje w centrali i aktualizuje jedno urządzenie niestandardowe, [mostek Home Assistant](docs/bridge.pl.md), przez które idą powiadomienia, zdarzenia z centrali i wywołania Twoich funkcji Lua. Wyłączenie opcji zostawia zainstalowany mostek w centrali; usuwa go usługa `sinum.remove_bridge`. |
 
 ### Reautoryzacja
 
@@ -143,7 +145,7 @@ Jeśli token lub hasło ulegną zmianie, HA wyświetli powiadomienie. Kliknij **
 
 ### Wiele central
 
-Wiele central Sinum można dodać jako oddzielne wpisy konfiguracyjne. Usługi (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.reboot_hub`, `sinum.call_hub_function`) akceptują opcjonalne pole `entry_id` wskazujące konkretną centralę.
+Wiele central Sinum można dodać jako oddzielne wpisy konfiguracyjne. Wszystkie usługi Sinum (`sinum.send_notification`, `sinum.update_schedule`, `sinum.upload_mqtt_bridge`, `sinum.run_scene`, `sinum.reboot_hub`, `sinum.call_hub_function`, `sinum.install_bridge`, `sinum.remove_bridge`) akceptują opcjonalne pole `entry_id` wskazujące konkretną centralę. Gdy załadowana jest więcej niż jedna centrala, wymagają go wszystkie usługi poza `sinum.send_notification`. Bez `entry_id` usługa `sinum.send_notification` wysyła powiadomienie przez każdą załadowaną centralę; identyfikatory użytkowników w `users` należą do jednej centrali, więc przy kilku centralach podawaj `entry_id`, gdy używasz `users`.
 
 Gdy aktywne są dwie lub więcej central, nazwy urządzeń automatycznie otrzymują prefiks z nazwą centrali (np. `tablica-wtp: Energy Meter 1`), aby zapobiec kolizjom. W instalacjach z jedną centralą nazwy są wyświetlane bez prefiksu.
 
@@ -203,7 +205,7 @@ data:
 
 ### `sinum.reboot_hub`
 
-Restartuje centralę (`POST /system/reboot`). Centrala jest niedostępna przez około minutę, a sterowanie ogrzewaniem jest w tym czasie wstrzymane; integracja łączy się ponownie sama. Usługę mogą wywołać tylko administratorzy. To samo robi przycisk **Restart centrali** na urządzeniu centrali; jest domyślnie wyłączony (włącz go w ustawieniach encji).
+Restartuje centralę (`POST /system/reboot`). Centrala jest niedostępna przez około minutę, a sterowanie ogrzewaniem jest w tym czasie wstrzymane; integracja łączy się ponownie sama. Usługę mogą wywołać tylko administratorzy. To samo robi przycisk **Restart centrali** na urządzeniu centrali; jest domyślnie wyłączony (włącz go w ustawieniach encji). Przycisk nie sprawdza uprawnień administratora: po jego włączeniu centralę może zrestartować każdy, kto w Home Assistant może naciskać przyciski.
 
 ```yaml
 service: sinum.reboot_hub
@@ -241,7 +243,7 @@ data:
 | Ograniczenie | Szczegóły |
 |---|---|
 | **Typ akcji przycisku SBUS bez transportu push** | Centrala SBUS zeruje pole `action` od razu po naciśnięciu. Naciśnięcie jest wykrywane przez `buttons_count`, ale `action` będzie `None` bez WebSocket/MQTT. |
-| **Typ wirtualny `custom_device`** | Kontrakty Lua różnią się między instalacjami — nie mapowany na encje HA. Używaj scen i automatyzacji. |
+| **Typ wirtualny `custom_device`** | Kontrakty Lua różnią się między instalacjami — nie mapowany na encje HA, z wyjątkiem [mostka Home Assistant](docs/bridge.pl.md), który instaluje sama integracja (czujnik **Status**, **Zdarzenie z centrali**). Używaj scen i automatyzacji. |
 | **`thermostat_output_group`** | Tylko diagnostyczny sensor (liczba wyjść), bez encji sterujących. |
 | **Integratory rolet wirtualnych** | Raportują `position = None` gdy brak podłączonych sterowników fizycznych (kwestia konfiguracji centrali). |
 | **Energy Center** | Sensory pojawiają się tylko gdy firmware eksponuje `/api/v1/energy-center/*`. |

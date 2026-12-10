@@ -35,8 +35,8 @@
 | `switch` | Relays, electric strike, valve pump, common valve, EV charging, intercom relay, NVR detection switches | Virtual, WTP, SBUS, LoRa, OCPP, Video |
 | `cover` | Blind controllers, gates | Virtual, WTP, SBUS |
 | `light` | Dimmers, RGB controllers | Virtual, WTP, SBUS |
-| `event` | Physical button press events | WTP, SBUS |
-| `button` | Sinum Lua scenes | Hub-level |
+| `event` | Physical button press events; Hub event ([Home Assistant bridge](bridge.md)) | WTP, SBUS, Virtual (bridge) |
+| `button` | Sinum Lua scenes; Restart hub (hub device, disabled by default) | Hub-level |
 | `number` | Lua environment variables, SBUS analog output | Virtual, SBUS |
 | `update` | Parent device firmware tracker | Hub-level |
 | `alarm_control_panel` | Alarm system | Hub-level |

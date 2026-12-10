@@ -35,8 +35,8 @@
 | `switch` | Przekaźniki, elektrozaczep, pompa zaworu, zawór wspólny, ładowanie EV, przekaźnik domofonu, przełączniki detekcji NVR | Virtual, WTP, SBUS, LoRa, OCPP, Video |
 | `cover` | Sterowniki rolet, bramy | Virtual, WTP, SBUS |
 | `light` | Ściemniacze, sterowniki RGB | Virtual, WTP, SBUS |
-| `event` | Zdarzenia naciśnięcia fizycznych przycisków | WTP, SBUS |
-| `button` | Sceny Lua Sinum | Poziom centrali |
+| `event` | Zdarzenia naciśnięcia fizycznych przycisków; Zdarzenie z centrali ([mostek Home Assistant](bridge.pl.md)) | WTP, SBUS, Virtual (mostek) |
+| `button` | Sceny Lua Sinum; Restart centrali (urządzenie centrali, domyślnie wyłączony) | Poziom centrali |
 | `number` | Zmienne środowiskowe Lua, wyjście analogowe SBUS | Virtual, SBUS |
 | `update` | Śledzenie firmware urządzeń nadrzędnych | Poziom centrali |
 | `alarm_control_panel` | System alarmowy | Poziom centrali |
