@@ -15,6 +15,7 @@ Snapshot source: saved Swagger UI export from `https://apidocs.sinum.tech/`, ren
 | `/devices/ocpp`, `/parent-devices/ocpp` | EV chargers (connectors) and their charge points: sensors, charging and auto charge switches, connectivity |
 | `/devices/custom-device-module` | Module devices of the custom devices written in Lua: relays, dimmers, RGB, blinds, regulators, air conditioners, radiator actuators, valves, buttons, sensors, meters, batteries, inverters, heat pump and hot water (read-only) |
 | `/scenes` | Scene buttons and activation |
+| `/system/reboot` | Hub restart: a button (disabled by default) and the `sinum.reboot_hub` service |
 | `/variables` | Numeric Lua environment variables |
 | `/schedules` | Thermal schedule sensors plus explicit `sinum.update_schedule` service |
 | `/weather` | Weather sensors where supported by the hub |
@@ -35,7 +36,7 @@ These endpoints are available in `SinumClient` for diagnostics, tests, and futur
 The Swagger export also documents administrative endpoints that are intentionally not exposed by the integration:
 
 - Users, permissions, dashboards, UI directories, and cloud login
-- Backup/restore, system update, reboot, shutdown, network, and security settings
+- Backup/restore, system update, shutdown, network, and security settings (the hub restart is the one exception, see above)
 - Video stream/media endpoints
 - Generic custom-device Lua contracts as automatic HA entities (the virtual `custom_device` type; the fixed device types of the custom device module bus are covered above)
 - Energy Center clear-data and other destructive maintenance operations

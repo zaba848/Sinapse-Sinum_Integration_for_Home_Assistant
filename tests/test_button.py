@@ -69,7 +69,7 @@ class TestSinumSceneButton:
         await async_setup_entry(
             MagicMock(), _make_entry(coordinator), lambda e, **_: added.extend(e)
         )
-        assert len(added) == 2
+        assert len(_scene_buttons(added)) == 2
         coordinator.client.get_scenes.assert_not_awaited()
 
     @pytest.mark.asyncio
@@ -82,7 +82,7 @@ class TestSinumSceneButton:
         await async_setup_entry(
             MagicMock(), _make_entry(coordinator), lambda e, **_: added.extend(e)
         )
-        assert len(added) == 1
+        assert len(_scene_buttons(added)) == 1
         coordinator.client.get_scenes.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -94,7 +94,11 @@ class TestSinumSceneButton:
         await async_setup_entry(
             MagicMock(), _make_entry(coordinator), lambda e, **_: added.extend(e)
         )
-        assert added == []
+        assert _scene_buttons(added) == []
+
+
+def _scene_buttons(entities):
+    return [e for e in entities if isinstance(e, SinumSceneButton)]
 
 
 def _make_entry(coordinator):

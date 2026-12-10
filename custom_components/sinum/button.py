@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SinumConfigEntry
 from .api import SinumConnectionError, SinumNotSupportedError
+from .button_hub import SinumHubRebootButton
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator
 
@@ -39,7 +40,10 @@ async def async_setup_entry(
 ) -> None:
     coordinator: SinumCoordinator = entry.runtime_data
     scenes = await _load_scenes(coordinator)
-    entities = [SinumSceneButton(coordinator, scene, entry.entry_id) for scene in scenes]
+    entities: list[ButtonEntity] = [
+        SinumSceneButton(coordinator, scene, entry.entry_id) for scene in scenes
+    ]
+    entities.append(SinumHubRebootButton(coordinator, entry.entry_id))
     async_add_entities(entities)
 
 

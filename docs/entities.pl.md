@@ -121,6 +121,8 @@ Zapobiega to pojawianiu się fałszywych odczytów 0,0 °C na wirtualnych termos
 
 **Diagnostyka centrali**: wersja firmware, wersja API, nazwa centrali, czas pracy — eksponowane jako encje `sensor.sinum_*_hub_info_*`.
 
+**Restart centrali**: `button` (klasa restart, kategoria konfiguracji) na urządzeniu centrali, który wywołuje `POST /system/reboot`. Jest domyślnie wyłączony, bo restart przerywa sterowanie ogrzewaniem na około minutę; to samo robi usługa `sinum.reboot_hub`.
+
 **Energy Center**: temperatura zasilania, temperatura zasobnika, statystyki produkcji — pojawiają się tylko gdy firmware centrali udostępnia `/api/v1/energy-center/*`.
 
 **Status automatyzacji**: znacznik czasu `last_run` i tekst `status` dla każdego skryptu automatyzacji Sinum.

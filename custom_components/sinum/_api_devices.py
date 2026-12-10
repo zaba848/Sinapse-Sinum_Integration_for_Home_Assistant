@@ -30,6 +30,7 @@ from .const import (
     API_SBUS_DEVICES,
     API_SLINK_DEVICE,
     API_SLINK_DEVICES,
+    API_SYSTEM_REBOOT,
     API_VIDEO_DEVICE,
     API_VIDEO_DEVICES,
     API_VIDEO_SNAPSHOT,
@@ -66,6 +67,10 @@ class DevicesMixin:
 
     async def get_hub_info(self) -> dict[str, Any]:
         return await self._request("GET", API_INFO)
+
+    async def reboot_hub(self) -> None:
+        """Restart the hub (HTTP 204); it is unreachable for about a minute afterwards."""
+        await self._request("POST", API_SYSTEM_REBOOT)
 
     # ------------------------------------------------------------------ rooms
 

@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
+from ._hub_commands import reboot_hub
 from .api import SinumClient, SinumNotSupportedError
 from .const import (
     ATTR_ENTRY_ID,
@@ -29,6 +30,7 @@ from .const import (
     DEFAULT_MQTT_SCENE_ID,
     DEFAULT_MQTT_TOPIC_PREFIX,
     DOMAIN,
+    SERVICE_REBOOT_HUB,
     SERVICE_RUN_SCENE,
     SERVICE_SEND_NOTIFICATION,
     SERVICE_UPDATE_SCHEDULE,
@@ -65,6 +67,8 @@ UPLOAD_MQTT_BRIDGE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_MQTT_DRY_RUN, default=False): cv.boolean,
     }
 )
+
+REBOOT_HUB_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY_ID): cv.string})
 
 RUN_SCENE_SCHEMA = vol.Schema(
     {
@@ -131,6 +135,15 @@ def _register_service_if_missing(
     if hass.services.has_service(DOMAIN, service):
         return
     hass.services.async_register(DOMAIN, service, handler, schema=schema)
+
+
+def _make_reboot_hub_handler(hass: HomeAssistant) -> Any:
+    async def handle_reboot_hub(call: ServiceCall) -> None:
+        coordinator = select_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        await reboot_hub(coordinator.client)
+        _LOGGER.info("Restart requested for hub %s", coordinator.config_entry.entry_id)
+
+    return handle_reboot_hub
 
 
 def register_services(hass: HomeAssistant) -> None:
@@ -224,6 +237,12 @@ def register_services(hass: HomeAssistant) -> None:
         handle_run_scene,
         RUN_SCENE_SCHEMA,
     )
+    _register_service_if_missing(
+        hass,
+        SERVICE_REBOOT_HUB,
+        _make_reboot_hub_handler(hass),
+        REBOOT_HUB_SCHEMA,
+    )
 
 
 def remove_entry_runtime_data(hass: HomeAssistant, entry_id: str) -> None:
@@ -239,6 +258,7 @@ def remove_domain_services_if_no_coordinators(hass: HomeAssistant) -> None:
         SERVICE_UPDATE_SCHEDULE,
         SERVICE_UPLOAD_MQTT_BRIDGE,
         SERVICE_RUN_SCENE,
+        SERVICE_REBOOT_HUB,
     ):
         if hass.services.has_service(DOMAIN, svc):
             hass.services.async_remove(DOMAIN, svc)
