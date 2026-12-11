@@ -83,7 +83,7 @@ virtual[<id>]:call("event", JSON:encode({
 
 Id zmienia się przy każdym ponownym utworzeniu mostka: po `sinum.remove_bridge` i nowej instalacji, po usunięciu urządzenia w aplikacji Sinum albo gdy inna instancja Home Assistanta zainstaluje go od nowa. Home Assistant sam przechodzi na nowe id; w skryptach centrali popraw `virtual[<id>]` ręcznie.
 
-Encja **Zdarzenie z centrali** (`event.home_assistant_bridge_hub_event`) wyzwala `hub_event` z atrybutami `name`, `payload`, `seq` i `time`. Gdy zdarzenie zapisane jako JSON (`name`, `payload`, `seq` i `time`) ma więcej niż 512 bajtów, ładunek jest odrzucany, a zdarzenie dostaje `truncated: true`.
+Encja **Zdarzenie z centrali** (`event.home_assistant_bridge_hub_event`) wyzwala `hub_event` z atrybutami `name`, `payload`, `seq` i `time`. Gdy zdarzenie zapisane jako JSON (`name`, `payload`, `seq` i `time`) ma więcej niż 512 znaków, ładunek jest odrzucany, a zdarzenie dostaje `truncated: true`. Centrala zapisuje w tym JSON-ie każdą literę spoza ASCII jako sześcioznakową sekwencję (`ż` to `\u017c`), więc polski tekst szybciej wypełnia 512 znaków.
 
 ```yaml
 trigger:
@@ -112,7 +112,8 @@ Zdarzenia docierają do Home Assistanta tylko przez transport WebSocket (opcja *
 
 - Centrala ignoruje zapis elementu tekstowego o wartości równej obecnej, dlatego każde zdarzenie ma licznik (`seq`).
 - Argument polecenia to jeden napis JSON; bardzo długie działają (próbowano 4000 znaków), ale obiekt lub tablica zamiast napisu jest przez centralę ignorowana.
-- Limity mostka liczą bajty tekstu UTF-8, a nie znaki: tytuł 65, treść 500, nazwa zdarzenia 64, wynik funkcji 200, tekst elementu 512. Polska litera ze znakiem diakrytycznym (ą, ł, ż i inne) zajmuje dwa bajty, więc polski tekst zostaje ucięty wcześniej; cięcie nigdy nie rozdziela litery.
+- Limity powiadomienia liczą bajty tekstu UTF-8, a nie znaki: tytuł 65, treść 500. Centrala odrzuca dłuższe powiadomienie (zmierzone na firmware 1.26.0), więc mostek przycina tekst. Polska litera ze znakiem diakrytycznym (ą, ł, ż i inne) zajmuje dwa bajty, więc polski tytuł zostaje ucięty wcześniej, przy 32 takich literach; cięcie nigdy nie rozdziela litery. Własne limity mostka też liczą bajty: nazwa zdarzenia 64, wynik funkcji 200.
+- Element tekstowy centrali mieści 512 znaków (polska litera liczy się tam raz); dłuższą wartość centrala odrzuca.
 - Element statusu pokazuje tylko ostatnie polecenie; dwa polecenia w krótkim odstępie nadpisują się.
 - Gdy element Event zostanie usunięty lub zmieniony w aplikacji Sinum, zdarzenie z centrali, którego nie da się zapisać, pokazuje się jako błąd w Status, zamiast przepaść bez śladu (od wersji mostka 1.0.1). Usunięte elementy wracają przy następnej aktualizacji mostka.
 - Plik diagnostyczny pokazuje id i wersję mostka, ale nigdy kodu Lua urządzenia niestandardowego (Twój może zawierać klucze albo PIN-y); podaje tylko jego długość.

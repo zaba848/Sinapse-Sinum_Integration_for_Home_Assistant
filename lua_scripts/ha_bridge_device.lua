@@ -6,7 +6,8 @@
 -- Commands (POST /api/v1/devices/virtual/<id>/command/<name> with {"<name>": "<json string>"},
 -- or from a hub script: virtual[<id>]:call("<name>", JSON:encode({...}))):
 --   notify  {"title", "message", "level" = info|warning|error, "users" = id or [ids]}
---           sends a push notification (title up to 65, message up to 500 characters)
+--           sends a push notification (title up to 65, message up to 500 bytes: the hub refuses
+--           longer ones, so the text is cut here instead of losing the push)
 --   event   {"name", "payload"}  or a plain string
 --           hub -> Home Assistant event, written to the "event" element
 --   call    {"function", "argument"}
