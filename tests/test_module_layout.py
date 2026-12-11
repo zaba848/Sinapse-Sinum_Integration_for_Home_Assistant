@@ -50,6 +50,9 @@ MOVES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ),
     ),
     ("binary_sensor_parent", "binary_sensor", ("_add_parent_binary_sensors",)),
+    ("sensor_weather", "sensor_virtual", ("WEATHER_SENSORS", "SinumWeatherSensor")),
+    ("sensor_energy_center", "sensor_virtual", ("ENERGY_SENSORS", "SinumEnergySensor")),
+    ("sensor_automation", "sensor_virtual", ("SinumAutomationStatusSensor",)),
 )
 
 # A platform module keeps only what Home Assistant loads from it.

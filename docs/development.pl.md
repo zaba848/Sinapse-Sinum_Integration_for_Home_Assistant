@@ -35,7 +35,11 @@ custom_components/sinum/
   ├── sensor.py                Punkt wejścia platformy czujników
   ├── sensor_bus.py            Klasy encji czujników WTP / SBUS / LoRa
   ├── sensor_bus_descriptions.py  Dane SensorDescription + krotki WTP/SBUS/LoRa
-  ├── sensor_virtual.py        Wirtualne, pogodowe, Energy Center, czujniki diagnostyczne centrali
+  ├── sensor_virtual.py        Czujniki termostatów wirtualnych, diagnostyka grup wyjść
+  ├── sensor_weather.py        Czujniki pogody centrali
+  ├── sensor_energy_center.py  Czujniki Energy Center i podsumowania energii
+  ├── sensor_automation.py     Czujniki stanu automatyzacji
+  ├── sensor_hub.py            Czujniki diagnostyczne centrali: czas pracy, firmware, Wi-Fi
   ├── sensor_schedule.py       Czujniki harmonogramów termicznych
   ├── binary_sensor.py         Punkt wejścia platformy czujników binarnych
   ├── binary_sensor_bus.py     Czujniki binarne WTP / SBUS / LoRa / modułu urządzeń własnych

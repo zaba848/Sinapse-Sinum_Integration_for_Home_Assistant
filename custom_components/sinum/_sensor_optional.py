@@ -11,15 +11,17 @@ from ._polled_endpoints import Getter, SinumPolledEndpoints, probe_endpoints
 from .coordinator import SinumCoordinator
 from .sensor_bus_descriptions import SinumSensorDescription
 from .sensor_energy_center import (
+    ENERGY_SENSORS,
     STORAGE_SENSORS,
     SinumEnergyCenterDataSensor,
     SinumEnergyCenterFlowSensor,
     SinumEnergyCenterStatusSensor,
+    SinumEnergySensor,
     SinumEnergyStorageSensor,
     SinumEnergyStorageStatusSensor,
 )
 from .sensor_hub import SinumHubFirmwareSensor, SinumHubUptimeSensor, SinumHubWifiSensor
-from .sensor_virtual import ENERGY_SENSORS, WEATHER_SENSORS, SinumEnergySensor, SinumWeatherSensor
+from .sensor_weather import WEATHER_SENSORS, SinumWeatherSensor
 
 _LOGGER = logging.getLogger(__name__)
 

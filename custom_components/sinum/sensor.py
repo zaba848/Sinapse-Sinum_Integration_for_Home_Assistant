@@ -18,6 +18,7 @@ from .const import (
     WTYPE_TEMPERATURE_REGULATOR,
 )
 from .coordinator import SinumCoordinator
+from .sensor_automation import SinumAutomationStatusSensor
 from .sensor_bridge import build_bridge_sensors
 from .sensor_bus import (
     _SENTINEL_INT16,
@@ -32,8 +33,10 @@ from .sensor_bus import (
 )
 from .sensor_cdm_descriptions import CDM_TYPE_SENSORS
 from .sensor_energy_center import (
+    ENERGY_SENSORS,
     SinumEnergyCenterFlowSensor,  # noqa: F401
     SinumEnergyCenterStatusSensor,
+    SinumEnergySensor,
 )
 from .sensor_hub import SinumHubFirmwareSensor, SinumHubUptimeSensor, SinumHubWifiSensor
 from .sensor_modbus import build_modbus_sensor_entities, build_slink_sensor_entities
@@ -46,15 +49,8 @@ from .sensor_schedule import (
     SinumScheduleTargetTempSensor,
 )
 from .sensor_video import build_video_sensors
-from .sensor_virtual import (
-    ENERGY_SENSORS,
-    VIRTUAL_SENSORS,
-    WEATHER_SENSORS,
-    SinumAutomationStatusSensor,
-    SinumEnergySensor,
-    SinumThermostatOutputGroupSensor,
-    SinumWeatherSensor,
-)
+from .sensor_virtual import VIRTUAL_SENSORS, SinumThermostatOutputGroupSensor
+from .sensor_weather import WEATHER_SENSORS, SinumWeatherSensor
 
 PARALLEL_UPDATES = 0
 
