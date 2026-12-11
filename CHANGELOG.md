@@ -23,6 +23,12 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+## [0.10.2] — 2026-12-11
+
+Home Assistant bridge 1.0.1. A hub event lost because its element was deleted in the Sinum app is now reported in the bridge's Status, a hub clock set back no longer blocks notifications, and the bridge guide states the hub's text and notification limits as measured. Home Assistant updates each hub's bridge in place at its next start.
+
+_Tests:_ 2698 passing, 26 skipped (the opt-in live suite among them), 100% coverage on Home Assistant 2026.2.3; the full suite also passes on 2024.12.0 (Python 3.12 and 3.13) and 2026.10.4, and every module imports on 2026.12.2. The in-place update from bridge 1.0.0 to 1.0.1 was run live on a lab hub (firmware 1.26.0-alpha.9) whose bridge another Home Assistant uses.
+
 ### Fixed
 - **Home Assistant bridge 1.0.1: a lost hub event is reported, and a clock change no longer blocks pushes.** When the Event element of the bridge device was deleted in the Sinum app, a hub event was still reported as sent, so it reached nobody without a trace; it now shows as an error in the bridge's Status sensor. Writing to an element that was changed to another type in the app can no longer end in a Lua error on the hub (not seen on a hub, guarded anyway). After the hub's clock was set back (for example by a time sync), up to ten notifications from the minute before the change kept counting towards the limit of 10 per minute until the clock caught up, so the bridge could refuse pushes as "too many" for as long as the clock had moved; those are now forgotten. The integration updates a hub's 1.0.0 bridge in place at the next start of Home Assistant (same device, your `ha_functions` kept).
 
