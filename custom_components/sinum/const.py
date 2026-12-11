@@ -232,6 +232,8 @@ ATTR_ARGUMENT = "argument"
 ATTR_LEVEL = "level"
 ATTR_USERS = "users"
 NOTIFICATION_LEVELS = ("info", "warning", "error")
+# The bridge drops a push without a title; the notify entity has always used this one.
+DEFAULT_NOTIFICATION_TITLE = "Sinum"
 BRIDGE_SERVICES = (SERVICE_CALL_HUB_FUNCTION, SERVICE_INSTALL_BRIDGE, SERVICE_REMOVE_BRIDGE)
 
 # ── Home Assistant bridge (a custom device the integration installs on the hub) ─────────────

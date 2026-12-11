@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .api import SinumClient, SinumConnectionError, SinumNotSupportedError
+from .api import SinumAuthError, SinumClient, SinumConnectionError, SinumNotSupportedError
 
 
 async def reboot_hub(client: SinumClient) -> None:
@@ -13,5 +13,5 @@ async def reboot_hub(client: SinumClient) -> None:
         await client.reboot_hub()
     except SinumNotSupportedError as err:
         raise HomeAssistantError("This Sinum hub does not support restarting over the API") from err
-    except SinumConnectionError as err:
+    except (SinumAuthError, SinumConnectionError) as err:
         raise HomeAssistantError(f"Could not restart the Sinum hub: {err}") from err

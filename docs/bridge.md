@@ -41,7 +41,7 @@ data:
 
 Without `entry_id` the service sends through every loaded hub; with it, through that hub only. Sinum user IDs belong to one hub, so with several hubs set `entry_id` when you use `users`.
 
-The hub answers before the Lua handler has run, so a refused push (for example the rate limit) shows in the **Status** sensor of the bridge device, not as an error in the service call. Without the bridge the integration falls back to the old REST endpoint. That endpoint cannot address users, so a call with `users` fails with an error instead of reaching everyone. On a hub without that endpoint (firmware 1.26) the call fails with an error that points at the bridge: turn it on in the options or call `sinum.install_bridge`.
+The hub answers before the Lua handler has run, so a refused push (for example the rate limit) shows in the **Status** sensor of the bridge device, not as an error in the service call. An empty title is sent as "Sinum", because the bridge drops a push without one. Hub and connection errors, a rejected token included, fail the call with a readable error, which `continue_on_error` in an automation can skip. Without the bridge the integration falls back to the old REST endpoint. That endpoint cannot address users, so a call with `users` fails with an error instead of reaching everyone. On a hub without that endpoint (firmware 1.26) the call fails with an error that points at the bridge: turn it on in the options or call `sinum.install_bridge`.
 
 ### Calling your own Lua functions
 

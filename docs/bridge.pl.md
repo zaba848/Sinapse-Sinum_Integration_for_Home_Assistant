@@ -41,7 +41,7 @@ data:
 
 Bez `entry_id` usługa wysyła przez każdą załadowaną centralę, z nim tylko przez tę jedną. Identyfikatory użytkowników Sinum należą do jednej centrali, więc przy kilku centralach podawaj `entry_id`, gdy używasz `users`.
 
-Centrala odpowiada, zanim handler Lua się wykona, więc odrzucone powiadomienie (na przykład przez limit) widać w czujniku **Status** urządzenia mostka, a nie jako błąd wywołania usługi. Bez mostka integracja wraca do starego endpointu REST. Ten endpoint nie adresuje użytkowników, więc wywołanie z `users` kończy się błędem zamiast trafić do wszystkich. W centrali bez tego endpointu (firmware 1.26) wywołanie kończy się błędem, który wskazuje mostek: włącz go w opcjach albo wywołaj `sinum.install_bridge`.
+Centrala odpowiada, zanim handler Lua się wykona, więc odrzucone powiadomienie (na przykład przez limit) widać w czujniku **Status** urządzenia mostka, a nie jako błąd wywołania usługi. Pusty tytuł idzie jako „Sinum”, bo mostek odrzuca powiadomienie bez tytułu. Błędy centrali i połączenia, także odrzucony token, kończą wywołanie czytelnym błędem, który `continue_on_error` w automatyzacji może pominąć. Bez mostka integracja wraca do starego endpointu REST. Ten endpoint nie adresuje użytkowników, więc wywołanie z `users` kończy się błędem zamiast trafić do wszystkich. W centrali bez tego endpointu (firmware 1.26) wywołanie kończy się błędem, który wskazuje mostek: włącz go w opcjach albo wywołaj `sinum.install_bridge`.
 
 ### Wywoływanie własnych funkcji Lua
 

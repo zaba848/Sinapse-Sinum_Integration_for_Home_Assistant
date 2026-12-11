@@ -9,7 +9,11 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.sinum._bridge_commands import call_hub_function, send_hub_notification
-from custom_components.sinum.api import SinumConnectionError, SinumNotSupportedError
+from custom_components.sinum.api import (
+    SinumAuthError,
+    SinumConnectionError,
+    SinumNotSupportedError,
+)
 
 
 def _coordinator(bridge_id: int | None = 93) -> MagicMock:
@@ -120,3 +124,51 @@ class TestUsersWithoutABridge:
         coordinator = _coordinator(bridge_id=None)
         await send_hub_notification(coordinator, "t", "m")
         coordinator.client.send_notification.assert_awaited_once()
+
+
+class TestRejectedToken:
+    """A rejected token must reach the caller as a HomeAssistantError.
+
+    Any other exception shows "Unknown error" and stops an automation even with continue_on_error.
+    """
+
+    @pytest.mark.asyncio
+    async def test_notification_through_the_bridge(self):
+        coordinator = _coordinator()
+        coordinator.client.command_device = AsyncMock(side_effect=SinumAuthError("rejected"))
+        with pytest.raises(HomeAssistantError, match="Could not send"):
+            await send_hub_notification(coordinator, "t", "m")
+
+    @pytest.mark.asyncio
+    async def test_hub_function_call(self):
+        coordinator = _coordinator()
+        coordinator.client.command_device = AsyncMock(side_effect=SinumAuthError("rejected"))
+        with pytest.raises(HomeAssistantError, match="Could not call"):
+            await call_hub_function(coordinator, "garage", None)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("error", [SinumAuthError("rejected"), SinumConnectionError("503")])
+    async def test_notification_over_rest(self, error):
+        coordinator = _coordinator(bridge_id=None)
+        coordinator.client.send_notification = AsyncMock(side_effect=error)
+        with pytest.raises(HomeAssistantError, match="Could not send"):
+            await send_hub_notification(coordinator, "t", "m")
+
+
+class TestEmptyTitle:
+    """The bridge drops a push without a title, so an empty one gets the notify entity's default."""
+
+    @pytest.mark.asyncio
+    async def test_through_the_bridge(self):
+        coordinator = _coordinator()
+        await send_hub_notification(coordinator, "", "Front door open")
+        _, body = _sent(coordinator)
+        assert body["title"] == "Sinum"
+
+    @pytest.mark.asyncio
+    async def test_over_rest(self):
+        coordinator = _coordinator(bridge_id=None)
+        await send_hub_notification(coordinator, "", "Front door open")
+        coordinator.client.send_notification.assert_awaited_once_with(
+            title="Sinum", message="Front door open"
+        )
