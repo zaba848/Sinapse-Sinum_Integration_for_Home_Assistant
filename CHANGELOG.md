@@ -23,6 +23,14 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+## [0.10.1] — 2026-12-11
+
+Fixes and cleanup after 0.10.0. With the WebSocket bridge on, the regular REST refresh runs again every scan interval, and a change pushed while a refresh runs no longer flips back. Parent devices removed from the hub now leave Home Assistant (after two reads in a row without them; helpers of other integrations linked to them stay). The weather, energy and Energy Center sensors share one request per endpoint, WebSocket frames cost less on large installations, and on Home Assistant 2024.12 thermostats no longer ask for a bug report in the log.
+
+**Requires Home Assistant 2024.12 or newer.** The integration declared 2024.1 but could not load on anything older than 2024.12; HACS now stops offering new versions to older installations.
+
+_Tests:_ 2687 passing, 25 skipped (the opt-in live suite among them), 100% coverage on Home Assistant 2026.2.3; the full suite also passes on 2024.12.0 (Python 3.12 and 3.13) and 2026.10.4, and every module imports on 2026.12.2.
+
 ### Fixed
 - **With the WebSocket bridge on, the regular REST refresh stopped running.** Every hub event postponed the next poll by the full scan interval (Home Assistant's `async_set_updated_data` re-arms the poll timer), so on a hub that sends events more often than every 30 seconds the poll never ran: removed devices, parent devices, schedules, variables and the hub uptime were not refreshed (seen on a lab board: no REST cycle for 30 minutes). WebSocket events, MQTT bridge messages and camera motion events now update the entities without postponing the poll. A WebSocket reconnect now triggers the refresh the documentation promised, and `ws_connect_count` in the diagnostics counts successful connections (it counted closed sessions).
 - **A change pushed while a refresh was running could flip back.** A WebSocket event or MQTT bridge message that arrived while a REST refresh still waited for its other requests was overwritten by that refresh's older answer: a light or a setpoint showed the new value, then the old one again for up to one scan interval. Changes pushed during a refresh are now applied again after it. Now that the poll also runs on hubs with frequent events (see above), those hubs would have met this on every cycle.
