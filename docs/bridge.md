@@ -114,4 +114,5 @@ Events reach Home Assistant only over the WebSocket transport (option **Enable W
 - A command argument is one JSON string; very long ones work (4000 characters were tried), but an object or array in place of the string is ignored by the hub.
 - The bridge's limits count bytes of UTF-8 text, not characters: title 65, message 500, event name 64, function result 200, text of an element 512. A Polish letter with a diacritic (ą, ł, ż and the like) takes two bytes, so Polish text is cut earlier; a cut never splits a letter.
 - The status element shows only the last command; two commands in quick succession overwrite each other.
+- If the Event element is deleted or changed in the Sinum app, a hub event that cannot be written shows as an error in Status instead of reaching nobody (since bridge 1.0.1). Deleted elements come back with the next bridge update.
 - The diagnostics file shows the bridge id and version, but never the Lua of a custom device (yours may contain keys or PINs); it lists only its length.

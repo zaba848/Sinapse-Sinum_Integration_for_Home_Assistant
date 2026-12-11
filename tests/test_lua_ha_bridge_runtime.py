@@ -24,10 +24,14 @@ _PRELUDE = r"""
 CustomDevice = {}
 elements = {}
 pushes_sent = {}
+broken = {}  -- element name -> "get" (getElement raises), "set" (setValue raises) or "gone" (nil)
 function make_self()
   local self = setmetatable({}, {__index = CustomDevice})
   self.getElement = function(_, name)
+    if broken[name] == "get" then error("no element " .. name) end
+    if broken[name] == "gone" then return nil end
     return { setValue = function(_, prop, value, stop)
+      if broken[name] == "set" then error("element " .. name .. " is not a text element") end
       elements[name] = { prop = prop, value = value, stop = stop }
     end }
   end
@@ -154,6 +158,18 @@ class TestNotify:
         assert len(_pushes(lua)) == 10
         assert "too many notifications" in _status(lua)
 
+    def test_a_clock_stepped_back_does_not_block_pushes(self):
+        # the hub sets its clock over NTP after a restart; a step back must not keep the
+        # last minute's pushes counted for an hour
+        lua = _runtime()
+        lua.execute("fake_now = 1800000000; os.time = function() return fake_now end")
+        for i in range(10):
+            _command(lua, "notify", json.dumps({"title": f"n{i}"}))
+        lua.execute("fake_now = fake_now - 3600")
+        _command(lua, "notify", json.dumps({"title": "after the step"}))
+        assert _pushes(lua)[-1]["title"] == "after the step"
+        assert _status(lua) == "#11 notify ok: info"
+
 
 class TestEvent:
     def test_writes_a_json_event_with_a_counter(self):
@@ -219,6 +235,36 @@ class TestUnknownCommand:
         lua.execute('notify.info = function() error("push backend down") end')
         _command(lua, "notify", json.dumps({"title": "t"}))
         assert "push backend down" in _status(lua)
+
+
+class TestElementsChangedInTheApp:
+    """Someone removes or retypes the status or event element in the Sinum app.
+
+    Writing an element must never raise (the hub logs every Lua error of the device), and an
+    event that never reached its element must not be reported as sent.
+    """
+
+    @pytest.mark.parametrize("how", ["get", "set", "gone"])
+    def test_init_survives_a_broken_status_element(self, how):
+        lua = _runtime()
+        lua.globals().broken["status"] = how
+        lua.execute('device = make_self(); device:onInit("add")')
+
+    @pytest.mark.parametrize("how", ["get", "set", "gone"])
+    def test_a_command_survives_a_broken_status_element(self, how):
+        lua = _runtime()
+        lua.globals().broken["status"] = how
+        _command(lua, "notify", json.dumps({"title": "Door"}))
+        _command(lua, "reboot", "")
+        assert [p["title"] for p in _pushes(lua)] == ["Door"]
+
+    @pytest.mark.parametrize("how", ["get", "set", "gone"])
+    def test_an_event_that_cannot_be_written_is_reported_as_an_error(self, how):
+        lua = _runtime()
+        lua.globals().broken["event"] = how
+        _command(lua, "event", json.dumps({"name": "doorbell"}))
+        assert _status(lua).startswith("#1 event error: ")
+        assert "event element" in _status(lua)
 
 
 class TestExtensionExample:

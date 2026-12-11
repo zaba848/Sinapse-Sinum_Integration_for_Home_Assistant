@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Fixed
+- **Home Assistant bridge 1.0.1: a lost hub event is reported, and a clock change no longer blocks pushes.** When the Event element of the bridge device was deleted in the Sinum app, a hub event was still reported as sent, so it reached nobody without a trace; it now shows as an error in the bridge's Status sensor. Writing to an element that was changed to another type in the app can no longer end in a Lua error on the hub (not seen on a hub, guarded anyway). After the hub's clock was set back (for example by a time sync), up to ten notifications from the minute before the change kept counting towards the limit of 10 per minute until the clock caught up, so the bridge could refuse pushes as "too many" for as long as the clock had moved; those are now forgotten. The integration updates a hub's 1.0.0 bridge in place at the next start of Home Assistant (same device, your `ha_functions` kept).
+
 ## [0.10.1] — 2026-12-11
 
 Fixes and cleanup after 0.10.0. With the WebSocket bridge on, the regular REST refresh runs again every scan interval, and a change pushed while a refresh runs no longer flips back. Parent devices removed from the hub now leave Home Assistant (after two reads in a row without them; helpers of other integrations linked to them stay). The weather, energy and Energy Center sensors share one request per endpoint, WebSocket frames cost less on large installations, and on Home Assistant 2024.12 thermostats no longer ask for a bug report in the log.
