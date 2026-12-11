@@ -12,14 +12,14 @@ Bez transportu czasu rzeczywistego stany encji aktualizują się co 30 sekund (o
 | **Most MQTT** | < 1 s | Broker MQTT + skrypt Lua w centrali | Tylko awaryjnie |
 | Odpytywanie REST | 30 s (domyślnie) | Zawsze aktywne | Siatka bezpieczeństwa |
 
-Odpytywanie REST zawsze działa równolegle jako ścieżka uzgadniania — wychwytuje każdą zmianę stanu pominiętą przez transporty push.
+Odpytywanie REST zawsze działa równolegle jako ścieżka uzgadniania: aktualizacje push go nie opóźniają, a ono wychwytuje każdą zmianę stanu pominiętą przez transporty push.
 
 ---
 
 ## Spis treści
 
 - [Transport WebSocket](#transport-websocket)
-- [Most MQTT w czasie rzeczywistym (wariant awaryjny)](#mqtt-most-w-czasie-rzeczywistym-wariant-awaryjny)
+- [Most MQTT w czasie rzeczywistym (wariant awaryjny)](#mqtt--most-w-czasie-rzeczywistym-wariant-awaryjny)
 
 ---
 
@@ -66,6 +66,17 @@ Restart nie jest wymagany. Most łączy się natychmiast.
 ### Weryfikacja WebSocket
 
 Otwórz **Narzędzia deweloperskie → Zdarzenia → Nasłuchuj zdarzeń** i wpisz `sinum_device_state_changed`. Wywołaj dowolną zmianę stanu w centrali (przełącz przekaźnik, otwórz drzwi, naciśnij przycisk). Zdarzenie powinno pojawić się w czasie poniżej sekundy.
+
+### Zdarzenia a recorder
+
+Każda zmiana stanu z gniazda trafia też na szynę zdarzeń Home Assistanta jako zdarzenie `sinum_device_state_changed` z payloadem urządzenia, dla automatyzacji reagujących na surowe zmiany w centrali. Recorder zapisuje każde zdarzenie w swojej bazie, więc ruchliwa centrala ją powiększa. Jeśli żadna automatyzacja nie korzysta z tych zdarzeń, wyłącz je z recordera:
+
+```yaml
+recorder:
+  exclude:
+    event_types:
+      - sinum_device_state_changed
+```
 
 ### Rozwiązywanie problemów WebSocket
 

@@ -112,7 +112,7 @@ This matrix details the implementation status and live-write validation scope fo
 | Endpoint | Method | Purpose | Status | Notes |
 |---|---|---|---|---|
 | `/api/v1/devices/modbus` | GET | List Modbus devices | ✅ Implemented | DSMR P1 energy meter (3-phase) |
-| `/api/v1/devices/modbus/{id}` | GET | Fetch single Modbus device | ✅ Implemented | Used for polling |
+| `/api/v1/devices/modbus/{id}` | GET | Fetch single Modbus device | 🔍 Helper Only | Not used for polling: the coordinator reads the device list |
 
 **Live-Write Validation**: Read-only device — no write operations. Live data unavailable (device offline on test hub). Sensor entities disabled by default.
 
@@ -149,9 +149,10 @@ This matrix details the implementation status and live-write validation scope fo
 |---|---|---|---|---|
 | `/api/v1/scenes` | GET | List scenes | ✅ Implemented | Button-triggered scenes |
 | `/api/v1/scenes/{id}` | GET | Fetch scene details | 🔍 Helper Only | Available for scene diagnostics |
-| `/api/v1/scenes/{id}` | POST | Activate scene | ✅ Implemented | Exposed as `call_scene` service |
-| `/api/v1/scenes/{id}/code` | GET | Fetch scene Lua code | ❌ Out of Scope | Not exposed as entity |
-| `/api/v1/scenes/{id}/extensions` | GET/PATCH | Scene Lua extensions | ❌ Out of Scope | Administrative |
+| `/api/v1/scenes/{id}` | PATCH | Replace scene Lua code | ✅ Implemented | `sinum.upload_mqtt_bridge` service |
+| `/api/v1/scenes/{id}/activate` | POST | Activate scene | ✅ Implemented | `sinum.run_scene` service and the scene buttons |
+| `/api/v1/scenes/{id}/lua` | GET | Fetch scene Lua code | 🔍 Helper Only | Not exposed as entity |
+| `/api/v1/scenes/{id}/lua-extensions` | GET | Scene Lua extensions | 🔍 Helper Only | Not exposed as entity |
 
 ### Automations
 

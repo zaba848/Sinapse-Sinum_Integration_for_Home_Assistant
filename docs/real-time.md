@@ -12,7 +12,7 @@ Without a real-time transport, entity states update every 30 seconds (REST polli
 | **MQTT bridge** | < 1 s | MQTT broker + Lua script on hub | Fallback only |
 | REST polling | 30 s (default) | Always active | Safety net |
 
-REST polling always runs in parallel as a reconciliation path — it catches any state change missed by push transports.
+REST polling always runs in parallel as a reconciliation path: push updates do not delay it, and it catches any state change missed by push transports.
 
 ---
 
@@ -66,6 +66,17 @@ No restart required. The bridge connects immediately.
 ### Verifying WebSocket
 
 Open **Developer Tools → Events → Listen to events** and type `sinum_device_state_changed`. Trigger any state change on the hub (toggle a switch, open a door, press a button). The event should appear in under a second.
+
+### Events and the recorder
+
+Each state change from the socket is also fired as a `sinum_device_state_changed` event on the Home Assistant event bus, with the device payload, for automations that react to raw hub changes. The recorder stores every event in its database, so a busy hub makes the database grow. If no automation uses these events, leave them out of the recorder:
+
+```yaml
+recorder:
+  exclude:
+    event_types:
+      - sinum_device_state_changed
+```
 
 ### Troubleshooting WebSocket
 

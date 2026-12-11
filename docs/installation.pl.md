@@ -11,7 +11,7 @@
 - [Instalacja ręczna](#instalacja-ręczna)
 - [Krok 1 — Tworzenie tokena API w centrali](#krok-1--tworzenie-tokena-api-w-centrali)
 - [Krok 2 — Dodanie integracji w Home Assistant](#krok-2--dodanie-integracji-w-home-assistant)
-- [Krok 3 — Włączenie aktualizacji w czasie rzeczywistym](#krok-3--włączenie-aktualizacji-w-czasie-rzeczywistym)
+- [Krok 3 — Aktualizacje w czasie rzeczywistym (domyślnie włączone)](#krok-3--aktualizacje-w-czasie-rzeczywistym-domyślnie-włączone)
 - [Krok 4 — Opcjonalnie: most MQTT jako wariant awaryjny](#krok-4--opcjonalnie-most-mqtt-jako-wariant-awaryjny)
 - [Rozwiązywanie problemów](#rozwiązywanie-problemów)
 - [Reautoryzacja](#reautoryzacja)
@@ -148,7 +148,7 @@ Aby go wyłączyć, odznacz opcję **Zainstaluj mostek Home Assistant w centrali
 > - Ważność tokena API
 > - Stabilność sieci
 >
-> W razie potrzeby użyj [mostu MQTT](real-time.pl.md#mqtt-most-w-czasie-rzeczywistym-wariant-awaryjny).
+> W razie potrzeby użyj [mostu MQTT](real-time.pl.md#mqtt--most-w-czasie-rzeczywistym-wariant-awaryjny).
 
 ---
 
@@ -158,7 +158,7 @@ Pomiń ten krok, jeśli WebSocket działa. Użyj MQTT tylko gdy:
 - Firmware centrali nie udostępnia `/api/v1/ws`
 - Widzisz częste rekonekty WebSocket w logach
 
-Pełny przewodnik konfiguracji MQTT: [Transport czasu rzeczywistego → MQTT](real-time.pl.md#mqtt-most-w-czasie-rzeczywistym-wariant-awaryjny).
+Pełny przewodnik konfiguracji MQTT: [Transport czasu rzeczywistego → MQTT](real-time.pl.md#mqtt--most-w-czasie-rzeczywistym-wariant-awaryjny).
 
 ---
 

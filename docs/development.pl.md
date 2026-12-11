@@ -76,7 +76,7 @@ tests/
   │   └── sinum_devices.json   Przykładowe odpowiedzi API centrali używane w testach
   ├── test_code_quality.py     Bramka CC — wszystkie funkcje muszą mieć CC ≤ 4
   ├── hardware_in_loop/        Skrypty HIL do smoke testów na żywej centrali
-  └── test_*.py                1912+ przechodzących testów dla wszystkich platform i typów urządzeń
+  └── test_*.py                2600+ przechodzących testów dla wszystkich platform i typów urządzeń
 ```
 
 ---
@@ -111,7 +111,7 @@ pytest --cov=custom_components/sinum tests/
 pytest tests/test_code_quality.py -v
 ```
 
-Statystyki testów: **1912+ przechodzących testów, 5 pominiętych testów live-write, 50+ plików testów**, czas wykonania ~12 s. Wszystkie testy niesprzętowe muszą przejść przed mergem.
+Statystyki testów: **2600+ przechodzących testów, 25 pominiętych (20 testów end-to-end bez centrali, 5 testów zapisu bez `SINUM_WRITE_TESTS=1`), 90+ plików testów**, czas wykonania ~25 s. Wszystkie testy niesprzętowe muszą przejść przed mergem.
 
 Markery pomijania:
 - testy live-write w `tests/test_api_endpoint_write.py` są pomijane bez `SINUM_WRITE_TESTS=1` i danych dostępowych do live huba
@@ -129,7 +129,7 @@ Wszystkie pull requesty muszą przejść:
 | Format | `ruff format` | Brak różnic |
 | Typy | `mypy` | Zero błędów |
 | Złożoność cyklomatyczna | `radon` przez `tests/test_code_quality.py` | Wszystkie funkcje CC ≤ 4 |
-| Testy | `pytest` | Wszystkie 1912+ testów niesprzętowych przechodzą |
+| Testy | `pytest` | Wszystkie 2600+ testów niesprzętowych przechodzą |
 | HACS | hacs-action | Poprawne `hacs.json` i manifest |
 
 ```bash
@@ -497,7 +497,7 @@ Szybka lista kontrolna przed zgłoszeniem PR:
 - [ ] `ruff check custom_components/` przechodzi
 - [ ] `ruff format custom_components/` nie daje różnic
 - [ ] `mypy custom_components/sinum/ --ignore-missing-imports --no-site-packages` przechodzi
-- [ ] `pytest tests/` — wszystkie 1912+ testów niesprzętowych przechodzą
+- [ ] `pytest tests/` — wszystkie 2600+ testów niesprzętowych przechodzą
 - [ ] `pytest tests/test_code_quality.py` — bramka CC czysta (bez nowych wpisów `_LEGACY_ALLOWANCE`)
 - [ ] Nowe typy urządzeń mają stałe w `const.py`
 - [ ] Nowa funkcjonalność ma co najmniej 3 testy

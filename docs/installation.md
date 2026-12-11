@@ -11,7 +11,7 @@
 - [Manual Install](#manual-install)
 - [Step 1 — Create an API Token on the Hub](#step-1--create-an-api-token-on-the-hub)
 - [Step 2 — Add the Integration in Home Assistant](#step-2--add-the-integration-in-home-assistant)
-- [Step 3 — Enable Real-Time Updates](#step-3--enable-real-time-updates)
+- [Step 3 — Real-Time Updates (Enabled by Default)](#step-3--real-time-updates-enabled-by-default)
 - [Step 4 — Optional: MQTT Fallback](#step-4--optional-mqtt-fallback)
 - [Troubleshooting Setup](#troubleshooting-setup)
 - [Re-authentication](#re-authentication)
