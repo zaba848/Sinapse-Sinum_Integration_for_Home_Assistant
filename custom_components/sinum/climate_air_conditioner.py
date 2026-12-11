@@ -72,6 +72,8 @@ class SinumAirConditionerClimate(
     _attr_name = None
     _attr_translation_key = "air_conditioner"
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    # Home Assistant 2024.12 would add turn_on/turn_off on its own and log a bug-report request.
+    _enable_turn_on_off_backwards_compatibility = False
     _attr_icon = "mdi:air-conditioner"
     _current_temperature_key = "room_temperature"
 

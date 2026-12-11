@@ -58,6 +58,8 @@ class SinumHeatPumpManagerClimate(
     _attr_name = None
     _attr_translation_key = "heat_pump_manager"
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    # Home Assistant 2024.12 would add turn_on/turn_off on its own and log a bug-report request.
+    _enable_turn_on_off_backwards_compatibility = False
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.TURN_ON

@@ -47,6 +47,8 @@ class SinumThermostat(
     _attr_has_entity_name = True
     _attr_name = None
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    # Home Assistant 2024.12 would add turn_on/turn_off on its own and log a bug-report request.
+    _enable_turn_on_off_backwards_compatibility = False
     _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
     _attr_target_temperature_step = 0.5
     _attr_icon = "mdi:home-thermometer"
