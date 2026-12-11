@@ -1187,8 +1187,9 @@ class TestStaleEntityCleanup:
         ):
             await async_setup_entry(hass, entry)
 
-        # Capture and invoke the stale cleanup listener
-        cleanup_callback = coordinator.async_add_listener.call_args[0][0]
+        # Capture and invoke the stale cleanup listener (setup registers more than one)
+        listeners = [call.args[0] for call in coordinator.async_add_listener.call_args_list]
+        (cleanup_callback,) = [cb for cb in listeners if cb.__name__ == "_handle_stale_cleanup"]
         hass.async_create_task = MagicMock()
         cleanup_callback()
 

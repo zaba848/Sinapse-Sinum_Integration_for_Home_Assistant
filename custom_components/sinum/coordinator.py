@@ -104,6 +104,8 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.floors: dict[int, dict[str, Any]] = {}  # floor_id → {id, name, level}
         self.hub_info: dict[str, Any] = {}  # from /api/v1/info
         self.parent_devices: list[dict[str, Any]] = []  # flat list from /api/v1/parent-devices
+        # True after a refresh read the parent list; the parent cleanup consumes it.
+        self.parent_devices_fresh = False
         self.scenes: list[dict[str, Any]] = []  # buttons/scripts from /api/v1/scenes
         self.schedules: list[dict[str, Any]] = []  # thermal schedules from /api/v1/schedules
         self.automations: list[dict[str, Any]] = []  # scripts/automations from /api/v1/automations
@@ -225,6 +227,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> list[dict[str, Any]]:
         """Apply parallel metadata fetch results; returns effective rooms list."""
         self._apply_hub_metadata(hub_info, lua_info)
+        self.parent_devices_fresh = parent_devices is not None
         self._apply_rooms_and_floors(rooms, floors_list)
         self._apply_optional_metadata(
             {
@@ -295,9 +298,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _safe_fetch(self.client.get_lua_hub_info, "lua hub info"),
             _safe_fetch(self.client.get_rooms, "rooms", default=[]),
             _safe_fetch(self.client.get_floors, "floors", default=[]),
-            _safe_fetch(
-                self.client.get_parent_devices, "parent devices", default=self.parent_devices
-            ),
+            _safe_fetch(self.client.get_parent_devices, "parent devices"),
             _safe_fetch(self.client.get_scenes, "scenes", default=self.scenes),
             _safe_fetch(self.client.get_schedules, "schedules", default=self.schedules),
             _safe_fetch(self.client.get_automations, "automations", default=self.automations),

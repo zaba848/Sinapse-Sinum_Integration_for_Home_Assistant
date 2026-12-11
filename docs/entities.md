@@ -510,7 +510,7 @@ Diagnostics list the devices under `cdm_devices`; values under credential-like k
 
 All Sinum entities use `available = bool(self._device)`. When the hub is unreachable and the coordinator falls back to cache, all entities remain available with stale state. If the cache is empty (fresh HA restart with hub down), entities show `unavailable`.
 
-When a device is permanently removed from the hub, HA entities for that device are automatically removed from the entity registry on the next successful coordinator refresh. This prevents stale entries from accumulating.
+When a device is permanently removed from the hub, HA entities for that device are automatically removed from the entity registry on the next successful coordinator refresh. This prevents stale entries from accumulating. Parent devices (controllers and modules from the hub's parent device list) go the same way, with their connectivity, problem and update entities, once a refresh reads a non-empty list without them; a failed read removes nothing.
 
 ## Multi-Hub Device Names
 
