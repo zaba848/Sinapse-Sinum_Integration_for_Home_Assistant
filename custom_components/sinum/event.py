@@ -205,7 +205,6 @@ class SinumMotionEvent(CoordinatorEntity[SinumCoordinator], EventEntity):
             model=device.get("_parent_model") or "Sinum Video Camera",
             suggested_area=device.get("_area") or None,
         )
-        self._last_motion_time: float | None = None
 
     @callback
     def _handle_coordinator_update(self) -> None:

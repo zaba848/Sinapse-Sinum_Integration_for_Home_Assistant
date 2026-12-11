@@ -11,7 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import virtual_command_method
 from ._entity_helpers import SinumDeviceAvailableMixin
-from .const import DOMAIN, MANUFACTURER
+from .const import DOMAIN, MANUFACTURER, WICKET_STATE_OPEN, WICKET_STATE_UNLOCKED
 from .coordinator import SinumCoordinator
 
 
@@ -120,7 +120,7 @@ class SinumWicketSwitch(_SinumVirtualSwitch):
 
     @property
     def is_on(self) -> bool:
-        return self._device.get("state") in ("unlocked", "open")
+        return self._device.get("state") in (WICKET_STATE_UNLOCKED, WICKET_STATE_OPEN)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._command("unlock", "Cannot unlock wicket")

@@ -229,13 +229,13 @@ Nie są potrzebne inne zmiany — `sensor.py` importuje krotki i tworzy encje au
 
 ### Czujnik dla nowego typu urządzenia
 
-Jeśli typ urządzenia jest nowy (jeszcze nieobsługiwany przez żaden opis czujnika), najpierw dodaj stałą typu do `const.py`:
+Czujniki magistral powstają z kluczy payloadu, nie z typu urządzenia: dodaj wpisy `SinumSensorDescription` jak powyżej, a `sensor.py` utworzy encję, gdy pole będzie obecne w payloadzie urządzenia. Stałą typu dodaj do `const.py` tylko wtedy, gdy kod musi rozróżniać typ, jak `sensor.py` dla regulatorów i przycisków:
 
 ```python
-WTYPE_AIR_QUALITY = "air_quality_sensor"
+WTYPE_TEMPERATURE_REGULATOR = "temperature_regulator"
 ```
 
-Następnie dodaj wpisy `SinumSensorDescription` jak powyżej. `sensor.py` utworzy encję, gdy pole będzie obecne w payloadzie urządzenia.
+`tests/test_constants_in_use.py` odrzuca stałą, której nic nie czyta.
 
 ---
 

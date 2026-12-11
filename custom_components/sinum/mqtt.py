@@ -29,8 +29,6 @@ if TYPE_CHECKING:  # pragma: no cover
 
 _LOGGER = logging.getLogger(__name__)
 
-TOPIC_STATE = "sinum/state/#"
-TOPIC_EVENT = "sinum/event/#"
 TOPIC_CMD = "sinum/cmd/{device_id}"
 
 

@@ -120,10 +120,6 @@ BUS_REGISTRY: tuple[BusSpec, ...] = (
 )
 
 ROOM_CLASSIFIED_BUSES: tuple[BusSpec, ...] = tuple(s for s in BUS_REGISTRY if s.room_classified)
-OPTIONAL_FETCH_BUSES: tuple[BusSpec, ...] = tuple(
-    s for s in BUS_REGISTRY if not s.room_classified and s.name != "video"
-)
-# video fetched alongside modbus/slink in optional group; slink/modbus/video all use safe_fetch
 
 _BUS_BY_NAME: dict[str, BusSpec] = {spec.name: spec for spec in BUS_REGISTRY}
 
