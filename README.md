@@ -300,8 +300,8 @@ python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
 
 | Metric | Value | Target |
 |---|---|---|
-| Test files | 60+ | ≥40 |
-| Test cases | 2400+ | ≥1600 |
+| Test files | 90+ | ≥40 |
+| Test cases | 2600+ | ≥1600 |
 | Ruff violations | 0 | 0 |
 | MyPy errors | 0 | 0 |
 | CC > 4 functions | 0 | 0 |

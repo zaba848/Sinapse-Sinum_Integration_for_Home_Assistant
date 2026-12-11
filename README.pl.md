@@ -238,6 +238,33 @@ data:
 
 ---
 
+## Kontrola jakości i testy
+
+Bramki wymagane przed każdym mergem (testy, CC ≤ 4, ruff, mypy, brak poświadczeń w commitach) i testy na centralach laboratoryjnych po wydaniu (smoke test tylko do odczytu, zapisy z przywróceniem stanu, zdarzenia WebSocket) opisuje przewodnik developera: [Bramki jakości kodu](docs/development.pl.md#bramki-jakości-kodu) i [Testy na sprzęcie](docs/development.pl.md#testy-na-sprzęcie).
+
+Test end-to-end na żywo (opcjonalny, **zapisuje do centrali i przywraca stan**; używaj centrali testowej) uruchamia prawdziwy rdzeń Home Assistant, wywołuje usługi Home Assistant i odczytuje centralę surowym API, bo PATCH z nieznanym kluczem niczego nie zmienia (HTTP 304). Bez `SINUM_HIL_HOST` i `SINUM_HIL_TOKEN` wszystkie testy są pomijane; każdy scenariusz potrzebuje też id urządzenia, którym może sterować (lista w nagłówku pliku):
+
+```bash
+export SINUM_HIL_HOST="<hub-ip>"
+export SINUM_HIL_TOKEN="<api-token>"
+export SINUM_HIL_SBUS_BLIND=<id> SINUM_HIL_SBUS_DIMMER=<id> SINUM_HIL_SBUS_RELAY=<id>
+python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
+```
+
+### Pokrycie testami
+
+| Miara | Wartość | Cel |
+|---|---|---|
+| Pliki testów | 90+ | ≥40 |
+| Przypadki testowe | 2600+ | ≥1600 |
+| Błędy ruff | 0 | 0 |
+| Błędy mypy | 0 | 0 |
+| Funkcje z CC > 4 | 0 | 0 |
+| Dane fixture | wszystkie 8 magistral | wszystkie 8 magistral |
+| Sprzęt | 3 z 6 central sprawdzone ponownie na firmware 1.26 (2026-12-09) | 3/3 PASS |
+
+---
+
 ## Znane ograniczenia
 
 | Ograniczenie | Szczegóły |

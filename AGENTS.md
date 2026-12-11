@@ -32,8 +32,10 @@ The integration version lives in `manifest.json`; `CHANGELOG.md` `[Unreleased]` 
 - Work on a branch and open a PR into `main` (rebase-merge). The repository ruleset rejects every update to an
   existing remote branch (GH013, "Changes must be made through a pull request"), not only a force-push: only
   creating a new branch is accepted. So push a branch once, when it is finished; a rebase or a fix-up after that
-  goes to a new branch name and a new PR, and the old PR is closed as superseded. One feature or fix per PR; each
-  PR adds its entry to `CHANGELOG.md` `[Unreleased]`. When two PRs conflict on the changelog, keep both entries.
+  goes to a new branch name and a new PR, and the old PR is closed as superseded. The ruleset also rejects deleting a
+  remote branch: leave merged branches alone, the maintainer deletes them in batches (first on 2026-12-11). One
+  feature or fix per PR; each PR adds its entry to `CHANGELOG.md` `[Unreleased]`. When two PRs conflict on the
+  changelog, keep both entries.
 - The maintainer talks in Polish; answer in the language the user writes in. Code, comments, docs,
   commits and PRs stay English. README, installation, development, entities and real-time docs also have
   `.pl.md` twins: change both.
@@ -52,7 +54,7 @@ pip install -r requirements-dev.txt     # pins pytest-homeassistant-custom-compo
 
 | Task | Command |
 | --- | --- |
-| All tests (~2400, ~20 s) | `python -m pytest tests/ -q` |
+| All tests (~2650, ~25 s) | `python -m pytest tests/ -q` |
 | One file / one test | `python -m pytest tests/test_climate.py -q` / `python -m pytest tests/test_climate.py::test_name -q` / `-k "expr"` |
 | CI coverage gate | `python -m pytest tests/ -q --cov=custom_components/sinum --cov-report=xml:coverage.xml --cov-fail-under=100` |
 | Per-module coverage gate | `python scripts/validate_coverage_gates.py` (reads `coverage.xml` from the line above) |
