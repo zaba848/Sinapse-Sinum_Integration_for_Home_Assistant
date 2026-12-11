@@ -1076,7 +1076,7 @@ class TestMqttBridgeContracts:
         coord.wtp_devices = {}
         coord.sbus_devices = {}
         coord.lora_devices = {}
-        coord.async_set_updated_data = MagicMock()
+        coord.async_set_pushed_data = MagicMock()
         return coord
 
     def _make_msg(self, topic: str, payload: str):
@@ -1096,7 +1096,7 @@ class TestMqttBridgeContracts:
         bridge._handle_state(msg)
 
         assert coord.virtual_devices[5]["state"] is True
-        coord.async_set_updated_data.assert_called_once()
+        coord.async_set_pushed_data.assert_called_once()
 
     def test_wtp_state_update_stored_in_wtp_devices(self):
         from custom_components.sinum.mqtt import SinumMqttBridge
@@ -1145,7 +1145,7 @@ class TestMqttBridgeContracts:
         msg = self._make_msg("sinum/state/invalid", '{"state":true,"source":"virtual"}')
         bridge._handle_state(msg)
 
-        coord.async_set_updated_data.assert_not_called()
+        coord.async_set_pushed_data.assert_not_called()
 
     def test_invalid_json_payload_ignored(self):
         """Malformed JSON payload is ignored without updating stores."""
@@ -1157,7 +1157,7 @@ class TestMqttBridgeContracts:
         msg = self._make_msg("sinum/state/5", "not-json")
         bridge._handle_state(msg)
 
-        coord.async_set_updated_data.assert_not_called()
+        coord.async_set_pushed_data.assert_not_called()
 
     def test_unknown_source_ignored(self):
         """Source not in (virtual, wtp, sbus) is silently dropped."""
@@ -1169,7 +1169,7 @@ class TestMqttBridgeContracts:
         msg = self._make_msg("sinum/state/5", '{"id":5,"state":true,"source":"unknown_bus"}')
         bridge._handle_state(msg)
 
-        coord.async_set_updated_data.assert_not_called()
+        coord.async_set_pushed_data.assert_not_called()
 
     def test_event_fires_ha_event(self):
         """sinum/event/<type> fires hass.bus.async_fire with sinum_{type}."""

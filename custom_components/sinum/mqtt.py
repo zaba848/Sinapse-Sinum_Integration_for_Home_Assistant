@@ -110,7 +110,7 @@ class SinumMqttBridge:
 
     def _publish_coordinator_data(self) -> None:
         bus_data = {spec.name: getattr(self._coordinator, spec.store_attr) for spec in BUS_REGISTRY}
-        self._coordinator.async_set_updated_data(bus_data)
+        self._coordinator.async_set_pushed_data(bus_data)
 
     @callback
     def _handle_state(self, msg: mqtt.ReceiveMessage) -> None:

@@ -21,7 +21,7 @@ def coordinator_fixture() -> MagicMock:
     coordinator.slink_devices = {}
     coordinator.modbus_devices = {}
     coordinator.video_devices = {}
-    coordinator.async_set_updated_data = MagicMock()
+    coordinator.async_set_pushed_data = MagicMock()
     return coordinator
 
 
@@ -99,7 +99,7 @@ class TestSinumMqttBridge:
         bridge._handle_state(msg)
 
         assert coordinator.virtual_devices[10]["state"] is True
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
     def test_state_update_without_source_falls_back_to_virtual_store(self, coordinator):
         hass = MagicMock()
@@ -114,7 +114,7 @@ class TestSinumMqttBridge:
         assert coordinator.virtual_devices[10]["state"] is True
         assert 10 not in coordinator.wtp_devices
         assert 10 not in coordinator.sbus_devices
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
     def test_wtp_and_sbus_same_device_id_route_by_source(self, coordinator):
         hass = MagicMock()
@@ -139,7 +139,7 @@ class TestSinumMqttBridge:
         assert "temperature" not in coordinator.wtp_devices[42]
         assert coordinator.sbus_devices[42]["state"] is False
         assert coordinator.sbus_devices[42]["temperature"] == 215
-        assert coordinator.async_set_updated_data.call_count == 2
+        assert coordinator.async_set_pushed_data.call_count == 2
 
     def test_state_update_merges_multi_field_payload(self, coordinator):
         hass = MagicMock()
@@ -175,7 +175,7 @@ class TestSinumMqttBridge:
         bridge._handle_state(msg)
 
         assert coordinator.virtual_devices[10]["state"] is False
-        coordinator.async_set_updated_data.assert_not_called()
+        coordinator.async_set_pushed_data.assert_not_called()
 
     def test_two_hubs_with_same_device_id_are_isolated_by_topic_prefix(self):
         hass = MagicMock()
@@ -184,13 +184,13 @@ class TestSinumMqttBridge:
         coordinator_a.wtp_devices = {}
         coordinator_a.sbus_devices = {}
         coordinator_a.lora_devices = {}
-        coordinator_a.async_set_updated_data = MagicMock()
+        coordinator_a.async_set_pushed_data = MagicMock()
         coordinator_b = MagicMock()
         coordinator_b.virtual_devices = {10: {"id": 10, "state": False}}
         coordinator_b.wtp_devices = {}
         coordinator_b.sbus_devices = {}
         coordinator_b.lora_devices = {}
-        coordinator_b.async_set_updated_data = MagicMock()
+        coordinator_b.async_set_pushed_data = MagicMock()
 
         bridge_a = SinumMqttBridge(hass, coordinator_a, topic_prefix="sinum/hub-a")
         bridge_b = SinumMqttBridge(hass, coordinator_b, topic_prefix="sinum/hub-b")
@@ -204,8 +204,8 @@ class TestSinumMqttBridge:
 
         assert coordinator_a.virtual_devices[10]["state"] is True
         assert coordinator_b.virtual_devices[10]["state"] is False
-        coordinator_a.async_set_updated_data.assert_called_once()
-        coordinator_b.async_set_updated_data.assert_not_called()
+        coordinator_a.async_set_pushed_data.assert_called_once()
+        coordinator_b.async_set_pushed_data.assert_not_called()
 
     def test_state_update_routes_modbus_source(self, coordinator):
         hass = MagicMock()
@@ -218,7 +218,7 @@ class TestSinumMqttBridge:
         bridge._handle_state(msg)
 
         assert coordinator.modbus_devices[77]["state"] is True
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
     def test_slink_state_update_is_stored_in_slink_devices(self, coordinator):
         hass = MagicMock()
@@ -231,7 +231,7 @@ class TestSinumMqttBridge:
         bridge._handle_state(msg)
 
         assert coordinator.slink_devices[88]["state"] is True
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
     def test_state_update_ignores_unsupported_source(self, coordinator):
         hass = MagicMock()
@@ -244,7 +244,7 @@ class TestSinumMqttBridge:
         bridge._handle_state(msg)
 
         assert 77 not in coordinator.virtual_devices
-        coordinator.async_set_updated_data.assert_not_called()
+        coordinator.async_set_pushed_data.assert_not_called()
 
     def test_lora_state_update_is_stored_in_lora_devices(self, coordinator):
         hass = MagicMock()
@@ -257,7 +257,7 @@ class TestSinumMqttBridge:
         bridge._handle_state(msg)
 
         assert coordinator.lora_devices[77]["state"] is True
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
     def test_event_message_fires_home_assistant_event(self, coordinator):
         hass = MagicMock()
@@ -313,7 +313,7 @@ class TestSinumMqttBridge:
 
         bridge._handle_state(msg)
 
-        coordinator.async_set_updated_data.assert_not_called()
+        coordinator.async_set_pushed_data.assert_not_called()
 
     def test_state_payload_invalid_json_is_ignored(self, coordinator):
         """Lines 71-73: JSONDecodeError when payload is not valid JSON."""
@@ -326,7 +326,7 @@ class TestSinumMqttBridge:
 
         bridge._handle_state(msg)
 
-        coordinator.async_set_updated_data.assert_not_called()
+        coordinator.async_set_pushed_data.assert_not_called()
 
     def test_state_new_device_added_to_store(self, coordinator):
         """Lines 89-90: device_id not in store → added as new entry."""
@@ -342,7 +342,7 @@ class TestSinumMqttBridge:
 
         assert 99 in coordinator.virtual_devices
         assert coordinator.virtual_devices[99]["_id"] == 99
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
     def test_event_invalid_json_creates_raw_payload(self, coordinator):
         """Lines 108-109: JSONDecodeError → payload set to {"raw": ...}."""

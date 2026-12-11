@@ -638,7 +638,7 @@ class TestMotionEventDispatch:
         coord = MagicMock(spec=SinumCoordinator)
         coord._motion_events = {}
         coord.data = {}
-        coord.async_set_updated_data = MagicMock()
+        coord.async_set_pushed_data = MagicMock()
         coord.dispatch_motion_detected = SinumCoordinator.dispatch_motion_detected.__get__(coord)
         coord.get_motion_event = SinumCoordinator.get_motion_event.__get__(coord)
         return coord
@@ -651,7 +651,7 @@ class TestMotionEventDispatch:
 
         assert coord._motion_events[42]["timestamp"] == 1234567890
         assert coord._motion_events[42]["device_id"] == 42
-        coord.async_set_updated_data.assert_called_once()
+        coord.async_set_pushed_data.assert_called_once()
 
     def test_get_motion_event_returns_and_clears(self):
         coord = self._make_coordinator()

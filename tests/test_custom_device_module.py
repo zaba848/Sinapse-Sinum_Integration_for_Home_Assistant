@@ -179,7 +179,7 @@ class TestWebsocket:
         ]
         bridge._handle_payload(_json.dumps(payload))
         assert coordinator.cdm_devices[64]["state"] is True
-        coordinator.async_set_updated_data.assert_called_once()
+        coordinator.async_set_pushed_data.assert_called_once()
 
 
 class TestDiagnostics:

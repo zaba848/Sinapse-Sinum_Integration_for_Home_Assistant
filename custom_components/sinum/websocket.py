@@ -113,7 +113,6 @@ class SinumWebSocketBridge(_WebSocketVideoMixin, _WebSocketBridgeMixin):
         try:
             await self._consume_loop()
             self._reconnect_attempt = 0  # Reset on success
-            self.connect_count += 1
         except asyncio.CancelledError:
             raise
         except Exception as err:
@@ -133,7 +132,14 @@ class SinumWebSocketBridge(_WebSocketVideoMixin, _WebSocketBridgeMixin):
         ws_url = self._client.websocket_url_with_access_token(self._ws_path)
         async with self._client.session.ws_connect(ws_url, heartbeat=30, ssl=False) as ws:
             _LOGGER.info("Sinapse WebSocket bridge connected to %s", _redact_ws_url(ws_url))
+            self._on_connected()
             await self._receive_messages(ws)
+
+    def _on_connected(self) -> None:
+        """Count the connection; after a reconnect, refresh to catch what the gap missed."""
+        if self.connect_count:
+            self._hass.async_create_task(self._coordinator.async_request_refresh())
+        self.connect_count += 1
 
     async def _receive_messages(self, ws: aiohttp.ClientWebSocketResponse) -> None:
         async for msg in ws:
@@ -234,4 +240,4 @@ class SinumWebSocketBridge(_WebSocketVideoMixin, _WebSocketBridgeMixin):
     def _publish_coordinator_data(self) -> None:
         data = self._coordinator.data if isinstance(self._coordinator.data, dict) else {}
         bus_data = {spec.name: getattr(self._coordinator, spec.store_attr) for spec in BUS_REGISTRY}
-        self._coordinator.async_set_updated_data({**data, **bus_data})
+        self._coordinator.async_set_pushed_data({**data, **bus_data})

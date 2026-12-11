@@ -99,9 +99,11 @@ store names use underscores (`_url_bus` converts).
 **Real time.** REST polling always runs as the reconcile path. On top of it: the WebSocket bridge
 (`websocket.py`, on by default, `/api/v1/ws`; a frame is an array of events, `device_state_changed` carries
 a `details` key plus `payload`, and only that field is patched into the store before
-`coordinator.async_set_updated_data`; reconnect backoff 5 s to 60 s, full refresh after reconnect), and the
+`coordinator.async_set_pushed_data`; reconnect backoff 5 s to 60 s, full refresh after reconnect), and the
 legacy MQTT bridge (`mqtt.py`, fed by `lua_scripts/mqtt_bridge.lua`, rendered by `lua_mqtt_bridge.py` and
-installed with the `upload_mqtt_bridge` service). Bridge lifecycle is in `lifecycle.py`.
+installed with the `upload_mqtt_bridge` service). Bridge lifecycle is in `lifecycle.py`. Push paths publish with
+`async_set_pushed_data`, never `async_set_updated_data`: Home Assistant's method re-arms the poll timer, so a
+hub that sends events more often than the scan interval would never get its REST refresh.
 
 **The Home Assistant bridge** (`bridge.py`, `_bridge_model.py`, `_bridge_commands.py`, `_websocket_bridge.py`,
 `sensor_bridge.py`, `event_bridge.py`, `services_bridge.py`) is a custom device the integration creates on the hub,
