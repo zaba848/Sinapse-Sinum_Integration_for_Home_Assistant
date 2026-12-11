@@ -12,7 +12,7 @@ Bez transportu czasu rzeczywistego stany encji aktualizują się co 30 sekund (o
 | **Most MQTT** | < 1 s | Broker MQTT + skrypt Lua w centrali | Tylko awaryjnie |
 | Odpytywanie REST | 30 s (domyślnie) | Zawsze aktywne | Siatka bezpieczeństwa |
 
-Odpytywanie REST zawsze działa równolegle jako ścieżka uzgadniania: aktualizacje push go nie opóźniają, a ono wychwytuje każdą zmianę stanu pominiętą przez transporty push.
+Odpytywanie REST zawsze działa równolegle jako ścieżka uzgadniania: aktualizacje push go nie opóźniają, a ono wychwytuje każdą zmianę stanu pominiętą przez transporty push. Zmiana wypchnięta w trakcie odświeżania jest po nim stosowana ponownie, więc starsza odpowiedź odświeżania jej nie cofa.
 
 ---
 

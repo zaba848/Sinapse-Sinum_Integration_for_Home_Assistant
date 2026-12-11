@@ -12,7 +12,7 @@ Without a real-time transport, entity states update every 30 seconds (REST polli
 | **MQTT bridge** | < 1 s | MQTT broker + Lua script on hub | Fallback only |
 | REST polling | 30 s (default) | Always active | Safety net |
 
-REST polling always runs in parallel as a reconciliation path: push updates do not delay it, and it catches any state change missed by push transports.
+REST polling always runs in parallel as a reconciliation path: push updates do not delay it, and it catches any state change missed by push transports. A change pushed while a refresh is running is applied again after it, so the refresh's older answer does not undo it.
 
 ---
 
