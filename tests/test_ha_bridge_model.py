@@ -74,6 +74,10 @@ class TestFindBridge:
 
 
 class TestBridgeIsOutdated:
+    def test_the_bridge_of_v0_10_0_is_replaced(self):
+        """Hubs that run the 1.0.0 bridge get the fixed Lua (no raise from a changed element)."""
+        assert bridge_is_outdated({"integration_version": "1.0.0"})
+
     def test_older_versions_are_outdated(self):
         assert bridge_is_outdated({"integration_version": "0.9.9"})
         assert bridge_is_outdated({"integration_version": ""})

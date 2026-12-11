@@ -14,7 +14,7 @@
 -- Every command writes its outcome to the "status" element. Nothing here raises: a failing
 -- handler would count towards banning the device.
 
-local BRIDGE_VERSION = "1.0.0"
+local BRIDGE_VERSION = "1.0.1"
 local TITLE_MAX, MESSAGE_MAX, TEXT_MAX, RESULT_MAX = 65, 500, 512, 200
 local RATE_WINDOW, RATE_MAX = 60, 10
 local LEVELS = { info = true, warning = true, error = true }
@@ -56,11 +56,12 @@ local function decode(arg)
   return value
 end
 
+-- The element may have been removed or retyped in the Sinum app: a failed write returns false
+-- instead of raising, so onInit and onCommand never end in a Lua error on the hub.
 local function set_text(self, name, value)
-  local element = self:getElement(name)
-  if element then
-    element:setValue("value", clip(value, TEXT_MAX), true)
-  end
+  return (pcall(function()
+    self:getElement(name):setValue("value", clip(value, TEXT_MAX), true)
+  end))
 end
 
 function CustomDevice:report(command, ok, detail)
@@ -72,7 +73,9 @@ function CustomDevice:allowPush()
   local now = os.time()
   local kept = {}
   for _, sent in ipairs(self.pushes or {}) do
-    if now - sent < RATE_WINDOW then
+    local age = now - sent
+    -- a negative age means the clock stepped back (NTP after a restart): forget that push
+    if age >= 0 and age < RATE_WINDOW then
       kept[#kept + 1] = sent
     end
   end
@@ -115,7 +118,9 @@ local function handle_event(self, arg)
     body.truncated = true
     text = JSON:encode(body)
   end
-  set_text(self, "event", text)
+  if not set_text(self, "event", text) then
+    return false, "the event element cannot be written"
+  end
   return true, name
 end
 

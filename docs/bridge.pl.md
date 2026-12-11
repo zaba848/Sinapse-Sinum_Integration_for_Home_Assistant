@@ -114,4 +114,5 @@ Zdarzenia docierają do Home Assistanta tylko przez transport WebSocket (opcja *
 - Argument polecenia to jeden napis JSON; bardzo długie działają (próbowano 4000 znaków), ale obiekt lub tablica zamiast napisu jest przez centralę ignorowana.
 - Limity mostka liczą bajty tekstu UTF-8, a nie znaki: tytuł 65, treść 500, nazwa zdarzenia 64, wynik funkcji 200, tekst elementu 512. Polska litera ze znakiem diakrytycznym (ą, ł, ż i inne) zajmuje dwa bajty, więc polski tekst zostaje ucięty wcześniej; cięcie nigdy nie rozdziela litery.
 - Element statusu pokazuje tylko ostatnie polecenie; dwa polecenia w krótkim odstępie nadpisują się.
+- Gdy element Event zostanie usunięty lub zmieniony w aplikacji Sinum, zdarzenie z centrali, którego nie da się zapisać, pokazuje się jako błąd w Status, zamiast przepaść bez śladu (od wersji mostka 1.0.1). Usunięte elementy wracają przy następnej aktualizacji mostka.
 - Plik diagnostyczny pokazuje id i wersję mostka, ale nigdy kodu Lua urządzenia niestandardowego (Twój może zawierać klucze albo PIN-y); podaje tylko jego długość.
