@@ -32,6 +32,13 @@ from custom_components.sinum.sensor import (
 from custom_components.sinum.sensor_bus import SinumSensorDescription
 
 
+def _polled(endpoint, data):
+    """The polled endpoints coordinator, as far as a sensor reads it."""
+    polled = MagicMock()
+    polled.data = {endpoint: data}
+    return polled
+
+
 def _make_coordinator(
     *,
     virtual=None,
@@ -481,35 +488,13 @@ class TestSinumSensorNativeValue:
 class TestSinumWeatherSensor:
     def test_native_value(self):
         desc = WEATHER_SENSORS[0]
-        client = MagicMock()
-        data = {desc.api_key: 220}
-        entity = SinumWeatherSensor(client, data, desc, "entry")
+        entity = SinumWeatherSensor(_polled("weather", {desc.api_key: 220}), desc, "entry")
         assert entity.native_value == pytest.approx(220 * desc.scale)
 
     def test_sentinel_returns_none(self):
         desc = WEATHER_SENSORS[0]
-        client = MagicMock()
-        data = {desc.api_key: -32768}
-        entity = SinumWeatherSensor(client, data, desc, "entry")
+        entity = SinumWeatherSensor(_polled("weather", {desc.api_key: -32768}), desc, "entry")
         assert entity.native_value is None
-
-    @pytest.mark.asyncio
-    async def test_async_update_refreshes_data(self):
-        desc = WEATHER_SENSORS[0]
-        client = MagicMock()
-        client.get_weather = AsyncMock(return_value={desc.api_key: 300})
-        entity = SinumWeatherSensor(client, {desc.api_key: 200}, desc, "entry")
-        await entity.async_update()
-        assert entity._data[desc.api_key] == 300
-
-    @pytest.mark.asyncio
-    async def test_async_update_connection_error_silenced(self):
-        desc = WEATHER_SENSORS[0]
-        client = MagicMock()
-        client.get_weather = AsyncMock(side_effect=SinumConnectionError("fail"))
-        entity = SinumWeatherSensor(client, {desc.api_key: 200}, desc, "entry")
-        await entity.async_update()  # Should not raise
-
 
 class TestSinumHubSensors:
     def test_uptime_sensor_value(self):

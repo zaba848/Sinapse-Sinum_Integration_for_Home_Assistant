@@ -14,6 +14,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from ._polled_endpoints import SinumPolledEndpoints, SinumPolledSensor
 from .api import SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN, MANUFACTURER
 
@@ -90,7 +91,7 @@ class SinumEnergyCenterStatusSensor(SensorEntity):
             _LOGGER.warning("Energy Center status update failed: %s", err)
 
 
-class SinumEnergyCenterFlowSensor(SensorEntity):
+class SinumEnergyCenterFlowSensor(SinumPolledSensor):
     """Current power from the Energy Center flow monitor endpoint."""
 
     _attr_has_entity_name = True
@@ -100,9 +101,8 @@ class SinumEnergyCenterFlowSensor(SensorEntity):
     _attr_native_unit_of_measurement = UnitOfPower.WATT
     _attr_suggested_display_precision = 0
 
-    def __init__(self, client: Any, initial: dict[str, Any], entry_id: str) -> None:
-        self._client = client
-        self._data = initial
+    def __init__(self, polled: SinumPolledEndpoints, entry_id: str) -> None:
+        super().__init__(polled, "flow_monitor")
         self._attr_unique_id = f"{entry_id}_energy_center_flow_power"
         self._attr_device_info = _energy_center_device_info(entry_id)
 
@@ -121,14 +121,8 @@ class SinumEnergyCenterFlowSensor(SensorEntity):
             "battery_soc": _ec_traverse(d, ("summary", "battery", "state_of_charge", "value")),
         }
 
-    async def async_update(self) -> None:
-        try:
-            self._data = await self._client.get_energy_center_flow_monitor()
-        except (SinumConnectionError, SinumNotSupportedError) as err:
-            _LOGGER.warning("Energy Center flow update failed: %s", err)
 
-
-class SinumEnergyCenterDataSensor(SensorEntity):
+class SinumEnergyCenterDataSensor(SinumPolledSensor):
     """Sensor for energy-center consumption / production endpoint data.
 
     value_path navigates nested keys to find the primary numeric value;
@@ -141,22 +135,18 @@ class SinumEnergyCenterDataSensor(SensorEntity):
 
     def __init__(
         self,
-        client: Any,
-        initial: dict[str, Any],
+        polled: SinumPolledEndpoints,
         entry_id: str,
-        unique_suffix: str,
+        endpoint: str,
         translation_key: str,
         icon: str,
-        getter: Any,
         value_path: tuple[str, ...] = (),
     ) -> None:
-        self._client = client
-        self._data = initial
-        self._getter = getter
+        super().__init__(polled, endpoint)
         self._value_path = value_path
         self._attr_translation_key = translation_key
         self._attr_icon = icon
-        self._attr_unique_id = f"{entry_id}_energy_center_{unique_suffix}"
+        self._attr_unique_id = f"{entry_id}_energy_center_{endpoint}"
         self._attr_device_info = _energy_center_device_info(entry_id)
 
     @property
@@ -169,12 +159,6 @@ class SinumEnergyCenterDataSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return dict(self._data)
-
-    async def async_update(self) -> None:
-        try:
-            self._data = await self._getter()
-        except (SinumConnectionError, SinumNotSupportedError) as err:
-            _LOGGER.warning("Energy Center data update failed: %s", err)
 
 
 # ── Energy Storage sensors (battery) ──────────────────────────────────────────
@@ -220,15 +204,14 @@ STORAGE_SENSORS: tuple[tuple[str, str, str, tuple[str, ...], Any, Any, Any], ...
 )
 
 
-class SinumEnergyStorageSensor(SensorEntity):
+class SinumEnergyStorageSensor(SinumPolledSensor):
     """Sensor for a single field from the energy-center/energy-storage endpoint."""
 
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        client: Any,
-        initial: dict[str, Any],
+        polled: SinumPolledEndpoints,
         entry_id: str,
         unique_suffix: str,
         translation_key: str,
@@ -238,8 +221,7 @@ class SinumEnergyStorageSensor(SensorEntity):
         state_class: Any,
         unit: Any,
     ) -> None:
-        self._client = client
-        self._data = initial
+        super().__init__(polled, "storage")
         self._value_path = value_path
         self._attr_translation_key = translation_key
         self._attr_icon = icon
@@ -265,32 +247,19 @@ class SinumEnergyStorageSensor(SensorEntity):
             attrs["available"] = available
         return attrs
 
-    async def async_update(self) -> None:
-        try:
-            self._data = await self._client.get_energy_center_storage()
-        except (SinumConnectionError, SinumNotSupportedError) as err:
-            _LOGGER.warning("Energy Storage update failed: %s", err)
 
-
-class SinumEnergyStorageStatusSensor(SensorEntity):
+class SinumEnergyStorageStatusSensor(SinumPolledSensor):
     """Text-state status sensor for the battery storage (idle/charging/discharging)."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "energy_storage_status"
     _attr_icon = "mdi:battery-heart-outline"
 
-    def __init__(self, client: Any, initial: dict[str, Any], entry_id: str) -> None:
-        self._client = client
-        self._data = initial
+    def __init__(self, polled: SinumPolledEndpoints, entry_id: str) -> None:
+        super().__init__(polled, "storage")
         self._attr_unique_id = f"{entry_id}_energy_storage_status"
         self._attr_device_info = _energy_center_device_info(entry_id)
 
     @property
     def native_value(self) -> str | None:
         return self._data.get("status")
-
-    async def async_update(self) -> None:
-        try:
-            self._data = await self._client.get_energy_center_storage()
-        except (SinumConnectionError, SinumNotSupportedError) as err:
-            _LOGGER.warning("Energy Storage status update failed: %s", err)

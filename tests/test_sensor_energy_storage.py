@@ -25,16 +25,20 @@ _STORAGE_LIVE = {
 }
 
 
+def _polled(endpoint, data):
+    """The polled endpoints coordinator, as far as a sensor reads it."""
+    polled = MagicMock()
+    polled.data = {endpoint: data}
+    return polled
+
+
 def _make_storage_sensor(data=None, suffix="storage_soc", tkey="energy_storage_soc",
                          icon="mdi:battery", path=("state_of_charge", "value"),
                          device_class=None, state_class=None, unit=None):
-    client = MagicMock()
-    client.get_energy_center_storage = AsyncMock(return_value=data or {})
     from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
     from homeassistant.const import PERCENTAGE
     return SinumEnergyStorageSensor(
-        client,
-        data or {},
+        _polled("storage", data or {}),
         "st1",
         suffix,
         tkey,
@@ -47,9 +51,7 @@ def _make_storage_sensor(data=None, suffix="storage_soc", tkey="energy_storage_s
 
 
 def _make_status_sensor(data=None):
-    client = MagicMock()
-    client.get_energy_center_storage = AsyncMock(return_value=data or {})
-    return SinumEnergyStorageStatusSensor(client, data or {}, "st1")
+    return SinumEnergyStorageStatusSensor(_polled("storage", data or {}), "st1")
 
 
 # ---------------------------------------------------------------------------
@@ -116,23 +118,6 @@ class TestSinumEnergyStorageSensor:
         sensor = _make_storage_sensor(path=("state_of_charge", "value"))
         assert sensor._attr_unique_id == "st1_energy_storage_soc"
 
-    @pytest.mark.asyncio
-    async def test_async_update_fetches_storage(self):
-        sensor = _make_storage_sensor(_STORAGE_LIVE, path=("state_of_charge", "value"))
-        new_data = {**_STORAGE_LIVE, "state_of_charge": {"value": 80}}
-        sensor._client.get_energy_center_storage = AsyncMock(return_value=new_data)
-        await sensor.async_update()
-        assert sensor.native_value == 80.0
-
-    @pytest.mark.asyncio
-    async def test_async_update_keeps_data_on_error(self):
-        sensor = _make_storage_sensor(_STORAGE_LIVE, path=("state_of_charge", "value"))
-        sensor._client.get_energy_center_storage = AsyncMock(
-            side_effect=SinumConnectionError("down")
-        )
-        await sensor.async_update()
-        assert sensor.native_value == 72.0
-
 
 # ---------------------------------------------------------------------------
 # SinumEnergyStorageStatusSensor
@@ -154,24 +139,6 @@ class TestSinumEnergyStorageStatusSensor:
     def test_translation_key(self):
         sensor = _make_status_sensor()
         assert sensor._attr_translation_key == "energy_storage_status"
-
-    @pytest.mark.asyncio
-    async def test_async_update(self):
-        sensor = _make_status_sensor(_STORAGE_LIVE)
-        sensor._client.get_energy_center_storage = AsyncMock(
-            return_value={**_STORAGE_LIVE, "status": "charging"}
-        )
-        await sensor.async_update()
-        assert sensor.native_value == "charging"
-
-    @pytest.mark.asyncio
-    async def test_async_update_on_not_supported(self):
-        sensor = _make_status_sensor(_STORAGE_LIVE)
-        sensor._client.get_energy_center_storage = AsyncMock(
-            side_effect=SinumNotSupportedError("404")
-        )
-        await sensor.async_update()
-        assert sensor.native_value == "discharging"
 
 
 # ---------------------------------------------------------------------------

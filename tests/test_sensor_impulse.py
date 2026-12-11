@@ -10,6 +10,13 @@ from custom_components.sinum.api import SinumConnectionError, SinumNotSupportedE
 from custom_components.sinum.sensor import SinumSensor, async_setup_entry
 
 
+def _polled(endpoint, data):
+    """The polled endpoints coordinator, as far as a sensor reads it."""
+    polled = MagicMock()
+    polled.data = {endpoint: data}
+    return polled
+
+
 def _make_coordinator(*, sbus=None, hub_info=None, lora=None):
     c = MagicMock()
     c.virtual_devices = {}
@@ -194,24 +201,9 @@ class TestSensorGaps:
         )
 
         desc = ENERGY_SENSORS[0]
-        client = MagicMock()
         data = {desc.api_key: _SENTINEL_INT16}
-        with patch("homeassistant.helpers.frame.report_usage", return_value=None):
-            entity = SinumEnergySensor(client, data, desc, "test_entry")
+        entity = SinumEnergySensor(_polled("energy", data), desc, "test_entry")
         assert entity.native_value is None
-
-    @pytest.mark.asyncio
-    async def test_energy_sensor_update_error_logged(self):
-        """get_energy SinumConnectionError → logs warning, no exception."""
-        from custom_components.sinum.sensor import ENERGY_SENSORS, SinumEnergySensor
-
-        desc = ENERGY_SENSORS[0]
-        client = MagicMock()
-        client.get_energy = AsyncMock(side_effect=SinumConnectionError("down"))
-        data = {desc.api_key: 100}
-        with patch("homeassistant.helpers.frame.report_usage", return_value=None):
-            entity = SinumEnergySensor(client, data, desc, "test_entry")
-        await entity.async_update()  # must not raise
 
     def test_schedule_sensor_returns_initial_when_not_found(self):
         """_schedule returns _initial_schedule when ID not in coordinator.schedules."""
@@ -245,10 +237,8 @@ class TestSensorGaps:
         from custom_components.sinum.sensor import ENERGY_SENSORS, SinumEnergySensor
 
         desc = ENERGY_SENSORS[0]
-        client = MagicMock()
         data = {desc.api_key: 1000}
-        with patch("homeassistant.helpers.frame.report_usage", return_value=None):
-            entity = SinumEnergySensor(client, data, desc, "test_entry")
+        entity = SinumEnergySensor(_polled("energy", data), desc, "test_entry")
         # scale should be 1.0 or similar; just check it's not None
         assert entity.native_value is not None
 
