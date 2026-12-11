@@ -95,3 +95,17 @@ class TestCoordinatorDispatch:
         c.add_bridge_listener(lambda name, value: seen.append(value))
         c.dispatch_bridge_element("event", "{}")
         assert seen == ["{}"]
+
+    def test_a_failing_listener_does_not_stop_the_others(self, caplog):
+        # an exception here would end the websocket session and drop the rest of the frame
+        c = self._real()
+        seen: list[str] = []
+
+        def broken(name: str, value: str) -> None:
+            raise RuntimeError("listener bug")
+
+        c.add_bridge_listener(broken)
+        c.add_bridge_listener(lambda name, value: seen.append(value))
+        c.dispatch_bridge_element("event", "{}")
+        assert seen == ["{}"]
+        assert "listener bug" in caplog.text

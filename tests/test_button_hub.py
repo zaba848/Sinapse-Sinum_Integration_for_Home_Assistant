@@ -10,7 +10,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.sinum._hub_commands import reboot_hub
-from custom_components.sinum.api import SinumConnectionError, SinumNotSupportedError
+from custom_components.sinum.api import (
+    SinumAuthError,
+    SinumConnectionError,
+    SinumNotSupportedError,
+)
 from custom_components.sinum.button import async_setup_entry
 from custom_components.sinum.button_hub import SinumHubRebootButton
 
@@ -68,6 +72,13 @@ class TestRebootHelper:
     async def test_connection_error_becomes_a_readable_error(self):
         client = MagicMock()
         client.reboot_hub = AsyncMock(side_effect=SinumConnectionError("boom"))
+        with pytest.raises(HomeAssistantError, match="Could not restart"):
+            await reboot_hub(client)
+
+    @pytest.mark.asyncio
+    async def test_rejected_token_becomes_a_readable_error(self):
+        client = MagicMock()
+        client.reboot_hub = AsyncMock(side_effect=SinumAuthError("rejected"))
         with pytest.raises(HomeAssistantError, match="Could not restart"):
             await reboot_hub(client)
 

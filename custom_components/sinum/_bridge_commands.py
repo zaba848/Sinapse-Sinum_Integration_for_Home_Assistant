@@ -8,13 +8,14 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .api import SinumClient, SinumConnectionError, SinumNotSupportedError
-from .const import BRIDGE_COMMAND_CALL, BRIDGE_COMMAND_NOTIFY
+from .api import SinumAuthError, SinumClient, SinumConnectionError, SinumNotSupportedError
+from .const import BRIDGE_COMMAND_CALL, BRIDGE_COMMAND_NOTIFY, DEFAULT_NOTIFICATION_TITLE
 
 if TYPE_CHECKING:  # pragma: no cover
     from .coordinator import SinumCoordinator
 
-_BRIDGE_ERRORS = (SinumConnectionError, SinumNotSupportedError)
+# Only a HomeAssistantError shows its message and can be skipped with continue_on_error.
+_BRIDGE_ERRORS = (SinumAuthError, SinumConnectionError, SinumNotSupportedError)
 
 
 async def _bridge_command(
@@ -44,6 +45,8 @@ async def _send_over_rest(client: SinumClient, title: str, message: str) -> None
             "through the Home Assistant bridge (turn it on in the options or call "
             "sinum.install_bridge)"
         ) from err
+    except (SinumAuthError, SinumConnectionError) as err:
+        raise HomeAssistantError(f"Could not send the notification: {err}") from err
 
 
 async def _send_without_bridge(
@@ -66,6 +69,7 @@ async def send_hub_notification(
     users: Sequence[int] | None = None,
 ) -> None:
     """Push a notification: through the bridge when it is installed, else over the REST endpoint."""
+    title = title or DEFAULT_NOTIFICATION_TITLE
     if coordinator.bridge_device_id is None:
         await _send_without_bridge(coordinator, title, message, users)
         return

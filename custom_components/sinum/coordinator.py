@@ -34,6 +34,14 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
+def _call_bridge_listener(listener: Callable[[str, str], None], name: str, value: str) -> None:
+    """Run one bridge listener; a failure is logged and the other listeners and the frame go on."""
+    try:
+        listener(name, value)
+    except Exception:
+        _LOGGER.exception("Sinum: a bridge listener failed on element %s", name)
+
+
 @dataclass(frozen=True)
 class _DeviceStoreResults:
     virtual: dict[int, dict[str, Any]]
@@ -176,7 +184,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if device is not None:
             set_element_value(device, name, value)
         for listener in list(self._bridge_listeners):
-            listener(name, value)
+            _call_bridge_listener(listener, name, value)
 
     def get_motion_event(self, device_id: int) -> dict[str, Any] | None:
         """Get and clear motion event for device."""

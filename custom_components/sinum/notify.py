@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
 from ._bridge_commands import send_hub_notification
-from .const import DOMAIN, MANUFACTURER
+from .const import DEFAULT_NOTIFICATION_TITLE, DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator
 
 
@@ -47,4 +47,4 @@ class SinumNotifyEntity(CoordinatorEntity[SinumCoordinator], NotifyEntity):
     async def async_send_message(
         self, message: str, title: str | None = None, **kwargs: Any
     ) -> None:
-        await send_hub_notification(self.coordinator, title or "Sinum", message)
+        await send_hub_notification(self.coordinator, title or DEFAULT_NOTIFICATION_TITLE, message)
