@@ -115,7 +115,7 @@ Statystyki testów: **2600+ przechodzących testów, 25 pominiętych (20 testów
 
 Markery pomijania:
 - testy live-write w `tests/test_api_endpoint_write.py` są pomijane bez `SINUM_WRITE_TESTS=1` i danych dostępowych do live huba
-- skrypty HIL w `tests/hardware_in_loop/` są samodzielnymi skryptami Pythona, nie zwykłymi modułami pytest
+- w `tests/hardware_in_loop/` pliki `hil_*.py` są samodzielnymi skryptami Pythona, nie modułami pytest; `test_ha_end_to_end.py` jest modułem pytest, a jego 20 testów end-to-end na żywej centrali jest pomijanych bez `SINUM_HIL_HOST` i `SINUM_HIL_TOKEN`
 
 ---
 

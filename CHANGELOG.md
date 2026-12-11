@@ -46,7 +46,7 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 ### Documentation
 - Five links to headings that had been renamed (installation guide, Polish real-time guide) point at the right headings again; `tests/test_docs_links.py` checks every in-repository Markdown anchor against GitHub's heading ids.
 - The API coverage table lists the scene endpoints the integration calls: activation is `POST /api/v1/scenes/{id}/activate` (the `sinum.run_scene` service and the scene buttons; there is no `call_scene` service), the Lua code is `/lua` and `/lua-extensions`, not `/code` and `/extensions` (checked on a lab hub: the old paths answer 404), and `sinum.upload_mqtt_bridge` writes the scene with `PATCH /api/v1/scenes/{id}`. The single Modbus device endpoint is not used for polling.
-- The Polish README has the quality and testing section of the English one (quality gates, hardware tests, the live end-to-end suite, the coverage table), and the test counts in the READMEs and the development guides are current.
+- The Polish README has the quality and testing section of the English one (quality gates, hardware tests, the live end-to-end suite, the coverage table), and the test counts in the READMEs and the development guides are current. The READMEs say the shared fixture file holds devices of 6 of the 9 buses (they said all 8), and the development guides say which file in `tests/hardware_in_loop/` is a pytest module (the 20 skipped live end-to-end tests); `tests/test_docs_testing_facts.py` checks both.
 - The real-time guide says that push updates do not delay the REST poll, and how to keep the `sinum_device_state_changed` events out of the recorder database when no automation uses them.
 
 ### Tests
