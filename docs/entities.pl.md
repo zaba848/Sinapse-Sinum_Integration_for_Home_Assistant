@@ -510,7 +510,7 @@ Diagnostyka wymienia urządzenia pod `cdm_devices`; wartości pod kluczami podob
 
 Wszystkie encje Sinum używają `available = bool(self._device)`. Gdy centrala jest niedostępna i koordynator wraca do cache, wszystkie encje pozostają dostępne ze stanem z cache. Jeśli cache jest pusty (świeży restart HA z niedostępną centralą), encje pokazują `unavailable`.
 
-Gdy urządzenie zostanie trwale usunięte z centrali, encje HA dla tego urządzenia są automatycznie usuwane z rejestru encji i rejestru urządzeń przy kolejnym udanym odświeżeniu koordynatora.
+Gdy urządzenie zostanie trwale usunięte z centrali, encje HA dla tego urządzenia są automatycznie usuwane z rejestru encji i rejestru urządzeń przy kolejnym udanym odświeżeniu koordynatora. Tak samo znikają urządzenia nadrzędne (sterowniki i moduły z listy urządzeń nadrzędnych centrali) razem z encjami łączności, problemu i aktualizacji, gdy odświeżenie odczyta niepustą listę, na której ich już nie ma; nieudany odczyt niczego nie usuwa.
 
 ## Nazwy urządzeń w konfiguracji z wieloma centralami
 
