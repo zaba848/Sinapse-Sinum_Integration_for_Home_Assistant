@@ -187,7 +187,7 @@ Renderuje i wgrywa skrypt Lua mostu MQTT do sceny w centrali. Zastępuje ręczne
 ```yaml
 service: sinum.upload_mqtt_bridge
 data:
-  mqtt_scene_id: 1    # ID sceny w centrali do nadpisania
+  scene_id: 1         # ID sceny w centrali do nadpisania
   mqtt_client_id: 1   # ID klienta MQTT z web UI Sinum
   dry_run: false      # true = podgląd skryptu Lua bez wgrywania
 ```

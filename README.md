@@ -187,7 +187,7 @@ Renders and uploads the Lua MQTT bridge script to a hub scene. Replaces manual c
 ```yaml
 service: sinum.upload_mqtt_bridge
 data:
-  mqtt_scene_id: 1    # scene ID on the hub to overwrite
+  scene_id: 1         # scene ID on the hub to overwrite
   mqtt_client_id: 1   # MQTT client ID from Sinum web UI
   dry_run: false      # set true to preview Lua without uploading
 ```

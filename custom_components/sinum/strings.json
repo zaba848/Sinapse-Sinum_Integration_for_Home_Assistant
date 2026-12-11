@@ -36,7 +36,8 @@
         "data": {
           "api_token": "API Token",
           "username": "Username",
-          "password": "Password"
+          "password": "Password",
+          "scan_interval": "Polling interval (seconds)"
         }
       },
       "reconfigure": {
@@ -44,7 +45,8 @@
         "description": "Change the hub address or authentication method. All existing entities will be preserved.",
         "data": {
           "host": "IP address or hostname",
-          "auth_mode": "Authentication method"
+          "auth_mode": "Authentication method",
+          "ws_path": "WebSocket path"
         },
         "data_description": {
           "auth_mode": "**API Token** (recommended) or **Password** authentication."
@@ -710,7 +712,7 @@
           "name": "Config entry ID",
           "description": "Required when more than one Sinum hub is loaded."
         },
-        "mqtt_scene_id": {
+        "scene_id": {
           "name": "Scene ID",
           "description": "ID of the scene on the hub to overwrite with the Lua bridge script. Create an empty scene first in the Sinum web UI."
         },

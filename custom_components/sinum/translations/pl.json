@@ -36,7 +36,8 @@
         "data": {
           "api_token": "Token API",
           "username": "Nazwa użytkownika",
-          "password": "Hasło"
+          "password": "Hasło",
+          "scan_interval": "Interwał odświeżania (sekundy)"
         }
       },
       "reconfigure": {
@@ -44,7 +45,8 @@
         "description": "Zmień adres centrali lub metodę uwierzytelniania. Wszystkie istniejące encje zostaną zachowane.",
         "data": {
           "host": "Adres IP lub nazwa hosta",
-          "auth_mode": "Metoda uwierzytelniania"
+          "auth_mode": "Metoda uwierzytelniania",
+          "ws_path": "Ścieżka WebSocket"
         },
         "data_description": {
           "auth_mode": "**Token API** (zalecane) lub uwierzytelnianie **Hasłem**."
@@ -696,7 +698,7 @@
           "name": "ID wpisu konfiguracji",
           "description": "Wymagane, gdy załadowana jest więcej niż jedna centrala Sinum."
         },
-        "mqtt_scene_id": {
+        "scene_id": {
           "name": "ID sceny",
           "description": "ID sceny na centrali do nadpisania skryptem Lua mostu. Wcześniej utwórz pustą scenę w web UI Sinum."
         },

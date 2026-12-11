@@ -10,11 +10,13 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 BASE = Path(__file__).resolve().parent.parent / "custom_components" / "sinum"
 STRINGS_PATH = BASE / "strings.json"
 EN_PATH = BASE / "translations" / "en.json"
 PL_PATH = BASE / "translations" / "pl.json"
+SERVICES_PATH = BASE / "services.yaml"
 
 
 def _flatten_keys(node: object, prefix: str = "") -> set[str]:
@@ -48,3 +50,15 @@ def test_translation_keys_match_strings_json(translation_path: Path) -> None:
 
     assert not missing, f"Missing keys in {translation_path.name}: {missing}"
     assert not extra, f"Unexpected keys in {translation_path.name}: {extra}"
+
+
+@pytest.mark.parametrize("translation_path", [STRINGS_PATH, EN_PATH, PL_PATH], ids=lambda p: p.name)
+def test_service_fields_match_services_yaml(translation_path: Path) -> None:
+    """A translated field the service does not have is a label for nothing; the real field shows its raw key."""
+    services = yaml.safe_load(SERVICES_PATH.read_text(encoding="utf-8"))
+    translated = json.loads(translation_path.read_text(encoding="utf-8"))["services"]
+
+    expected = {name: set((spec or {}).get("fields") or {}) for name, spec in services.items()}
+    actual = {name: set(translated.get(name, {}).get("fields", {})) for name in translated}
+
+    assert actual == expected
