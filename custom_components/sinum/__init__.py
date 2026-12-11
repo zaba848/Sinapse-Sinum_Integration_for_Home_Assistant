@@ -221,7 +221,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SinumConfigEntry) -> boo
 
     @callback
     def _handle_stale_cleanup() -> None:
-        if coordinator.last_update_success and any(coordinator.removed_ids.values()):
+        # Once per refresh that found removals: every WebSocket frame runs this listener too.
+        if coordinator.last_update_success and coordinator.removed_ids_fresh:
+            coordinator.removed_ids_fresh = False
             hass.async_create_task(
                 _cleanup_stale_entities(hass, entry.entry_id, coordinator.removed_ids)
             )
