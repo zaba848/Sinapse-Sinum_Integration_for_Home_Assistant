@@ -8,7 +8,9 @@ hub and with two hubs, and compares the entity and device registries with
 disappear or change. Entity ids are compared only on the Home Assistant
 version the file was made with (the pinned one in requirements-dev.txt):
 newer versions build them differently, for example with the area name in front.
-Unique ids and device identifiers are compared on every version.
+Unique ids and device identifiers are compared on every version. When the pin in
+requirements-dev.txt moves, a test fails until the file is regenerated, so the
+entity id half of the guard cannot switch off unnoticed.
 
 After an intended addition, regenerate the file and review its diff:
 
@@ -17,6 +19,7 @@ After an intended addition, regenerate the file and review its diff:
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import os
 from pathlib import Path
@@ -30,6 +33,8 @@ from homeassistant.helpers import entity_registry as er
 from tests.test_full_platform_setup import _build_entry, _setup
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "registry_ids.json"
+REQUIREMENTS_DEV = Path(__file__).resolve().parents[1] / "requirements-dev.txt"
+PLUGIN = "pytest-homeassistant-custom-component"
 UPDATE_ENV = "SINUM_UPDATE_UNIQUE_ID_SNAPSHOT"
 
 pytestmark = [
@@ -72,6 +77,48 @@ _PARENTS = [
 ]
 
 
+# Entities of types the fixture file does not hold, so that their unique id formats are pinned too.
+_OUTPUT_GROUP = {
+    "id": 900,
+    "type": "thermostat_output_group",
+    "name": "Group A",
+    "room_id": 2,
+    "state": True,
+    "enabled": True,
+    "mode": "auto",
+    "class": "virtual",
+    "zones": [1, 2, 3],
+}
+_VIDEO = [
+    {
+        "id": 8,
+        "type": "light_sensor",
+        "name": "Light",
+        "illuminance": 335,
+        "parent_id": 2,
+        "status": "online",
+    },
+    {
+        "id": 20,
+        "type": "nvr_camera",
+        "name": "Driveway",
+        "status": "online",
+        "parent_id": 9,
+        "channel": 1,
+        "last_detection": {"type": "human", "time": "2026-12-09T10:00:00Z"},
+    },
+]
+_AUTOMATION = {"id": 3, "name": "Morning", "status": "active"}
+# Unique id formats that only the all_buses scenario pins (final review T1).
+_EXTRA_UNIQUE_IDS = (
+    "all_buses_entry_automation_3_status",
+    "all_buses_entry_virtual_900_output_group",
+    "all_buses_entry_hub_wifi_signal",
+    "all_buses_entry_video_8_illuminance",
+    "all_buses_entry_video_20_last_detection",
+)
+
+
 def _bus_devices(fixtures: dict[str, Any], bus: str) -> list[dict[str, Any]]:
     """Every fixture device of one bus, with ids made unique within the bus."""
     devices: list[dict[str, Any]] = []
@@ -91,6 +138,8 @@ def _all_buses(client, fixtures: dict[str, Any]):
         bus: _bus_devices(fixtures, bus)
         for bus in ("virtual", "wtp", "sbus", "lora", "modbus", "slink")
     }
+    stores["virtual"].append(dict(_OUTPUT_GROUP))
+    stores["video"] = [dict(device) for device in _VIDEO]
     for bus, devices in stores.items():
         getattr(client, f"get_{bus}_devices").return_value = devices
         by_id = {device["id"]: device for device in devices}
@@ -98,6 +147,12 @@ def _all_buses(client, fixtures: dict[str, Any]):
             by_id[device_id]
         )
     client.get_parent_devices.return_value = [dict(parent) for parent in _PARENTS]
+    client.get_automations.return_value = [dict(_AUTOMATION)]
+    client.get_hub_info.return_value = {
+        "version": "1.24.0-alpha.1",
+        "uptime": 123,
+        "wifi": {"signal": -55},
+    }
     return client
 
 
@@ -164,6 +219,41 @@ async def test_registry_ids_match_snapshot(
     assert expected is not None, f"no snapshot for {scenario}: run with {UPDATE_ENV}=1"
     problems = _problems(expected, actual, entity_ids=snapshot.get("homeassistant") == HA_VERSION)
     assert not problems, "registry changed:\n" + "\n".join(problems[:50])
+
+
+def test_the_snapshot_pins_the_unique_id_formats_outside_the_fixture_file():
+    entities = _load()["all_buses"]["entities"]
+
+    assert [unique_id for unique_id in _EXTRA_UNIQUE_IDS if unique_id not in entities] == []
+
+
+def _pinned_plugin(requirements: str) -> str | None:
+    for line in requirements.splitlines():
+        name, sep, version = line.partition("==")
+        if sep and name.strip() == PLUGIN:
+            return version.split("#")[0].strip()
+    return None
+
+
+def test_the_snapshot_was_made_on_the_pinned_home_assistant():
+    # Entity ids are compared only on the version the snapshot was made with: a pin bump without a
+    # regeneration would switch that half of the guard off for good, with every test green.
+    pinned = _pinned_plugin(REQUIREMENTS_DEV.read_text(encoding="utf-8"))
+    assert pinned, f"{PLUGIN} is not pinned in requirements-dev.txt"
+    installed = importlib.metadata.version(PLUGIN)
+    if installed != pinned:
+        pytest.skip(f"{PLUGIN} {installed} is not the pinned {pinned}: entity ids are not compared")
+    assert _load()["homeassistant"] == HA_VERSION, (
+        f"requirements-dev.txt pins Home Assistant {HA_VERSION}, the snapshot was made on "
+        f"{_load()['homeassistant']}: regenerate it with {UPDATE_ENV}=1 and review the diff"
+    )
+
+
+def test_pinned_plugin_reads_the_requirement_line():
+    assert (
+        _pinned_plugin(f"# comment\n{PLUGIN}==0.13.316  # pins HA\nruff==0.16.10\n") == "0.13.316"
+    )
+    assert _pinned_plugin("ruff==0.16.10\n") is None
 
 
 def test_problems_lists_missing_changed_and_device_entries():
