@@ -231,13 +231,13 @@ No other changes needed — `sensor.py` imports the tuples and creates entities 
 
 ### Sensor for a new device type
 
-If the device type is new (not yet handled by any sensor description), add the type constant to `const.py` first:
+Bus sensors are created from payload keys, not from the device type: add `SinumSensorDescription` entries as above, and `sensor.py` creates an entity when the field is present in the device payload. Add a type constant to `const.py` only when code has to branch on the type, as `sensor.py` does for regulators and buttons:
 
 ```python
-WTYPE_AIR_QUALITY = "air_quality_sensor"
+WTYPE_TEMPERATURE_REGULATOR = "temperature_regulator"
 ```
 
-Then add `SinumSensorDescription` entries as above. `sensor.py` will create an entity when the field is present in the device payload.
+`tests/test_constants_in_use.py` fails on a constant that nothing reads.
 
 ---
 

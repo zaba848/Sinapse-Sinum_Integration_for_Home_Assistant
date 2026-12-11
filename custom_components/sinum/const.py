@@ -115,13 +115,6 @@ VTYPE_DIMMER_RGB_INTEGRATOR = "dimmer_rgb_integrator"
 VTYPE_THERMOSTAT_OUTPUT_GROUP = "thermostat_output_group"
 
 # ── WTP device types ───────────────────────────────────────────────────────────
-WTYPE_TEMP_SENSOR = "temperature_sensor"
-WTYPE_HUMIDITY_SENSOR = "humidity_sensor"
-WTYPE_CO2 = "co2_sensor"
-WTYPE_AIR_QUALITY = "air_quality_sensor"
-WTYPE_ENERGY_METER = "energy_meter"
-WTYPE_LIGHT_SENSOR = "light_sensor"
-WTYPE_PRESSURE_SENSOR = "pressure_sensor"
 WTYPE_FLOOD_SENSOR = "flood_sensor"
 WTYPE_MOTION_SENSOR = "motion_sensor"
 WTYPE_OPENING_SENSOR = "opening_sensor"
@@ -136,35 +129,24 @@ WTYPE_RADIATOR_ACTUATOR = "radiator_actuator"
 WTYPE_AIR_CONDITIONER = "air_conditioner"
 WTYPE_DIMMER = "dimmer"
 WTYPE_RGB_CONTROLLER = "rgb_controller"
-WTYPE_IAQ_SENSOR = "iaq_sensor"
-WTYPE_AQ_SENSOR = "aq_sensor"
 
 # ── SBUS device types ──────────────────────────────────────────────────────────
 STYPE_FAN_COIL = "fan_coil"
-STYPE_HUMIDITY_SENSOR = "humidity_sensor"
-STYPE_TEMPERATURE_SENSOR = "temperature_sensor"
-STYPE_TWO_STATE_INPUT_SENSOR = "two_state_input_sensor"
 STYPE_RELAY = "relay"
 STYPE_DIMMER = "dimmer"
 STYPE_RGB_CONTROLLER = "rgb_controller"
 STYPE_MOTION_SENSOR = "motion_sensor"
-STYPE_LIGHT_SENSOR = "light_sensor"
-STYPE_ANALOG_INPUT = "analog_input"
-STYPE_IMPULSE_METER = "impulse_meter"
 STYPE_BUTTON = "button"
 STYPE_ANALOG_OUTPUT = "analog_output"
 STYPE_VALVE_PUMP = "valve_pump"
 STYPE_COMMON_VALVE = "common_valve"
 STYPE_PWM = "pulse_width_modulation"
 STYPE_BLIND_CONTROLLER = "blind_controller"
-STYPE_ENERGY_METER = "energy_meter"
 STYPE_TEMPERATURE_REGULATOR = "temperature_regulator"
 
 WTYPE_BUTTON = "button"
 
 # ── LoRa device types ──────────────────────────────────────────────────────────
-LTYPE_TEMP_SENSOR = "temperature_sensor"
-LTYPE_HUMIDITY_SENSOR = "humidity_sensor"
 LTYPE_OPENING_SENSOR = "opening_sensor"
 LTYPE_FLOOD_SENSOR = "flood_sensor"
 LTYPE_RELAY = "relay"
@@ -196,7 +178,6 @@ OCPP_CONNECTOR_STATUSES = [
 ]
 
 # ── Gate states ────────────────────────────────────────────────────────────────
-GATE_STATE_OPEN = "open"
 GATE_STATE_OPENING = "opening"
 GATE_STATE_CLOSED = "closed"
 GATE_STATE_CLOSING = "closing"
@@ -204,10 +185,8 @@ GATE_STATE_MOVING = "moving"
 GATE_STATE_NO_MOVE = "no_move"
 
 # ── Wicket states ──────────────────────────────────────────────────────────────
-WICKET_STATE_LOCKED = "locked"
 WICKET_STATE_UNLOCKED = "unlocked"
 WICKET_STATE_OPEN = "open"
-WICKET_STATE_CLOSED = "closed"
 
 # ── Notification service ───────────────────────────────────────────────────────
 SERVICE_SEND_NOTIFICATION = "send_notification"
