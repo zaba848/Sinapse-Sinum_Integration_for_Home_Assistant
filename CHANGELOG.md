@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Tests
+- A registry snapshot test (`tests/test_registry_snapshot.py`) boots the integration with one hub, with two hubs and with every virtual, WTP, SBUS, LoRa, Modbus and SLink device of the fixture file plus parent devices. It fails when a unique id or a device identifier disappears, or when an entity id changes on the pinned Home Assistant version; newer versions build entity ids differently, so there only unique ids and devices are compared. After an intended addition, regenerate the file with `SINUM_UPDATE_UNIQUE_ID_SNAPSHOT=1`.
+
 ## [0.10.0] — 2026-12-10
 
 The Home Assistant bridge: a custom device the integration installs on the hub. It carries notifications on firmware 1.26, which has no REST endpoint for push, sends hub events to Home Assistant and runs hub Lua functions called from Home Assistant. Also a hub restart button and service, a fix for parent devices that share an id across classes, and no more Lua code of custom devices in the diagnostics file.
