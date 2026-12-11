@@ -279,7 +279,7 @@ class TestAutomationStatusSensor:
     def _make(self, automation):
         from unittest.mock import MagicMock, patch
 
-        from custom_components.sinum.sensor_virtual import SinumAutomationStatusSensor
+        from custom_components.sinum.sensor_automation import SinumAutomationStatusSensor
 
         coord = MagicMock()
         coord.automations = [automation]

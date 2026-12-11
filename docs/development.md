@@ -37,7 +37,11 @@ custom_components/sinum/
   ├── sensor.py                Sensor platform entry point
   ├── sensor_bus.py            WTP / SBUS / LoRa sensor entity classes
   ├── sensor_bus_descriptions.py  SensorDescription data + WTP/SBUS/LoRa tuples
-  ├── sensor_virtual.py        Virtual, weather, Energy Center, hub diagnostic sensors
+  ├── sensor_virtual.py        Virtual thermostat sensors, output group diagnostics
+  ├── sensor_weather.py        Hub weather sensors
+  ├── sensor_energy_center.py  Energy Center and energy summary sensors
+  ├── sensor_automation.py     Automation status sensors
+  ├── sensor_hub.py            Hub diagnostic sensors: uptime, firmware, Wi-Fi
   ├── sensor_schedule.py       Thermal schedule sensors
   ├── binary_sensor.py         Binary sensor platform entry point
   ├── binary_sensor_bus.py     WTP / SBUS / LoRa / custom device module binary sensors

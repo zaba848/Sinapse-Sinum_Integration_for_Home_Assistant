@@ -1,4 +1,6 @@
-"""Energy Center detail sensors (flow, consumption, production, storage, status)."""
+"""Energy sensors: the Energy Center details (flow, consumption, production, storage, status)
+and the ``/api/v1/energy`` summary (consumption, production, storage).
+"""
 
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from ._polled_endpoints import SinumPolledEndpoints, SinumPolledSensor
 from .api import SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN, MANUFACTURER
+from .sensor_bus_descriptions import _SENTINEL_INT16, SinumSensorDescription
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -263,3 +266,66 @@ class SinumEnergyStorageStatusSensor(SinumPolledSensor):
     @property
     def native_value(self) -> str | None:
         return self._data.get("status")
+
+
+# ── Energy summary sensors ─────────────────────────────────────────────────────
+
+ENERGY_SENSORS: tuple[SinumSensorDescription, ...] = (
+    SinumSensorDescription(
+        key="energy_consumption",
+        api_key="consumption",
+        source="energy",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_display_precision=0,
+        translation_key="energy_consumption",
+    ),
+    SinumSensorDescription(
+        key="energy_production",
+        api_key="production",
+        source="energy",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_display_precision=0,
+        translation_key="energy_production",
+    ),
+    SinumSensorDescription(
+        key="energy_storage",
+        api_key="storage",
+        source="energy",
+        device_class=SensorDeviceClass.ENERGY_STORAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_display_precision=0,
+        translation_key="energy_storage",
+    ),
+)
+
+
+class SinumEnergySensor(SinumPolledSensor):
+    """Energy totals from /energy, read through the polled endpoints coordinator."""
+
+    _attr_has_entity_name = True
+    entity_description: SinumSensorDescription
+
+    def __init__(
+        self, polled: SinumPolledEndpoints, description: SinumSensorDescription, entry_id: str
+    ) -> None:
+        super().__init__(polled, "energy")
+        self.entity_description = description
+        self._attr_unique_id = f"{entry_id}_energy_{description.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{entry_id}_energy")},
+            name="Sinum Energy Center",
+            manufacturer=MANUFACTURER,
+            model="Sinum EH-01 Energy",
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        raw = self._data.get(self.entity_description.api_key)
+        if raw is None or raw == _SENTINEL_INT16:
+            return None
+        return raw * self.entity_description.scale
