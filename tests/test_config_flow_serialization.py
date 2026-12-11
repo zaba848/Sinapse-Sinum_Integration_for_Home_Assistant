@@ -1,8 +1,9 @@
 """Every config-flow form must survive Home Assistant's schema serialization.
 
-The frontend and the REST / WebSocket flow views turn ``data_schema`` into JSON with
-``voluptuous_serialize.convert(schema, custom_serializer=cv.custom_serializer)``. A plain function used as a field
-validator raises ``Unable to convert schema`` there, so the dialog fails (HTTP 500 on the REST view). The flow unit
+The frontend and the REST / WebSocket flow views turn ``data_schema`` into JSON in
+``_prepare_result_json`` (``voluptuous_serialize`` up to 2026.9, ``probatio`` since), with
+``cv.custom_serializer``. A plain function used as a field validator cannot be converted there, so the dialog
+fails (HTTP 500 on the REST view). The tests call that same method, so they follow Home Assistant's serializer. The flow unit
 tests call the step methods directly and never reach that code, which hid the bug in the options and reconfigure
 forms (found on a real Home Assistant 2026.6 when a reconfigure flow was started over REST).
 """
@@ -14,8 +15,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-import voluptuous_serialize
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.data_entry_flow import FlowManagerIndexView
 
 from custom_components.sinum.const import (
     AUTH_MODE_PASSWORD,
@@ -34,9 +34,7 @@ COMPONENT = Path(__file__).resolve().parent.parent / "custom_components" / "sinu
 def serialize(result) -> dict[str, dict]:
     """Serialize a flow result the way Home Assistant does, keyed by field name."""
     assert result["type"] == "form"
-    fields = voluptuous_serialize.convert(
-        result["data_schema"], custom_serializer=cv.custom_serializer
-    )
+    fields = FlowManagerIndexView(None)._prepare_result_json(result)["data_schema"]
     return {field["name"]: field for field in fields}
 
 

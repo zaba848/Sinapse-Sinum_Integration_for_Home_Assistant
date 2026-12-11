@@ -10,6 +10,13 @@ from custom_components.sinum.const import DOMAIN
 from custom_components.sinum.lifecycle import remove_bridge_registry_entries
 
 
+def _device(dev_reg: dr.DeviceRegistry, key: str) -> dr.DeviceEntry | None:
+    # Through the entry: newer Home Assistant deprecates async_get_device and `devices` as a mapping,
+    # and fails the test that uses them.
+    devices = dr.async_entries_for_config_entry(dev_reg, "e1")
+    return next((d for d in devices if (DOMAIN, key) in d.identifiers), None)
+
+
 async def test_bridge_entities_and_device_go_and_the_rest_stays(hass):
     entry = MockConfigEntry(domain=DOMAIN, entry_id="e1", data={})
     entry.add_to_hass(hass)
@@ -29,9 +36,9 @@ async def test_bridge_entities_and_device_go_and_the_rest_stays(hass):
 
     assert ent_reg.async_get_entity_id("sensor", DOMAIN, "e1_bridge_status") is None
     assert ent_reg.async_get_entity_id("event", DOMAIN, "e1_bridge_event") is None
-    assert dev_reg.async_get_device(identifiers={(DOMAIN, "e1_bridge")}) is None
+    assert _device(dev_reg, "e1_bridge") is None
     assert ent_reg.async_get_entity_id("button", DOMAIN, "e1_hub_reboot") is not None
-    assert dev_reg.async_get_device(identifiers={(DOMAIN, "e1_hub")}) is not None
+    assert _device(dev_reg, "e1_hub") is not None
 
 
 async def test_nothing_to_remove_is_fine(hass):

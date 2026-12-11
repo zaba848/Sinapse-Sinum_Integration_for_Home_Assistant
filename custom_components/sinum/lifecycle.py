@@ -125,9 +125,10 @@ def _remove_stale_devices(
     stale_identifiers: set[tuple[str, str]],
 ) -> None:
     dev_reg = dr.async_get(hass)
-    for identifier in stale_identifiers:
-        device = dev_reg.async_get_device(identifiers={identifier})
-        if device is not None:
+    # Through the entry's own devices: async_get_device is deprecated (identifiers are unique only per
+    # config entry) and its replacements do not exist in Home Assistant 2024.12.
+    for device in dr.async_entries_for_config_entry(dev_reg, entry_id):
+        if device.identifiers & stale_identifiers:
             _LOGGER.info("Sinum: removing stale device %s", device.name or device.id)
             dev_reg.async_remove_device(device.id)
 
