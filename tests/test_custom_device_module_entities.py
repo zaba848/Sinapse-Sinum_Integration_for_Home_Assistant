@@ -12,7 +12,7 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.sinum import binary_sensor, climate, cover, light, number, sensor, switch
-from custom_components.sinum.binary_sensor import SinumBinarySensor
+from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
 from custom_components.sinum.climate_bus import SinumTemperatureRegulatorClimate
 from custom_components.sinum.cover_cdm import SinumCdmBlindCover
 from custom_components.sinum.light_dimmer_bus import SinumBusDimmerLight

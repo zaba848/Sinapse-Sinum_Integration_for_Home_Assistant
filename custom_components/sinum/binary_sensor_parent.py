@@ -109,3 +109,14 @@ class SinumParentErrorSensor(CoordinatorEntity[SinumCoordinator], BinarySensorEn
         if val is None:
             return None
         return bool(val)
+
+
+def _add_parent_binary_sensors(
+    coordinator: SinumCoordinator,
+    entities: list[BinarySensorEntity],
+    entry_id: str,
+) -> None:
+    for parent in coordinator.parent_devices:
+        entities.append(SinumParentOnlineSensor(coordinator, parent, entry_id))
+        if parent.get("has_messages") is not None:
+            entities.append(SinumParentErrorSensor(coordinator, parent, entry_id))

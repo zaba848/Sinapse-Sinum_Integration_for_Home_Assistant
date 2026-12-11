@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from custom_components.sinum.binary_sensor import (
+from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+from custom_components.sinum.binary_sensor_bus_descriptions import (
     BINARY_SENSOR_TYPES,
     SBUS_BINARY_SENSOR_TYPES,
-    SinumBinarySensor,
 )
 
 FIXTURES = json.loads((Path(__file__).parent / "fixtures" / "sinum_devices.json").read_text())

@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.sinum.binary_sensor import (
+from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+from custom_components.sinum.binary_sensor_bus_descriptions import (
     _TARGET_REACHED_SBUS,
     _TARGET_REACHED_WTP,
-    SinumBinarySensor,
 )
 from custom_components.sinum.sensor import SBUS_SENSORS, SinumSensor
 from custom_components.sinum.switch import SinumDhwSwitch

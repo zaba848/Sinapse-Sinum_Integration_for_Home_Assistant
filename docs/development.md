@@ -39,7 +39,10 @@ custom_components/sinum/
   ├── sensor_bus_descriptions.py  SensorDescription data + WTP/SBUS/LoRa tuples
   ├── sensor_virtual.py        Virtual, weather, Energy Center, hub diagnostic sensors
   ├── sensor_schedule.py       Thermal schedule sensors
-  ├── binary_sensor.py         Flood, motion, opening, valve state, connectivity
+  ├── binary_sensor.py         Binary sensor platform entry point
+  ├── binary_sensor_bus.py     WTP / SBUS / LoRa / custom device module binary sensors
+  ├── binary_sensor_bus_descriptions.py  Their descriptions: flood, motion, opening, valve state
+  ├── binary_sensor_parent.py  Parent device connectivity and problem sensors
   ├── switch.py                Relays, wicket, valve_pump, common_valve
   ├── cover.py                 Blind controllers, gates
   ├── light.py                 Dimmers, RGB (virtual + WTP + SBUS)

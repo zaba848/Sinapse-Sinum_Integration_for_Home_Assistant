@@ -7,11 +7,11 @@ from unittest.mock import MagicMock
 import pytest
 
 from custom_components.sinum.binary_sensor import (
-    SinumBinarySensor,
     SinumParentErrorSensor,
     SinumParentOnlineSensor,
     async_setup_entry,
 )
+from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
 from custom_components.sinum.const import (
     STYPE_MOTION_SENSOR,
     WTYPE_FLOOD_SENSOR,
@@ -291,10 +291,8 @@ class TestBinarySensorStoreRouting:
             wtp={1: {"id": 1, "type": WTYPE_MOTION_SENSOR, "motion_detected": "true"}},
             sbus={1: {"id": 1, "type": STYPE_MOTION_SENSOR, "motion_detected": "false"}},
         )
-        from custom_components.sinum.binary_sensor import (
-            BINARY_SENSOR_TYPES,
-            SinumBinarySensor,
-        )
+        from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+        from custom_components.sinum.binary_sensor_bus_descriptions import BINARY_SENSOR_TYPES
 
         desc = next(d for d in BINARY_SENSOR_TYPES if d.key == "motion")
         entity = SinumBinarySensor(coordinator, 1, desc, "entry")
@@ -302,7 +300,9 @@ class TestBinarySensorStoreRouting:
 
     def test_unknown_source_returns_empty_device(self):
         coordinator = _make_coordinator(wtp={1: {"id": 1, "state": True}})
-        from custom_components.sinum.binary_sensor import SinumBinarySensorDescription
+        from custom_components.sinum.binary_sensor_bus_descriptions import (
+            SinumBinarySensorDescription,
+        )
 
         desc = SinumBinarySensorDescription(
             key="custom",
