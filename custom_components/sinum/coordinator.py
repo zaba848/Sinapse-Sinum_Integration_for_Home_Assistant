@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -144,7 +144,18 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "timestamp": payload.get("timestamp"),
             "device_id": device_id,
         }
-        self.async_set_updated_data(self.data)
+        self.async_set_pushed_data(self.data)
+
+    @callback
+    def async_set_pushed_data(self, data: dict[str, Any]) -> None:
+        """Publish data from a push source (WebSocket, MQTT) without postponing the poll.
+
+        ``async_set_updated_data`` re-arms the poll timer, so a hub that sends events
+        more often than the scan interval would never get its REST reconcile.
+        """
+        self.data = data
+        self.last_update_success = True
+        self.async_update_listeners()
 
     def add_bridge_listener(self, listener: Callable[[str, str], None]) -> Callable[[], None]:
         """Call ``listener(element, value)`` for every change of a bridge element; returns the remover."""

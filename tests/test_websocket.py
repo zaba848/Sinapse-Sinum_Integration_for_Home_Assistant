@@ -43,7 +43,7 @@ def _coordinator() -> MagicMock:
         "video": coordinator.video_devices,
         "slink": coordinator.slink_devices,
     }
-    coordinator.async_set_updated_data = MagicMock()
+    coordinator.async_set_pushed_data = MagicMock()
     return coordinator
 
 
@@ -79,7 +79,7 @@ def test_ws_event_array_updates_only_details_field():
     bridge._handle_payload(json.dumps(payload))
     assert coordinator.sbus_devices[12]["humidity"] == 445
     assert coordinator.sbus_devices[62]["humidity"] == 409
-    coordinator.async_set_updated_data.assert_called_once()
+    coordinator.async_set_pushed_data.assert_called_once()
     assert hass.bus.async_fire.call_count == 2
 
 
@@ -87,7 +87,7 @@ def test_ws_ignores_non_device_state_changed_events():
     bridge, hass, coordinator = _bridge()
     payload = [{"data": {"type": "minute_changed", "payload": {"id": 1}}}]
     bridge._handle_payload(json.dumps(payload))
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
     hass.bus.async_fire.assert_not_called()
 
 
@@ -104,7 +104,7 @@ def test_ws_without_details_merges_full_payload():
     bridge._handle_payload(json.dumps(payload))
     assert coordinator.wtp_devices[8]["state"] is True
     assert coordinator.wtp_devices[8]["temperature"] == 220
-    coordinator.async_set_updated_data.assert_called_once()
+    coordinator.async_set_pushed_data.assert_called_once()
 
 
 def test_ws_virtual_device_update():
@@ -134,13 +134,13 @@ def test_ws_slink_device_update():
     ]
     bridge._handle_payload(json.dumps(payload))
     assert coordinator.slink_devices[9]["state"] is True
-    coordinator.async_set_updated_data.assert_called_once()
+    coordinator.async_set_pushed_data.assert_called_once()
 
 
 def test_ws_invalid_json_ignored():
     bridge, hass, coordinator = _bridge()
     bridge._handle_payload("not valid json {{{{")
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
     hass.bus.async_fire.assert_not_called()
 
 
@@ -156,7 +156,7 @@ def test_ws_missing_id_in_payload_ignored():
         }
     ]
     bridge._handle_payload(json.dumps(payload))
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
 
 
 def test_ws_unknown_class_ignored():
@@ -171,7 +171,7 @@ def test_ws_unknown_class_ignored():
         }
     ]
     bridge._handle_payload(json.dumps(payload))
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
 
 
 def test_ws_lora_device_update():
@@ -268,7 +268,7 @@ def test_ws_unauthorized_event_sets_auth_failed_flag():
     payload = [{"data": {"type": "unauthorized"}}]
     bridge._handle_payload(json.dumps(payload))
     assert bridge._auth_failed is True
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
 
 
 # ── _iter_events ──────────────────────────────────────────────────────────────
@@ -571,7 +571,7 @@ def test_ws_payload_without_class_and_source_ignored():
         {"data": {"type": "device_state_changed", "details": "x", "payload": {"id": 5, "x": 1}}}
     ]
     bridge._handle_payload(json.dumps(payload))
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
 
 
 # ── Auth failure raises PermissionError on next message ──────────────────────
@@ -921,7 +921,7 @@ def test_full_video_stream_message_via_handle_payload():
     )
     bridge._handle_payload(payload)
     coordinator.dispatch_webrtc_answer.assert_called_once_with("s42", "v=0\r\n")
-    coordinator.async_set_updated_data.assert_not_called()
+    coordinator.async_set_pushed_data.assert_not_called()
 
 
 # ─── Blind Position Feedback via WebSocket (P5.3) ───────────────────────────────
@@ -944,7 +944,7 @@ def test_apply_device_state_updates_sbus_blind_position():
     bridge._handle_payload(json.dumps(payload))
 
     assert coordinator.sbus_devices[15]["current_opening"] == 75
-    coordinator.async_set_updated_data.assert_called_once()
+    coordinator.async_set_pushed_data.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -974,7 +974,7 @@ async def test_connect_count_and_reconnect_count_are_lifetime_totals():
         raise RuntimeError("connection dropped")
 
     async def _succeed():
-        pass
+        bridge._on_connected()
 
     bridge._consume_loop = _fail  # type: ignore[assignment]
     await bridge._run_one_cycle()
@@ -1018,7 +1018,7 @@ def test_apply_device_state_updates_sbus_blind_position_and_tilt():
 
     assert coordinator.sbus_devices[15]["current_opening"] == 80
     assert coordinator.sbus_devices[15]["current_tilt"] == 45
-    coordinator.async_set_updated_data.assert_called_once()
+    coordinator.async_set_pushed_data.assert_called_once()
 
 
 def test_apply_device_state_updates_wtp_blind_position():
@@ -1044,7 +1044,7 @@ def test_apply_device_state_updates_wtp_blind_position():
     bridge._handle_payload(json.dumps(payload))
 
     assert coordinator.wtp_devices[25]["current_opening"] == 60
-    coordinator.async_set_updated_data.assert_called_once()
+    coordinator.async_set_pushed_data.assert_called_once()
 
 
 def test_blind_position_updates_fire_state_event():
@@ -1097,7 +1097,7 @@ def test_blind_position_updates_via_full_ws_payload():
 
     assert coordinator.sbus_devices[15]["current_opening"] == 85
     assert coordinator.sbus_devices[15]["current_tilt"] == 30
-    coordinator.async_set_updated_data.assert_called()
+    coordinator.async_set_pushed_data.assert_called()
 
 
 # ─── Camera Motion Events via WebSocket (P5.2) ───────────────────────────────

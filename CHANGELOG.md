@@ -23,6 +23,9 @@ All notable changes to the Sinum (Sinapse) Home Assistant integration are docume
 
 ## [Unreleased]
 
+### Fixed
+- **With the WebSocket bridge on, the regular REST refresh stopped running.** Every hub event postponed the next poll by the full scan interval (Home Assistant's `async_set_updated_data` re-arms the poll timer), so on a hub that sends events more often than every 30 seconds the poll never ran: removed devices, parent devices, schedules, variables and the hub uptime were not refreshed (seen on a lab board: no REST cycle for 30 minutes). WebSocket events, MQTT bridge messages and camera motion events now update the entities without postponing the poll. A WebSocket reconnect now triggers the refresh the documentation promised, and `ws_connect_count` in the diagnostics counts successful connections (it counted closed sessions).
+
 ### Tests
 - A registry snapshot test (`tests/test_registry_snapshot.py`) boots the integration with one hub, with two hubs and with every virtual, WTP, SBUS, LoRa, Modbus and SLink device of the fixture file plus parent devices. It fails when a unique id or a device identifier disappears, or when an entity id changes on the pinned Home Assistant version; newer versions build entity ids differently, so there only unique ids and devices are compared. After an intended addition, regenerate the file with `SINUM_UPDATE_UNIQUE_ID_SNAPSHOT=1`.
 
