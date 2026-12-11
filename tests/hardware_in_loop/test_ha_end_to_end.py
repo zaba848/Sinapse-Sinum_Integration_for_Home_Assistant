@@ -24,6 +24,8 @@ error) and restore the original state afterwards. Use a test hub.
     export SINUM_HIL_OCPP_CHARGER=<id>        # OCPP connector (car_charger) of a charge point
     export SINUM_HIL_REBOOT=1                 # restart the hub (it is down for about a minute)
     export SINUM_HIL_BRIDGE=1                 # install the bridge, push to user 1, delete the bridge
+    export SINUM_HIL_BRIDGE_UPDATE=1          # update an older bridge in place, push to user 1, keep it
+                                              # (for a hub whose bridge another installation uses)
 
 The alarm scenarios need no id: they create a throw-away virtual alarm system with its own random
 PIN on the hub and delete it again (the PIN never appears in an assertion message).
@@ -103,12 +105,24 @@ def expected_lingering_tasks() -> bool:
     return True
 
 
-@pytest.fixture
-async def live(hass) -> AsyncIterator[tuple]:
-    """The integration set up against the hub; yields (hass, entry, client)."""
+def _allow_hub_sockets() -> None:
     # The Home Assistant test plugin restricts sockets to 127.0.0.1; this suite talks to a hub.
     pytest_socket.enable_socket()
     socket.socket.connect = pytest_socket._true_connect  # type: ignore[attr-defined]
+
+
+@pytest.fixture
+async def live(hass) -> AsyncIterator[tuple]:
+    """The integration set up against the hub; yields (hass, entry, client)."""
+    _allow_hub_sockets()
+    entry = await _set_up_entry(hass)
+    yield hass, entry, entry.runtime_data.client
+    if entry.state is ConfigEntryState.LOADED:
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def _set_up_entry(hass) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id="hil_live",
@@ -125,10 +139,7 @@ async def live(hass) -> AsyncIterator[tuple]:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    yield hass, entry, entry.runtime_data.client
-    if entry.state is ConfigEntryState.LOADED:
-        await hass.config_entries.async_unload(entry.entry_id)
-        await hass.async_block_till_done()
+    return entry
 
 
 def _entity_id(hass, entry, suffix: str, domain: str) -> str:
@@ -744,3 +755,88 @@ async def test_bridge_notify_event_and_function_call(live) -> None:
         d for d in await client.get_virtual_devices() if d.get("integration_uid") == "ha-bridge"
     ]
     assert remaining == [], "the bridge was not removed from the hub"
+
+
+def _all_text(value) -> str:
+    """Every string inside a hub answer, whatever its shape (the Lua endpoint wraps the code)."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return "\n".join(_all_text(v) for v in value.values())
+    if isinstance(value, list):
+        return "\n".join(_all_text(v) for v in value)
+    return ""
+
+
+async def test_bridge_updates_in_place_and_stays(hass) -> None:
+    """An older bridge that another Home Assistant uses is updated in place and left on the hub.
+
+    For a hub whose bridge belongs to a running installation: same device id, new version and
+    code, the user's ha_functions kept, one push to Sinum user 1. Nothing is deleted.
+    """
+    if os.environ.get("SINUM_HIL_BRIDGE_UPDATE") != "1":
+        pytest.skip("set SINUM_HIL_BRIDGE_UPDATE=1 to update the hub's bridge in place")
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    from custom_components.sinum.api import SinumClient
+    from custom_components.sinum.const import BRIDGE_UID, BRIDGE_VERSION
+    from custom_components.sinum.lifecycle import start_ws_bridge, stop_ws_bridge
+
+    _allow_hub_sockets()
+    raw = SinumClient(HOST, async_get_clientsession(hass), api_token=TOKEN)
+
+    async def bridges() -> list[dict]:
+        listed = await raw.get_virtual_devices()
+        return [d for d in listed if d.get("integration_uid") == BRIDGE_UID]
+
+    before = await bridges()
+    if len(before) != 1 or before[0].get("integration_version") == BRIDGE_VERSION:
+        pytest.skip(f"needs exactly one bridge older than {BRIDGE_VERSION} on the hub: {before}")
+    bridge_id = int(before[0]["id"])
+
+    entry = await _set_up_entry(hass)
+    coordinator = entry.runtime_data
+    try:
+        assert coordinator.bridge_device_id == bridge_id, "a new bridge was installed"
+        after = await bridges()
+        assert [int(d["id"]) for d in after] == [bridge_id]
+        device = await raw.get_virtual_device(bridge_id)
+        assert device["integration_version"] == BRIDGE_VERSION
+        assert device["banned"] is False
+        code = _all_text(await raw._request("GET", f"/api/v1/devices/virtual/{bridge_id}/lua"))
+        assert f'BRIDGE_VERSION = "{BRIDGE_VERSION}"' in code
+
+        async def status_has(text: str) -> bool:
+            current = await raw.get_virtual_device(bridge_id)
+            return text in next(e["value"] for e in current["elements"] if e["name"] == "status")
+
+        await start_ws_bridge(hass, entry, coordinator, {CONF_WS_ENABLED: True})
+        # ha_functions is not part of the update, so the shipped ping still answers
+        await hass.services.async_call(
+            DOMAIN, "call_hub_function", {"function": "ping", "argument": "upd"}, blocking=True
+        )
+        assert await _until(lambda: status_has("call ok: pong upd"), 20)
+
+        event_entity = _entity_id(hass, entry, "bridge_event", "event")
+        await raw.command_device(
+            "virtual", bridge_id, "event", {"event": json.dumps({"name": "upd", "payload": 1})}
+        )
+
+        async def event_arrived() -> bool:
+            state = hass.states.get(event_entity)
+            return state is not None and state.attributes.get("name") == "upd"
+
+        assert await _until(event_arrived, 20), hass.states.get(event_entity)
+
+        await hass.services.async_call(
+            DOMAIN,
+            "send_notification",
+            {"title": "HA bridge test", "message": f"update {BRIDGE_VERSION}", "users": [1]},
+            blocking=True,
+        )
+        assert await _until(lambda: status_has("notify ok: info"), 20)
+    finally:
+        await stop_ws_bridge(entry.entry_id)
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert [int(d["id"]) for d in await bridges()] == [bridge_id], "the bridge must stay"
