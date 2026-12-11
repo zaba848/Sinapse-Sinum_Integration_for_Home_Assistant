@@ -1157,7 +1157,7 @@ class TestStaleEntityCleanup:
 
     @pytest.mark.asyncio
     async def test_stale_cleanup_callback_fires_when_removed_ids_present(self, hass):
-        """_handle_stale_cleanup schedules cleanup task when removed_ids are non-empty."""
+        """_handle_stale_cleanup schedules a cleanup task when a refresh found removed devices."""
         from custom_components.sinum import async_setup_entry
 
         mock_client = MagicMock()
@@ -1168,6 +1168,7 @@ class TestStaleEntityCleanup:
         coordinator.client = mock_client
         coordinator.last_update_success = True
         coordinator.removed_ids = {"wtp": frozenset([10])}
+        coordinator.removed_ids_fresh = True
 
         entry = MagicMock()
         entry.entry_id = "stale_test"

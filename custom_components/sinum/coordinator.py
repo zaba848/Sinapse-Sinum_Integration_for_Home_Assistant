@@ -27,6 +27,7 @@ from ._coordinator_helpers import (
     _source_from_label,
     _unique_ids,
 )
+from ._parent_helpers import ParentDevices
 from ._webrtc import WebRtcSessionManager
 from .api import SinumAuthError, SinumClient, SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN
@@ -111,7 +112,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.rooms: list[dict[str, Any]] = []
         self.floors: dict[int, dict[str, Any]] = {}  # floor_id → {id, name, level}
         self.hub_info: dict[str, Any] = {}  # from /api/v1/info
-        self.parent_devices: list[dict[str, Any]] = []  # flat list from /api/v1/parent-devices
+        self.parent_devices = []  # flat list from /api/v1/parent-devices, indexed when stored
         # True after a refresh read the parent list; the parent cleanup consumes it.
         self.parent_devices_fresh = False
         self.scenes: list[dict[str, Any]] = []  # buttons/scripts from /api/v1/scenes
@@ -125,6 +126,8 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.bridge_enabled = False  # the user wants the bridge; ensure_bridge sets it
         self._bridge_listeners: list[Callable[[str, str], None]] = []
         self.removed_ids: dict[str, frozenset[int]] = {}
+        # True after a refresh found removed devices; the stale cleanup consumes it.
+        self.removed_ids_fresh = False
         # Lightweight performance counters, surfaced via diagnostics.py.
         # Reset on integration reload — not persisted.
         self.last_update_duration_ms: float | None = None
@@ -192,6 +195,14 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def forward_webrtc_candidate(self, session_id: str, candidate: Any) -> None:
         await self._webrtc.forward_candidate(session_id, candidate)
+
+    @property
+    def parent_devices(self) -> list[dict[str, Any]]:
+        return self._parent_devices
+
+    @parent_devices.setter
+    def parent_devices(self, parents: list[dict[str, Any]]) -> None:
+        self._parent_devices = ParentDevices(parents)
 
     @property
     def hub_name(self) -> str:
@@ -415,6 +426,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for spec in BUS_REGISTRY
             if spec.track_removals
         }
+        self.removed_ids_fresh = any(self.removed_ids.values())
 
     def _inject_parent_models_for_buses(
         self,
