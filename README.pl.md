@@ -260,7 +260,7 @@ python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
 | Błędy ruff | 0 | 0 |
 | Błędy mypy | 0 | 0 |
 | Funkcje z CC > 4 | 0 | 0 |
-| Dane fixture | wszystkie 8 magistral | wszystkie 8 magistral |
+| Magistrale we wspólnym pliku fixture | 6 z 9 (moduł urządzeń niestandardowych, OCPP i wideo mają fixture we własnych testach) | — |
 | Sprzęt | 3 z 6 central sprawdzone ponownie na firmware 1.26 (2026-12-09) | 3/3 PASS |
 
 ---

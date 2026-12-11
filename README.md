@@ -305,7 +305,7 @@ python3 -m pytest tests/hardware_in_loop/test_ha_end_to_end.py -s
 | Ruff violations | 0 | 0 |
 | MyPy errors | 0 | 0 |
 | CC > 4 functions | 0 | 0 |
-| Fixture data coverage | All 8 buses | All 8 buses |
+| Buses in the shared fixture file | 6 of 9 (custom device module, OCPP and video devices have fixtures in their own tests) | — |
 | Hardware inventory | 3 of 6 hubs re-tested on firmware 1.26 (2026-12-09) | 3/3 PASS |
 
 ---

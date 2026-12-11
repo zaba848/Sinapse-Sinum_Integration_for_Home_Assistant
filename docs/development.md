@@ -117,7 +117,7 @@ Test statistics: **2600+ passing tests, 25 skipped (20 live end-to-end tests wit
 
 Skip markers:
 - live-write tests in `tests/test_api_endpoint_write.py` are skipped unless `SINUM_WRITE_TESTS=1` and live credentials are provided
-- HIL scripts in `tests/hardware_in_loop/` are standalone Python scripts, not normal pytest test modules
+- in `tests/hardware_in_loop/`, the `hil_*.py` files are standalone Python scripts, not pytest modules; `test_ha_end_to_end.py` is a pytest module whose 20 live end-to-end tests are skipped unless `SINUM_HIL_HOST` and `SINUM_HIL_TOKEN` are set
 
 ---
 
