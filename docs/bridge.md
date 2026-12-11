@@ -83,7 +83,7 @@ virtual[<id>]:call("event", JSON:encode({
 
 The id changes whenever the bridge is created again: after `sinum.remove_bridge` and a new install, after the device is deleted in the Sinum app, or when another Home Assistant instance installs it anew. Home Assistant follows the new id on its own; in hub scripts, update `virtual[<id>]` by hand.
 
-The **Hub event** entity (`event.home_assistant_bridge_hub_event`) fires `hub_event` with the attributes `name`, `payload`, `seq` and `time`. When the event as JSON (`name`, `payload`, `seq` and `time`) is longer than 512 bytes, the payload is dropped and the event carries `truncated: true`.
+The **Hub event** entity (`event.home_assistant_bridge_hub_event`) fires `hub_event` with the attributes `name`, `payload`, `seq` and `time`. When the event as JSON (`name`, `payload`, `seq` and `time`) is longer than 512 characters, the payload is dropped and the event carries `truncated: true`. The hub writes every letter outside ASCII in that JSON as a six-character escape (`ż` becomes `\u017c`), so Polish text fills the 512 characters faster.
 
 ```yaml
 trigger:
@@ -112,7 +112,8 @@ Events reach Home Assistant only over the WebSocket transport (option **Enable W
 
 - The hub ignores a command whose value equals the current one for text elements, so every event carries a counter (`seq`).
 - A command argument is one JSON string; very long ones work (4000 characters were tried), but an object or array in place of the string is ignored by the hub.
-- The bridge's limits count bytes of UTF-8 text, not characters: title 65, message 500, event name 64, function result 200, text of an element 512. A Polish letter with a diacritic (ą, ł, ż and the like) takes two bytes, so Polish text is cut earlier; a cut never splits a letter.
+- Notification limits count bytes of UTF-8 text, not characters: title 65, message 500. The hub refuses a longer push (measured on firmware 1.26.0), so the bridge cuts the text instead. A Polish letter with a diacritic (ą, ł, ż and the like) takes two bytes, so a Polish title is cut earlier, at 32 such letters; a cut never splits a letter. The bridge's own limits count bytes too: event name 64, function result 200.
+- A text element of the hub holds 512 characters (Polish letters count once there); a longer value is refused.
 - The status element shows only the last command; two commands in quick succession overwrite each other.
 - If the Event element is deleted or changed in the Sinum app, a hub event that cannot be written shows as an error in Status instead of reaching nobody (since bridge 1.0.1). Deleted elements come back with the next bridge update.
 - The diagnostics file shows the bridge id and version, but never the Lua of a custom device (yours may contain keys or PINs); it lists only its length.
