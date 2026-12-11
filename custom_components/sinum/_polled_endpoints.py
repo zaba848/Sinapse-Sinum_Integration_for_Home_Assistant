@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
@@ -19,12 +18,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from .api import SinumAuthError, SinumConnectionError, SinumNotSupportedError
-from .const import DOMAIN
+from .const import DOMAIN, POLLED_ENDPOINTS_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
-
-# The sensor platform's polling interval, which these sensors had when they polled by themselves.
-POLLED_ENDPOINTS_INTERVAL = timedelta(seconds=30)
 
 Getter = Callable[[], Awaitable[Any]]
 

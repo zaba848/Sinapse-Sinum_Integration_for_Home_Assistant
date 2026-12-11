@@ -138,3 +138,38 @@ async def test_an_unexpected_error_keeps_the_last_answer_and_is_logged(hass, cap
     assert polled.last_update_success
     assert polled.data["weather"] == WEATHER
     assert "Unexpected error updating Sinum weather, keeping the last value" in caplog.text
+
+
+async def test_every_polled_sensor_listens_to_an_endpoint_named_in_const(hass):
+    # The endpoint name is also the sensor's coordinator context: a sensor whose context is not
+    # one of the read endpoints is never refreshed and keeps its setup value without a log line.
+    from datetime import timedelta
+
+    from custom_components.sinum import const
+    from custom_components.sinum._sensor_optional import _add_optional_sensors
+    from custom_components.sinum.sensor_energy_center import ENERGY_SENSORS
+    from custom_components.sinum.sensor_weather import WEATHER_SENSORS
+
+    coordinator = MagicMock()
+    coordinator.hass = hass
+    coordinator.config_entry = MockConfigEntry(domain=DOMAIN)
+    coordinator.hub_info = {}
+    client = coordinator.client = AsyncMock()
+    client.get_weather.return_value = {d.api_key: 1 for d in WEATHER_SENSORS}
+    client.get_energy.return_value = {d.api_key: 1 for d in ENERGY_SENSORS}
+    client.get_energy_center_summary.side_effect = SinumNotSupportedError("404")
+    for name in ("flow_monitor", "consumption", "production", "storage"):
+        getattr(client, f"get_energy_center_{name}").return_value = {}
+    entities: list = []
+
+    await _add_optional_sensors(coordinator, entities, "e1")
+
+    assert {e._endpoint for e in entities if isinstance(e, SinumPolledSensor)} == {
+        const.POLLED_WEATHER,
+        const.POLLED_ENERGY,
+        const.POLLED_FLOW_MONITOR,
+        const.POLLED_CONSUMPTION,
+        const.POLLED_PRODUCTION,
+        const.POLLED_STORAGE,
+    }
+    assert timedelta(seconds=30) == const.POLLED_ENDPOINTS_INTERVAL

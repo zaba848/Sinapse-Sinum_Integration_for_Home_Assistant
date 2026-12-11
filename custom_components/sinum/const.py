@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 DOMAIN = "sinum"
 MANUFACTURER = "TECH Sterowniki"
 
@@ -22,6 +24,17 @@ AUTH_MODE_TOKEN = "token"
 AUTH_MODE_PASSWORD = "password"
 
 DEFAULT_SCAN_INTERVAL = 30
+
+# Endpoints the sensor platform reads on its own clock (_polled_endpoints.py). Each name is also the coordinator
+# context of its sensors: a sensor whose context is not one of these is never refreshed.
+POLLED_WEATHER = "weather"
+POLLED_ENERGY = "energy"
+POLLED_FLOW_MONITOR = "flow_monitor"
+POLLED_CONSUMPTION = "consumption"
+POLLED_PRODUCTION = "production"
+POLLED_STORAGE = "storage"
+# The sensor platform's polling interval, which these sensors had when they polled by themselves.
+POLLED_ENDPOINTS_INTERVAL = timedelta(seconds=30)
 DEFAULT_MQTT_TOPIC_PREFIX = "sinum"
 DEFAULT_MQTT_SCENE_ID = 1
 DEFAULT_MQTT_CLIENT_ID = 1

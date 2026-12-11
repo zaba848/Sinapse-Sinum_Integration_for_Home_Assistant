@@ -18,7 +18,13 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from ._polled_endpoints import SinumPolledEndpoints, SinumPolledSensor
 from .api import SinumConnectionError, SinumNotSupportedError
-from .const import DOMAIN, MANUFACTURER
+from .const import (
+    DOMAIN,
+    MANUFACTURER,
+    POLLED_ENERGY,
+    POLLED_FLOW_MONITOR,
+    POLLED_STORAGE,
+)
 from .sensor_bus_descriptions import _SENTINEL_INT16, SinumSensorDescription
 
 _LOGGER = logging.getLogger(__name__)
@@ -105,7 +111,7 @@ class SinumEnergyCenterFlowSensor(SinumPolledSensor):
     _attr_suggested_display_precision = 0
 
     def __init__(self, polled: SinumPolledEndpoints, entry_id: str) -> None:
-        super().__init__(polled, "flow_monitor")
+        super().__init__(polled, POLLED_FLOW_MONITOR)
         self._attr_unique_id = f"{entry_id}_energy_center_flow_power"
         self._attr_device_info = _energy_center_device_info(entry_id)
 
@@ -224,7 +230,7 @@ class SinumEnergyStorageSensor(SinumPolledSensor):
         state_class: Any,
         unit: Any,
     ) -> None:
-        super().__init__(polled, "storage")
+        super().__init__(polled, POLLED_STORAGE)
         self._value_path = value_path
         self._attr_translation_key = translation_key
         self._attr_icon = icon
@@ -259,7 +265,7 @@ class SinumEnergyStorageStatusSensor(SinumPolledSensor):
     _attr_icon = "mdi:battery-heart-outline"
 
     def __init__(self, polled: SinumPolledEndpoints, entry_id: str) -> None:
-        super().__init__(polled, "storage")
+        super().__init__(polled, POLLED_STORAGE)
         self._attr_unique_id = f"{entry_id}_energy_storage_status"
         self._attr_device_info = _energy_center_device_info(entry_id)
 
@@ -313,7 +319,7 @@ class SinumEnergySensor(SinumPolledSensor):
     def __init__(
         self, polled: SinumPolledEndpoints, description: SinumSensorDescription, entry_id: str
     ) -> None:
-        super().__init__(polled, "energy")
+        super().__init__(polled, POLLED_ENERGY)
         self.entity_description = description
         self._attr_unique_id = f"{entry_id}_energy_{description.key}"
         self._attr_device_info = DeviceInfo(
