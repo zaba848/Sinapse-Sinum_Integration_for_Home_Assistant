@@ -8,6 +8,14 @@ from typing import Any
 from homeassistant.components.sensor import SensorEntity
 
 from ._polled_endpoints import Getter, SinumPolledEndpoints, probe_endpoints
+from .const import (
+    POLLED_CONSUMPTION,
+    POLLED_ENERGY,
+    POLLED_FLOW_MONITOR,
+    POLLED_PRODUCTION,
+    POLLED_STORAGE,
+    POLLED_WEATHER,
+)
 from .coordinator import SinumCoordinator
 from .sensor_bus_descriptions import SinumSensorDescription
 from .sensor_energy_center import (
@@ -28,12 +36,12 @@ _LOGGER = logging.getLogger(__name__)
 
 def _polled_getters(client: Any) -> dict[str, Getter]:
     return {
-        "weather": client.get_weather,
-        "energy": client.get_energy,
-        "flow_monitor": client.get_energy_center_flow_monitor,
-        "consumption": client.get_energy_center_consumption,
-        "production": client.get_energy_center_production,
-        "storage": client.get_energy_center_storage,
+        POLLED_WEATHER: client.get_weather,
+        POLLED_ENERGY: client.get_energy,
+        POLLED_FLOW_MONITOR: client.get_energy_center_flow_monitor,
+        POLLED_CONSUMPTION: client.get_energy_center_consumption,
+        POLLED_PRODUCTION: client.get_energy_center_production,
+        POLLED_STORAGE: client.get_energy_center_storage,
     }
 
 
@@ -67,12 +75,12 @@ async def _try_add_energy_center_sensor(
 
 _ENERGY_CENTER_DATA_SENSORS = (
     (
-        "consumption",
+        POLLED_CONSUMPTION,
         "energy_center_data_consumption",
         "mdi:lightning-bolt",
         ("total", "total_consumption"),
     ),
-    ("production", "energy_center_data_production", "mdi:solar-power", ("total", "all")),
+    (POLLED_PRODUCTION, "energy_center_data_production", "mdi:solar-power", ("total", "all")),
 )
 
 
@@ -80,7 +88,7 @@ def _energy_center_detail_sensors(
     polled: SinumPolledEndpoints, entry_id: str
 ) -> list[SensorEntity]:
     entities: list[SensorEntity] = []
-    if "flow_monitor" in polled.data:
+    if POLLED_FLOW_MONITOR in polled.data:
         entities.append(SinumEnergyCenterFlowSensor(polled, entry_id))
     entities.extend(
         SinumEnergyCenterDataSensor(polled, entry_id, endpoint, tkey, icon, value_path=path)
@@ -91,7 +99,7 @@ def _energy_center_detail_sensors(
 
 
 def _energy_storage_sensors(polled: SinumPolledEndpoints, entry_id: str) -> list[SensorEntity]:
-    if "storage" not in polled.data:
+    if POLLED_STORAGE not in polled.data:
         return []
     entities: list[SensorEntity] = [
         SinumEnergyStorageSensor(polled, entry_id, suffix, tkey, icon, path, dc, sc, unit)
@@ -120,10 +128,10 @@ async def _add_optional_sensors(
 ) -> None:
     polled = await _polled_endpoints(coordinator)
     entities.extend(
-        _described_sensors(polled, "weather", WEATHER_SENSORS, SinumWeatherSensor, entry_id)
+        _described_sensors(polled, POLLED_WEATHER, WEATHER_SENSORS, SinumWeatherSensor, entry_id)
     )
     entities.extend(
-        _described_sensors(polled, "energy", ENERGY_SENSORS, SinumEnergySensor, entry_id)
+        _described_sensors(polled, POLLED_ENERGY, ENERGY_SENSORS, SinumEnergySensor, entry_id)
     )
     await _try_add_energy_center_sensor(coordinator, entities, entry_id)
     entities.extend(_energy_center_detail_sensors(polled, entry_id))

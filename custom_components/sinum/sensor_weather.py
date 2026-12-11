@@ -14,7 +14,7 @@ from homeassistant.const import (
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from ._polled_endpoints import SinumPolledEndpoints, SinumPolledSensor
-from .const import DOMAIN, MANUFACTURER
+from .const import DOMAIN, MANUFACTURER, POLLED_WEATHER
 from .sensor_bus_descriptions import _SENTINEL_INT16, SinumSensorDescription
 
 # ── Weather sensors ────────────────────────────────────────────────────────────
@@ -114,7 +114,7 @@ class SinumWeatherSensor(SinumPolledSensor):
     def __init__(
         self, polled: SinumPolledEndpoints, description: SinumSensorDescription, entry_id: str
     ) -> None:
-        super().__init__(polled, "weather")
+        super().__init__(polled, POLLED_WEATHER)
         self.entity_description = description
         self._attr_unique_id = f"{entry_id}_weather_{description.key}"
         self._attr_device_info = DeviceInfo(
