@@ -140,7 +140,7 @@ Najpierw utwórz pustą scenę w Sinum (typ: Automatyzacja lub Scena) i zanotuj 
 ```yaml
 service: sinum.upload_mqtt_bridge
 data:
-  mqtt_scene_id: 1    # ID sceny do nadpisania skryptem mostu
+  scene_id: 1         # ID sceny do nadpisania skryptem mostu
   mqtt_client_id: 1   # ID klienta MQTT z Kroku 1
 ```
 
@@ -150,7 +150,7 @@ Parametry opcjonalne:
 service: sinum.upload_mqtt_bridge
 data:
   entry_id: "01KV874N4F3B2W3ZPEXYFC3RVA"   # wymagane tylko przy wielu centralach Sinum
-  mqtt_scene_id: 1
+  scene_id: 1
   mqtt_client_id: 1
   dry_run: true    # zapisz skrypt Lua do logu bez wgrywania (podgląd)
 ```

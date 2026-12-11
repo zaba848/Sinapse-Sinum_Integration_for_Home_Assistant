@@ -140,7 +140,7 @@ First, create an empty scene in Sinum (type: Automation or Scene) and note its I
 ```yaml
 service: sinum.upload_mqtt_bridge
 data:
-  mqtt_scene_id: 1    # ID of the scene to overwrite with the bridge script
+  scene_id: 1         # ID of the scene to overwrite with the bridge script
   mqtt_client_id: 1   # MQTT client ID from Step 1
 ```
 
@@ -150,7 +150,7 @@ Optional parameters:
 service: sinum.upload_mqtt_bridge
 data:
   entry_id: "01KV874N4F3B2W3ZPEXYFC3RVA"   # required only with multiple Sinum hubs
-  mqtt_scene_id: 1
+  scene_id: 1
   mqtt_client_id: 1
   dry_run: true    # log the Lua script without uploading (for preview)
 ```

@@ -18,6 +18,7 @@ import voluptuous_serialize
 from homeassistant.helpers import config_validation as cv
 
 from custom_components.sinum.const import (
+    AUTH_MODE_PASSWORD,
     AUTH_MODE_TOKEN,
     CONF_API_TOKEN,
     CONF_AUTH_MODE,
@@ -212,6 +213,44 @@ class TestReconfigureInputErrors:
         assert result["step_id"] == "reconfigure"
         assert result["errors"] == {CONF_WS_PATH: "invalid_ws_path"}
         serialize(result)
+
+
+TRANSLATION_FILES = ["strings.json", "translations/en.json", "translations/pl.json"]
+
+
+def _labels(name: str, step: str) -> set[str]:
+    texts = json.loads((COMPONENT / name).read_text(encoding="utf-8"))
+    return set(texts["config"]["step"][step].get("data", {}))
+
+
+class TestFormLabels:
+    """A field without a label shows its raw key (``ws_path``) in the dialog."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("name", TRANSLATION_FILES)
+    async def test_every_reconfigure_field_has_a_label(self, hass, name):
+        fields = serialize(await _reconfigure_flow(hass).async_step_reconfigure(None))
+
+        assert set(fields) - _labels(name, "reconfigure") == set()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("name", TRANSLATION_FILES)
+    @pytest.mark.parametrize("auth_mode", [AUTH_MODE_TOKEN, AUTH_MODE_PASSWORD])
+    async def test_every_reauth_field_has_a_label(
+        self, hass, mock_aiohttp_session, name, auth_mode
+    ):
+        from custom_components.sinum.config_flow import SinumConfigFlow
+
+        flow = SinumConfigFlow()
+        flow.hass = hass
+        flow.context = {}
+        entry = MagicMock()
+        entry.data = {"host": "192.168.1.100", CONF_AUTH_MODE: auth_mode}
+        flow._get_reauth_entry = MagicMock(return_value=entry)
+
+        fields = serialize(await flow.async_step_reauth({}))
+
+        assert set(fields) - _labels(name, "reauth_confirm") == set()
 
 
 class TestErrorTranslations:
