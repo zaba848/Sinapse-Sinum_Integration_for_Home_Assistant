@@ -8,7 +8,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.sinum.binary_sensor import SBUS_BINARY_SENSOR_TYPES, SinumBinarySensor
+from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+from custom_components.sinum.binary_sensor_bus_descriptions import SBUS_BINARY_SENSOR_TYPES
 from custom_components.sinum.cover import SinumWtpBlindCover
 from custom_components.sinum.light import SinumBusDimmerLight, SinumBusRgbLight
 from custom_components.sinum.sensor import SBUS_SENSORS, SinumSensor

@@ -37,7 +37,10 @@ custom_components/sinum/
   ├── sensor_bus_descriptions.py  Dane SensorDescription + krotki WTP/SBUS/LoRa
   ├── sensor_virtual.py        Wirtualne, pogodowe, Energy Center, czujniki diagnostyczne centrali
   ├── sensor_schedule.py       Czujniki harmonogramów termicznych
-  ├── binary_sensor.py         Zalanie, ruch, otwarcie, stan zaworu, łączność
+  ├── binary_sensor.py         Punkt wejścia platformy czujników binarnych
+  ├── binary_sensor_bus.py     Czujniki binarne WTP / SBUS / LoRa / modułu urządzeń własnych
+  ├── binary_sensor_bus_descriptions.py  Ich opisy: zalanie, ruch, otwarcie, stan zaworu
+  ├── binary_sensor_parent.py  Łączność i problemy urządzeń nadrzędnych
   ├── switch.py                Przekaźniki, elektrozaczep, valve_pump, common_valve
   ├── cover.py                 Sterowniki rolet, bramy
   ├── light.py                 Ściemniacze, RGB (wirtualne + WTP + SBUS)

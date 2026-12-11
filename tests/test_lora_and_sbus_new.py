@@ -156,10 +156,8 @@ class TestLoraSensors:
 
 class TestLoraBinarySensors:
     def test_opening_sensor_is_on_when_open(self):
-        from custom_components.sinum.binary_sensor import (
-            LORA_BINARY_SENSOR_TYPES,
-            SinumBinarySensor,
-        )
+        from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+        from custom_components.sinum.binary_sensor_bus_descriptions import LORA_BINARY_SENSOR_TYPES
 
         device = dict(FIXTURES["lora_opening_sensor"])
         device["_device_name"] = "LoRa Door"
@@ -169,10 +167,8 @@ class TestLoraBinarySensors:
         assert entity.is_on is True
 
     def test_opening_sensor_is_off_when_closed(self):
-        from custom_components.sinum.binary_sensor import (
-            LORA_BINARY_SENSOR_TYPES,
-            SinumBinarySensor,
-        )
+        from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+        from custom_components.sinum.binary_sensor_bus_descriptions import LORA_BINARY_SENSOR_TYPES
 
         device = {
             "id": 72,
@@ -206,10 +202,8 @@ class TestLoraBinarySensors:
         assert added[0]._source == "lora"
 
     def test_lora_binary_sensor_unique_id(self):
-        from custom_components.sinum.binary_sensor import (
-            LORA_BINARY_SENSOR_TYPES,
-            SinumBinarySensor,
-        )
+        from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
+        from custom_components.sinum.binary_sensor_bus_descriptions import LORA_BINARY_SENSOR_TYPES
 
         device = dict(FIXTURES["lora_opening_sensor"])
         device["_device_name"] = "LoRa Door"

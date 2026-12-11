@@ -13,7 +13,7 @@ from homeassistant.components.climate import ClimateEntityFeature, HVACMode
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.sinum import binary_sensor, climate, event, number, sensor, switch
-from custom_components.sinum.binary_sensor import SinumBinarySensor
+from custom_components.sinum.binary_sensor_bus import SinumBinarySensor
 from custom_components.sinum.climate_air_conditioner import SinumAirConditionerClimate
 from custom_components.sinum.event import SinumButtonEvent
 from custom_components.sinum.number_bus import SinumRadiatorOpeningNumber
