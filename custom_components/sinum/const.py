@@ -226,3 +226,8 @@ BRIDGE_COMMAND_NOTIFY = "notify"
 BRIDGE_COMMAND_CALL = "call"
 BRIDGE_EXTENSION_NAME = "ha_functions"
 BRIDGE_EVENT_TYPE = "hub_event"
+
+# ── Units ──────────────────────────────────────────────────────────────────────
+# Home Assistant 2026.10 deprecates CONCENTRATION_PARTS_PER_MILLION (removed in 2027.8) for
+# UnitOfRatio.PARTS_PER_MILLION, which 2024.12, the declared minimum, does not have. Both are "ppm".
+UNIT_PARTS_PER_MILLION = "ppm"

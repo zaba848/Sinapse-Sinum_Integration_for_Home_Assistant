@@ -23,8 +23,8 @@
 
 | Requirement | Minimum |
 |---|---|
-| Home Assistant | 2024.1 |
-| Python | 3.12 (bundled with HA) |
+| Home Assistant | 2024.12 |
+| Python | 3.12 or newer (bundled with HA) |
 | Sinum hub firmware | Any (WebSocket requires hub support for `/api/v1/ws`) |
 | Network | Hub reachable from HA on the local network |
 | HACS | 1.x (optional, for HACS install method) |

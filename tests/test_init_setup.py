@@ -1450,26 +1450,30 @@ class TestStaleDeviceRegistryCleanup:
         mock_device = MagicMock()
         mock_device.id = "dev-uuid-123"
         mock_device.name = "Old Relay"
+        mock_device.identifiers = {("sinum", "e1_wtp_10")}
 
         mock_reg = MagicMock()
-        mock_reg.async_get_device.return_value = mock_device
 
         hass = MagicMock()
         with patch("custom_components.sinum.lifecycle.dr") as mock_dr:
             mock_dr.async_get.return_value = mock_reg
+            mock_dr.async_entries_for_config_entry.return_value = [mock_device]
             _remove_stale_devices(hass, "e1", {("sinum", "e1_wtp_10")})
 
+        mock_dr.async_entries_for_config_entry.assert_called_once_with(mock_reg, "e1")
         mock_reg.async_remove_device.assert_called_once_with("dev-uuid-123")
 
     def test_remove_stale_devices_noop_when_device_not_found(self):
         from custom_components.sinum.lifecycle import _remove_stale_devices
 
+        other_device = MagicMock()
+        other_device.identifiers = {("sinum", "e1_wtp_11")}
         mock_reg = MagicMock()
-        mock_reg.async_get_device.return_value = None
 
         hass = MagicMock()
         with patch("custom_components.sinum.lifecycle.dr") as mock_dr:
             mock_dr.async_get.return_value = mock_reg
+            mock_dr.async_entries_for_config_entry.return_value = [other_device]
             _remove_stale_devices(hass, "e1", {("sinum", "e1_wtp_10")})
 
         mock_reg.async_remove_device.assert_not_called()

@@ -23,8 +23,8 @@
 
 | Wymaganie | Minimum |
 |---|---|
-| Home Assistant | 2024.1 |
-| Python | 3.12 (dołączony do HA) |
+| Home Assistant | 2024.12 |
+| Python | 3.12 lub nowszy (dołączony do HA) |
 | Firmware centrali Sinum | dowolny (WebSocket wymaga obsługi `/api/v1/ws`) |
 | Sieć | centrala dostępna z HA w sieci lokalnej |
 | HACS | 1.x (opcjonalnie, przy instalacji przez HACS) |

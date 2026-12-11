@@ -60,7 +60,10 @@ def _register_parent_from_an_earlier_run(hass, entry, parent: dict) -> None:
 
 
 def _has_device(hass, parent: dict) -> bool:
-    return dr.async_get(hass).async_get_device(identifiers={(DOMAIN, _key(parent))}) is not None
+    # Through the entry: newer Home Assistant deprecates async_get_device and `devices` as a mapping,
+    # and fails the test that uses them.
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), ENTRY_ID)
+    return any((DOMAIN, _key(parent)) in device.identifiers for device in devices)
 
 
 def _entity_uids(hass, parent: dict) -> set[str]:

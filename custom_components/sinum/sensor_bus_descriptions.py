@@ -15,7 +15,6 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
-    CONCENTRATION_PARTS_PER_MILLION,
     LIGHT_LUX,
     PERCENTAGE,
     EntityCategory,
@@ -26,6 +25,8 @@ from homeassistant.const import (
     UnitOfPressure,
     UnitOfTemperature,
 )
+
+from .const import UNIT_PARTS_PER_MILLION
 
 # Sinum hub encodes "no value / sensor error" as signed 16-bit minimum (-32768).
 # Multiply by 0.1 scale → -3276.8°C. Treat this as unavailable.
@@ -139,7 +140,7 @@ WTP_SENSORS: tuple[SinumSensorDescription, ...] = _with_source("wtp") + (
         source="wtp",
         device_class=SensorDeviceClass.CO2,
         state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+        native_unit_of_measurement=UNIT_PARTS_PER_MILLION,
         suggested_display_precision=0,
     ),
     SinumSensorDescription(
