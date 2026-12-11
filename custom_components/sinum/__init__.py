@@ -230,12 +230,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: SinumConfigEntry) -> boo
 
     entry.async_on_unload(coordinator.async_add_listener(_handle_stale_cleanup))
 
+    missing_parents: set[str] = set()
+
     @callback
     def _handle_gone_parents() -> None:
+        nonlocal missing_parents
         # An empty list is more likely a hub glitch than a hub without parent devices.
         if coordinator.parent_devices_fresh and coordinator.parent_devices:
             coordinator.parent_devices_fresh = False
-            _remove_gone_parents(hass, entry.entry_id, coordinator.parent_devices)
+            missing_parents = _remove_gone_parents(
+                hass, entry.entry_id, coordinator.parent_devices, missing_parents
+            )
 
     entry.async_on_unload(coordinator.async_add_listener(_handle_gone_parents))
 

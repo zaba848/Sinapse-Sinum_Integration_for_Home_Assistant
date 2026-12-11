@@ -145,26 +145,51 @@ def _parent_identifiers_of(device: dr.DeviceEntry, prefix: str) -> set[str]:
     }
 
 
-def _remove_device_and_entities(hass: HomeAssistant, device: dr.DeviceEntry) -> None:
+def _release_entity(
+    ent_reg: er.EntityRegistry, entry_id: str, entity_entry: er.RegistryEntry
+) -> None:
+    # A helper the user linked to the device belongs to another config entry: it stays, only
+    # unlinked, as Home Assistant 2025+ does by itself (2024.12 would delete it with the device).
+    if entity_entry.config_entry_id != entry_id:
+        ent_reg.async_update_entity(entity_entry.entity_id, device_id=None)
+        return
+    _LOGGER.info("Sinum: removing entity %s of a removed parent device", entity_entry.entity_id)
+    ent_reg.async_remove(entity_entry.entity_id)
+
+
+def _remove_device_and_entities(hass: HomeAssistant, entry_id: str, device: dr.DeviceEntry) -> None:
     ent_reg = er.async_get(hass)
     for entity_entry in er.async_entries_for_device(
         ent_reg, device.id, include_disabled_entities=True
     ):
-        _LOGGER.info("Sinum: removing entity %s of a removed parent device", entity_entry.entity_id)
-        ent_reg.async_remove(entity_entry.entity_id)
+        _release_entity(ent_reg, entry_id, entity_entry)
     _LOGGER.info(
         "Sinum: removing parent device %s, the hub no longer lists it", device.name or device.id
     )
     dr.async_get(hass).async_remove_device(device.id)
 
 
-def remove_gone_parents(hass: HomeAssistant, entry_id: str, parents: list[dict[str, Any]]) -> None:
-    """Remove this entry's parent devices, with their entities, that ``parents`` no longer lists."""
+def remove_gone_parents(
+    hass: HomeAssistant,
+    entry_id: str,
+    parents: list[dict[str, Any]],
+    missing_before: set[str],
+) -> set[str]:
+    """Remove this entry's parent devices that neither this nor the previous read listed.
+
+    One short answer is not enough (parent entities are built only at setup, so a parent removed
+    by mistake would stay gone until a reload). Returns the identifiers this read did not list,
+    to pass in as ``missing_before`` next time.
+    """
     listed = {_parent_identifier(entry_id, parent) for parent in parents}
     prefix = f"{entry_id}_parent_"
+    missing: set[str] = set()
     for device in dr.async_entries_for_config_entry(dr.async_get(hass), entry_id):
-        if _parent_identifiers_of(device, prefix) - listed:
-            _remove_device_and_entities(hass, device)
+        gone = _parent_identifiers_of(device, prefix) - listed
+        missing |= gone
+        if gone & missing_before:
+            _remove_device_and_entities(hass, entry_id, device)
+    return missing
 
 
 async def cleanup_stale_entities(

@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.sinum.api import SinumConnectionError
 from custom_components.sinum.const import DOMAIN
@@ -89,6 +90,7 @@ async def test_a_parent_removed_before_the_start_leaves_the_registries(
 
     await _setup(hass, entry, mock_client)
     await _refresh(hass, entry)
+    await _refresh(hass, entry)
 
     assert not _has_device(hass, SBUS_109)
     assert _entity_uids(hass, SBUS_109) == set()
@@ -107,10 +109,59 @@ async def test_a_parent_removed_while_running_leaves_the_registries(
 
     mock_client.get_parent_devices.return_value = [dict(WTP_1)]
     await _refresh(hass, entry)
+    await _refresh(hass, entry)
 
     assert not _has_device(hass, SBUS_109)
     assert _entity_uids(hass, SBUS_109) == set()
     assert _has_device(hass, WTP_1)
+
+
+async def test_one_short_parent_list_removes_nothing(hass, enable_custom_integrations, mock_client):
+    # A hub can answer once without some parents (a bus service restarting); parent entities are
+    # built only at setup, so removing them on one short answer would lose them until a reload.
+    entry = _build_entry(entry_id=ENTRY_ID)
+    mock_client.get_parent_devices.return_value = [dict(WTP_1), dict(SBUS_109)]
+    await _setup(hass, entry, mock_client)
+
+    mock_client.get_parent_devices.return_value = [dict(WTP_1)]
+    await _refresh(hass, entry)
+    mock_client.get_parent_devices.return_value = [dict(WTP_1), dict(SBUS_109)]
+    await _refresh(hass, entry)
+    mock_client.get_parent_devices.return_value = [dict(WTP_1)]
+    await _refresh(hass, entry)
+
+    assert _has_device(hass, SBUS_109)
+    assert len(_entity_uids(hass, SBUS_109)) == 3
+
+
+async def test_another_integrations_entity_on_a_removed_parent_is_kept(
+    hass, enable_custom_integrations, mock_client
+):
+    # A helper the user linked to the parent device belongs to another config entry: it stays,
+    # only unlinked from the device, on every supported Home Assistant version.
+    entry = _build_entry(entry_id=ENTRY_ID)
+    mock_client.get_parent_devices.return_value = [dict(WTP_1), dict(SBUS_109)]
+    await _setup(hass, entry, mock_client)
+    helper_entry = MockConfigEntry(domain="template", entry_id="helper_entry")
+    helper_entry.add_to_hass(hass)
+    parent = next(
+        device
+        for device in dr.async_entries_for_config_entry(dr.async_get(hass), ENTRY_ID)
+        if (DOMAIN, _key(SBUS_109)) in device.identifiers
+    )
+    ent_reg = er.async_get(hass)
+    helper = ent_reg.async_get_or_create(
+        "sensor", "template", "helper_on_parent", config_entry=helper_entry, device_id=parent.id
+    )
+
+    mock_client.get_parent_devices.return_value = [dict(WTP_1)]
+    await _refresh(hass, entry)
+    await _refresh(hass, entry)
+
+    assert not _has_device(hass, SBUS_109)
+    kept = ent_reg.async_get(helper.entity_id)
+    assert kept is not None
+    assert kept.device_id is None
 
 
 async def test_an_unreadable_parent_list_removes_nothing(
@@ -154,6 +205,7 @@ async def test_bus_devices_are_not_touched_by_the_parent_cleanup(
     }
 
     mock_client.get_parent_devices.return_value = [dict(WTP_1)]
+    await _refresh(hass, entry)
     await _refresh(hass, entry)
 
     devices_after = {
