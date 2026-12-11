@@ -10,8 +10,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import bus_label, bus_patch_method, bus_store
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 
 
 def _relay_device(coordinator: SinumCoordinator, bus: str, device_id: int) -> dict[str, Any]:

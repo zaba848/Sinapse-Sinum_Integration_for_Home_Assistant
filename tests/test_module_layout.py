@@ -53,6 +53,11 @@ MOVES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("sensor_weather", "sensor_virtual", ("WEATHER_SENSORS", "SinumWeatherSensor")),
     ("sensor_energy_center", "sensor_virtual", ("ENERGY_SENSORS", "SinumEnergySensor")),
     ("sensor_automation", "sensor_virtual", ("SinumAutomationStatusSensor",)),
+    (
+        "_entity_helpers",
+        "coordinator",
+        ("SinumDeviceAvailableMixin", "_effective_hub_name", "hub_prefixed_name", "via_device_for"),
+    ),
 )
 
 # A platform module keeps only what Home Assistant loads from it.

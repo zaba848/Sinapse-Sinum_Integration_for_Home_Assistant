@@ -14,9 +14,10 @@ from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import SinumDeviceAvailableMixin
 from ._ocpp_helpers import car_chargers, charge_point, ocpp_command_method, ocpp_device_info
 from .const import OCPP_STATUS_CHARGING
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 
 class _OcppSwitch(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordinator], SwitchEntity):

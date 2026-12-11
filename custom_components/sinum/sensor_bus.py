@@ -17,8 +17,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import CDM_BUS, bus_label, bus_store
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 from .sensor_bus_descriptions import (  # noqa: F401  (re-export for callers)
     _SENTINEL_INT16,
     LORA_SENSORS,

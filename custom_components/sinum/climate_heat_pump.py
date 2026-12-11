@@ -16,8 +16,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._climate_helpers import _HVAC_TO_MODE, _MODE_TO_HVAC
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .const import DOMAIN, MANUFACTURER, TEMP_MAX, TEMP_MIN
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 # Work modes that own a writable target temperature (the fireplace mode has none).
 _TARGET_KEY_MODES = frozenset({"heating", "cooling", "automatic"})

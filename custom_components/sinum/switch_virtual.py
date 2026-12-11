@@ -10,8 +10,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import virtual_command_method
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 
 def _dhw_plain_attrs(dhw: dict[str, Any]) -> dict[str, Any]:

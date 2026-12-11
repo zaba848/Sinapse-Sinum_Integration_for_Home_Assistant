@@ -26,6 +26,7 @@ from ._climate_helpers import (
     _state_action_from_text,
     _target_temperature_mode_value,
 )
+from ._entity_helpers import via_device_for
 from .climate_fan_coil import SinumFanCoilClimate  # noqa: F401
 from .const import (
     DOMAIN,
@@ -35,7 +36,7 @@ from .const import (
     WTYPE_FAN_COIL_V2,
     WTYPE_TEMPERATURE_REGULATOR,
 )
-from .coordinator import SinumCoordinator, via_device_for
+from .coordinator import SinumCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 

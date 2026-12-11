@@ -12,13 +12,14 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import SinumConfigEntry
 from ._bus_registry import bus_patch_method
 from ._bus_registry import bus_store as _shared_bus_store
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .climate_fan_coil import _fan_coil_device_info, _gear_payload
 from .const import (
     STYPE_FAN_COIL,
     WTYPE_FAN_COIL,
     WTYPE_FAN_COIL_V2,
 )
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 PARALLEL_UPDATES = 0
 

@@ -22,9 +22,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import bus_patch_method
 from ._bus_registry import bus_store as _shared_bus_store
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from ._light_helpers import _label, _labels
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 
 BACKLIGHT_BUSES = ("wtp", "sbus")
 BACKLIGHT_MODES = ["auto", "fixed", "off"]

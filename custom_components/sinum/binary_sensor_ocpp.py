@@ -13,13 +13,14 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import SinumDeviceAvailableMixin
 from ._ocpp_helpers import car_chargers, ocpp_device_info
 from .const import (
     OCPP_STATUS_CHARGING,
     OCPP_STATUS_FAULTED,
     OCPP_VEHICLE_CONNECTED_STATUSES,
 )
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)

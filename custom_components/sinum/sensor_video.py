@@ -15,8 +15,9 @@ from homeassistant.components.sensor import (
 from homeassistant.const import LIGHT_LUX
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import SinumDeviceAvailableMixin
 from ._video_helpers import VTYPE_INTERCOM_LIGHT, VTYPE_NVR_CAMERA, video_device_info
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 # Nvr.DetectionEventType
 NVR_DETECTION_EVENTS = [

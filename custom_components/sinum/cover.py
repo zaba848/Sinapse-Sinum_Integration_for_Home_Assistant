@@ -22,13 +22,14 @@ from ._cover_helpers import (
     _restore_cover_from_last_state,
     _virtual_device_info,
 )
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .const import (
     STYPE_BLIND_CONTROLLER,
     VTYPE_BLIND,
     VTYPE_GATE,
     WTYPE_BLIND_CONTROLLER,
 )
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 from .cover_cdm import SinumCdmBlindCover
 from .cover_gate import SinumGateCover  # noqa: F401
 from .cover_sbus import SinumSbusBlindCover

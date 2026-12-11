@@ -9,9 +9,10 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import hub_prefixed_name
 from ._parent_helpers import find_parent
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, hub_prefixed_name
+from .coordinator import SinumCoordinator
 
 
 class SinumParentOnlineSensor(CoordinatorEntity[SinumCoordinator], BinarySensorEntity):

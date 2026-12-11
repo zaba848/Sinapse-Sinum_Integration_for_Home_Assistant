@@ -28,9 +28,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._entity_helpers import hub_prefixed_name
 from ._video_helpers import INTERCOM_PART_TYPES
 from .const import DOMAIN
-from .coordinator import SinumCoordinator, hub_prefixed_name
+from .coordinator import SinumCoordinator
 
 if TYPE_CHECKING:
     from homeassistant.components.camera.webrtc import WebRTCSendMessage

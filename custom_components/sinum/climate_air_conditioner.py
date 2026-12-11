@@ -17,8 +17,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import CDM_BUS, bus_label
 from ._climate_bus_mixin import _BusClimateMixin
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from .const import DOMAIN, MANUFACTURER, WTYPE_AIR_CONDITIONER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 
 _MODE_TO_HVAC: dict[str, HVACMode] = {
     "automatic": HVACMode.HEAT_COOL,

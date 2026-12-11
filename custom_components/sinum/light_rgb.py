@@ -10,6 +10,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import bus_command_method, bus_label
 from ._bus_registry import bus_store as _shared_bus_store
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from ._light_commands import (
     RgbCommand,
     active_animation_label,
@@ -26,7 +27,7 @@ from ._light_helpers import (
     _supports_color_temperature,
 )
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 from .light_button import SinumButtonLight  # noqa: F401
 
 

@@ -9,10 +9,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from custom_components.sinum._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from custom_components.sinum.api import SinumConnectionError
 from custom_components.sinum.coordinator import (
     SinumCoordinator,
-    SinumDeviceAvailableMixin,
     _collect_device_ids,
     _device_class,
     _device_id_as_int,
@@ -24,7 +24,6 @@ from custom_components.sinum.coordinator import (
     _room_name_for_device,
     _source_from_label,
     _unique_ids,
-    via_device_for,
 )
 
 FIXTURES = json.loads((Path(__file__).parent / "fixtures" / "sinum_devices.json").read_text())
@@ -498,7 +497,7 @@ class TestDeviceInfoMixinWithHubPrefix:
         """
         from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-        from custom_components.sinum.coordinator import SinumDeviceAvailableMixin
+        from custom_components.sinum._entity_helpers import SinumDeviceAvailableMixin
 
         coordinator = MagicMock()
         coordinator.hub_name = hub_name
@@ -589,25 +588,25 @@ class TestEffectiveHubName:
         return coord
 
     def test_returns_none_when_hub_name_empty(self):
-        from custom_components.sinum.coordinator import _effective_hub_name
+        from custom_components.sinum._entity_helpers import _effective_hub_name
 
         coord = self._make_coordinator("", 2)
         assert _effective_hub_name(coord) is None
 
     def test_returns_none_when_single_hub(self):
-        from custom_components.sinum.coordinator import _effective_hub_name
+        from custom_components.sinum._entity_helpers import _effective_hub_name
 
         coord = self._make_coordinator("tablica-wtp", 1)
         assert _effective_hub_name(coord) is None
 
     def test_returns_hub_name_when_multi_hub(self):
-        from custom_components.sinum.coordinator import _effective_hub_name
+        from custom_components.sinum._entity_helpers import _effective_hub_name
 
         coord = self._make_coordinator("tablica-wtp", 2)
         assert _effective_hub_name(coord) == "tablica-wtp"
 
     def test_disabled_entries_not_counted(self):
-        from custom_components.sinum.coordinator import _effective_hub_name
+        from custom_components.sinum._entity_helpers import _effective_hub_name
 
         coord = MagicMock()
         coord.hub_name = "tablica-wtp"
@@ -617,13 +616,13 @@ class TestEffectiveHubName:
         assert _effective_hub_name(coord) is None
 
     def test_hub_prefixed_name_multi_hub(self):
-        from custom_components.sinum.coordinator import hub_prefixed_name
+        from custom_components.sinum._entity_helpers import hub_prefixed_name
 
         coord = self._make_coordinator("tablica-wtp", 2)
         assert hub_prefixed_name(coord, "Energy Meter 1") == "tablica-wtp: Energy Meter 1"
 
     def test_hub_prefixed_name_single_hub(self):
-        from custom_components.sinum.coordinator import hub_prefixed_name
+        from custom_components.sinum._entity_helpers import hub_prefixed_name
 
         coord = self._make_coordinator("tablica-wtp", 1)
         assert hub_prefixed_name(coord, "Energy Meter 1") == "Energy Meter 1"

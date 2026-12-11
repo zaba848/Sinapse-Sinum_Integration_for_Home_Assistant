@@ -7,8 +7,9 @@ from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from ._entity_helpers import via_device_for
 from .const import DOMAIN, MANUFACTURER, OCPP_PARENT_CLASS, OTYPE_CAR_CHARGER
-from .coordinator import SinumCoordinator, via_device_for
+from .coordinator import SinumCoordinator
 
 
 def ocpp_device_info(coordinator: SinumCoordinator, device_id: int, entry_id: str) -> DeviceInfo:
