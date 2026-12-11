@@ -105,7 +105,10 @@ a `details` key plus `payload`, and only that field is patched into the store be
 legacy MQTT bridge (`mqtt.py`, fed by `lua_scripts/mqtt_bridge.lua`, rendered by `lua_mqtt_bridge.py` and
 installed with the `upload_mqtt_bridge` service). Bridge lifecycle is in `lifecycle.py`. Push paths publish with
 `async_set_pushed_data`, never `async_set_updated_data`: Home Assistant's method re-arms the poll timer, so a
-hub that sends events more often than the scan interval would never get its REST refresh.
+hub that sends events more often than the scan interval would never get its REST refresh. A refresh swaps in the
+stores it read, which can be older than a frame handled meanwhile, so a push path also reports what it patched with
+`coordinator.note_push(bus, id, fields)` and the refresh applies it again after the swap; a new push source that
+skips it gets reverted by the next poll.
 
 **The Home Assistant bridge** (`bridge.py`, `_bridge_model.py`, `_bridge_commands.py`, `_websocket_bridge.py`,
 `sensor_bridge.py`, `event_bridge.py`, `services_bridge.py`) is a custom device the integration creates on the hub,

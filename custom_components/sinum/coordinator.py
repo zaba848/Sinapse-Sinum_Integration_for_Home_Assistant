@@ -13,7 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from ._bridge_model import find_bridge, set_element_value
-from ._bus_registry import BUS_REGISTRY, ROOM_CLASSIFIED_BUSES
+from ._bus_registry import BUS_REGISTRY, ROOM_CLASSIFIED_BUSES, bus_store
 from ._coordinator_helpers import (
     _apply_optional_stores,
     _build_parent_maps,
@@ -32,6 +32,17 @@ from .api import SinumAuthError, SinumClient, SinumConnectionError, SinumNotSupp
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
+# A change pushed while a refresh runs: bus name, device id, the fields it set.
+_Push = tuple[str, int, dict[str, Any]]
+
+
+def _replay_pushes(coordinator: Any, pushes: list[_Push]) -> None:
+    """Apply pushed changes again to the stores a refresh has just replaced."""
+    for bus, device_id, fields in pushes:
+        device = (bus_store(coordinator, bus) or {}).get(device_id)
+        if device is not None:
+            device.update(fields)
 
 
 def _call_bridge_listener(listener: Callable[[str, str], None], name: str, value: str) -> None:
@@ -124,6 +135,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.bridge_device_id: int | None = None  # set by bridge.ensure_bridge
         self.bridge_enabled = False  # the user wants the bridge; ensure_bridge sets it
         self._bridge_listeners: list[Callable[[str, str], None]] = []
+        self._push_logs: list[list[_Push]] = []  # one per refresh in flight, see note_push
         self.removed_ids: dict[str, frozenset[int]] = {}
         # True after a refresh found removed devices; the stale cleanup consumes it.
         self.removed_ids_fresh = False
@@ -168,6 +180,16 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.data = data
         self.last_update_success = True
         self.async_update_listeners()
+
+    @callback
+    def note_push(self, bus: str, device_id: int, fields: dict[str, Any]) -> None:
+        """Remember a pushed change for every refresh in flight.
+
+        A refresh replaces the stores with what it read, which can be older than a frame handled
+        while it waited for its other requests; it applies these changes again after the swap.
+        """
+        for pushes in self._push_logs:
+            pushes.append((bus, device_id, dict(fields)))
 
     def add_bridge_listener(self, listener: Callable[[str, str], None]) -> Callable[[], None]:
         """Call ``listener(element, value)`` for every change of a bridge element; returns the remover."""
@@ -284,6 +306,14 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(f"Cannot reach Sinum hub: {err}") from err
 
     async def _fetch_all(self) -> dict[str, Any]:
+        pushes: list[_Push] = []
+        self._push_logs.append(pushes)
+        try:
+            return await self._fetch_and_apply(pushes)
+        finally:
+            self._push_logs.remove(pushes)
+
+    async def _fetch_and_apply(self, pushes: list[_Push]) -> dict[str, Any]:
         await self._probe_hub()
         prev_by_bus = self._removal_snapshots()
         # Metadata (rooms, scenes, ...) and device-bulk-list HTTP calls are
@@ -299,6 +329,7 @@ class SinumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         bus_ids = self._room_classified_bus_ids(rooms)
         stores = await self._finish_device_stores(bulk, rooms, bus_ids)
         self._apply_device_store_results(stores, prev_by_bus)
+        _replay_pushes(self, pushes)
         self._resync_bridge_id()
         self._inject_parent_models_for_buses(stores.wtp, stores.sbus, stores.lora)
         return self._coordinator_data_payload(stores)

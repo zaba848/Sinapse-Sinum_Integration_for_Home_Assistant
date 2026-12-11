@@ -220,10 +220,12 @@ class SinumWebSocketBridge(_WebSocketVideoMixin, _WebSocketBridgeMixin):
 
     def _apply_payload(self, payload: dict[str, Any], details: Any) -> bool:
         device_id = _as_int(payload.get("id"))
-        store = self._store_for_class(payload.get("class") or payload.get("source"))
+        bus = _device_class(payload.get("class") or payload.get("source"))
+        store = bus_store(self._coordinator, bus)
         if device_id is None or store is None:
             return False
-        _patch_device(store, device_id, details, payload)
+        fields = _patch_device(store, device_id, details, payload)
+        self._coordinator.note_push(bus, device_id, fields)
         self._fire_state_event(device_id, payload, details)
         return True
 
@@ -233,9 +235,6 @@ class SinumWebSocketBridge(_WebSocketVideoMixin, _WebSocketBridgeMixin):
             "sinum_device_state_changed",
             {"id": device_id, "class": device_class, "details": details, "payload": payload},
         )
-
-    def _store_for_class(self, cls: Any) -> dict[int, dict[str, Any]] | None:
-        return bus_store(self._coordinator, _device_class(cls))
 
     def _publish_coordinator_data(self) -> None:
         data = self._coordinator.data if isinstance(self._coordinator.data, dict) else {}

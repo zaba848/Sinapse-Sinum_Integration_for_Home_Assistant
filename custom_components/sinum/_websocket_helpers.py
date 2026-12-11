@@ -26,13 +26,20 @@ def _patch_device(
     device_id: int,
     details: Any,
     payload: dict[str, Any],
-) -> None:
+) -> dict[str, Any]:
+    """Patch the pushed fields into the store and return them."""
+    fields = _pushed_fields(details, payload)
     current = store.get(device_id, {"id": device_id})
-    if isinstance(details, str) and details and details in payload:
-        current[details] = payload[details]
-    else:
-        current.update(payload)
+    current.update(fields)
     store[device_id] = current
+    return fields
+
+
+def _pushed_fields(details: Any, payload: dict[str, Any]) -> dict[str, Any]:
+    """The one field a frame names in ``details``, or the whole payload when it names none."""
+    if isinstance(details, str) and details and details in payload:
+        return {details: payload[details]}
+    return payload
 
 
 def _normalize_ws_path(path: str | None) -> str:

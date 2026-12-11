@@ -127,6 +127,7 @@ class SinumMqttBridge:
             _LOGGER.debug("Ignoring MQTT state for unsupported source %s: %s", source, payload)
             return
 
+        self._coordinator.note_push(source, device_id, payload)
         self._apply_state_update(store, device_id, payload)
 
         # Push entity refresh without a full coordinator poll
