@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -17,12 +16,10 @@ from homeassistant.const import (
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api import SinumConnectionError, SinumNotSupportedError
+from ._polled_endpoints import SinumPolledEndpoints, SinumPolledSensor
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import SinumCoordinator, hub_prefixed_name
 from .sensor_bus import _SENTINEL_INT16, SinumSensorDescription
-
-_LOGGER = logging.getLogger(__name__)
 
 # ── Virtual thermostat sensors ─────────────────────────────────────────────────
 
@@ -196,21 +193,16 @@ ENERGY_SENSORS: tuple[SinumSensorDescription, ...] = (
 )
 
 
-class SinumWeatherSensor(SensorEntity):
-    """Weather sensor — polled once at startup; not coordinator-backed (hub fetches from API)."""
+class SinumWeatherSensor(SinumPolledSensor):
+    """Weather from the hub's own weather service, read through the polled endpoints coordinator."""
 
     _attr_has_entity_name = True
     entity_description: SinumSensorDescription
 
     def __init__(
-        self,
-        client: Any,
-        initial: dict[str, Any],
-        description: SinumSensorDescription,
-        entry_id: str,
+        self, polled: SinumPolledEndpoints, description: SinumSensorDescription, entry_id: str
     ) -> None:
-        self._client = client
-        self._data = initial
+        super().__init__(polled, "weather")
         self.entity_description = description
         self._attr_unique_id = f"{entry_id}_weather_{description.key}"
         self._attr_device_info = DeviceInfo(
@@ -227,28 +219,17 @@ class SinumWeatherSensor(SensorEntity):
             return None
         return raw * self.entity_description.scale
 
-    async def async_update(self) -> None:
-        try:
-            self._data = await self._client.get_weather()
-        except (SinumConnectionError, SinumNotSupportedError) as err:
-            _LOGGER.warning("Weather update failed: %s", err)
 
-
-class SinumEnergySensor(SensorEntity):
-    """Energy Center sensor."""
+class SinumEnergySensor(SinumPolledSensor):
+    """Energy totals from /energy, read through the polled endpoints coordinator."""
 
     _attr_has_entity_name = True
     entity_description: SinumSensorDescription
 
     def __init__(
-        self,
-        client: Any,
-        initial: dict[str, Any],
-        description: SinumSensorDescription,
-        entry_id: str,
+        self, polled: SinumPolledEndpoints, description: SinumSensorDescription, entry_id: str
     ) -> None:
-        self._client = client
-        self._data = initial
+        super().__init__(polled, "energy")
         self.entity_description = description
         self._attr_unique_id = f"{entry_id}_energy_{description.key}"
         self._attr_device_info = DeviceInfo(
@@ -264,12 +245,6 @@ class SinumEnergySensor(SensorEntity):
         if raw is None or raw == _SENTINEL_INT16:
             return None
         return raw * self.entity_description.scale
-
-    async def async_update(self) -> None:
-        try:
-            self._data = await self._client.get_energy()
-        except (SinumConnectionError, SinumNotSupportedError) as err:
-            _LOGGER.warning("Energy update failed: %s", err)
 
 
 # ── Extended API diagnostics ───────────────────────────────────────────────────

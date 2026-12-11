@@ -120,10 +120,15 @@ def _make_entry(coordinator):
     return entry
 
 
+def _polled(endpoint, data):
+    """The polled endpoints coordinator, as far as a sensor reads it."""
+    polled = MagicMock()
+    polled.data = {endpoint: data}
+    return polled
+
+
 def _flow_sensor(data=None):
-    client = MagicMock()
-    client.get_energy_center_flow_monitor = AsyncMock(return_value=data or {})
-    return SinumEnergyCenterFlowSensor(client, data or {}, "ec1")
+    return SinumEnergyCenterFlowSensor(_polled("flow_monitor", data or {}), "ec1")
 
 
 def _data_sensor(
@@ -132,14 +137,10 @@ def _data_sensor(
     tkey="energy_center_data_consumption",
     value_path: tuple[str, ...] = (),
 ):
-    client = MagicMock()
-    getter = AsyncMock(return_value=data or {})
-    sensor = SinumEnergyCenterDataSensor(
-        client, data or {}, "ec1", suffix, tkey, "mdi:lightning-bolt", getter,
+    return SinumEnergyCenterDataSensor(
+        _polled(suffix, data or {}), "ec1", suffix, tkey, "mdi:lightning-bolt",
         value_path=value_path,
     )
-    sensor._getter = getter
-    return sensor
 
 
 # ---------------------------------------------------------------------------
@@ -233,33 +234,6 @@ class TestEnergyCenterFlowSensor:
         sensor = _flow_sensor()
         assert sensor._attr_translation_key == "energy_center_flow_power"
 
-    @pytest.mark.asyncio
-    async def test_async_update_fetches_flow_monitor(self):
-        new_data = {"summary": {"building": {"value": 750}}}
-        sensor = _flow_sensor(_FLOW_LIVE)
-        sensor._client.get_energy_center_flow_monitor = AsyncMock(return_value=new_data)
-        await sensor.async_update()
-        assert sensor._data == new_data
-        assert sensor.native_value == 750.0
-
-    @pytest.mark.asyncio
-    async def test_async_update_on_connection_error_keeps_old_data(self):
-        sensor = _flow_sensor(_FLOW_LIVE)
-        sensor._client.get_energy_center_flow_monitor = AsyncMock(
-            side_effect=SinumConnectionError("down")
-        )
-        await sensor.async_update()
-        assert sensor._data == _FLOW_LIVE
-
-    @pytest.mark.asyncio
-    async def test_async_update_on_not_supported_keeps_old_data(self):
-        sensor = _flow_sensor(_FLOW_LIVE)
-        sensor._client.get_energy_center_flow_monitor = AsyncMock(
-            side_effect=SinumNotSupportedError("404")
-        )
-        await sensor.async_update()
-        assert sensor._data == _FLOW_LIVE
-
 
 # ---------------------------------------------------------------------------
 # SinumEnergyCenterDataSensor
@@ -310,28 +284,6 @@ class TestEnergyCenterDataSensor:
     def test_icon_set_from_param(self):
         sensor = _data_sensor()
         assert sensor._attr_icon == "mdi:lightning-bolt"
-
-    @pytest.mark.asyncio
-    async def test_async_update_calls_getter(self):
-        sensor = _data_sensor(_CONSUMPTION_LIVE, value_path=("total", "total_consumption"))
-        new_data = {**_CONSUMPTION_LIVE, "total": {"total_consumption": 99999}}
-        sensor._getter = AsyncMock(return_value=new_data)
-        await sensor.async_update()
-        assert sensor.native_value == 99999.0
-
-    @pytest.mark.asyncio
-    async def test_async_update_on_connection_error_keeps_data(self):
-        sensor = _data_sensor(_CONSUMPTION_LIVE, value_path=("total", "total_consumption"))
-        sensor._getter = AsyncMock(side_effect=SinumConnectionError("down"))
-        await sensor.async_update()
-        assert sensor._data == _CONSUMPTION_LIVE
-
-    @pytest.mark.asyncio
-    async def test_async_update_on_not_supported_keeps_data(self):
-        sensor = _data_sensor(_CONSUMPTION_LIVE, value_path=("total", "total_consumption"))
-        sensor._getter = AsyncMock(side_effect=SinumNotSupportedError("404"))
-        await sensor.async_update()
-        assert sensor._data == _CONSUMPTION_LIVE
 
 
 # ---------------------------------------------------------------------------
