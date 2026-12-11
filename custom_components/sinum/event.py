@@ -11,8 +11,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import SinumConfigEntry
 from ._bus_registry import CDM_BUS, bus_label
 from ._bus_registry import bus_store as _shared_bus_store
+from ._entity_helpers import hub_prefixed_name
 from .const import DOMAIN, MANUFACTURER, STYPE_BUTTON, WTYPE_BUTTON
-from .coordinator import SinumCoordinator, hub_prefixed_name
+from .coordinator import SinumCoordinator
 from .event_bridge import build_bridge_events
 
 PARALLEL_UPDATES = 0

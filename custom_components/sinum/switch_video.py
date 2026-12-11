@@ -15,13 +15,14 @@ from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import SinumDeviceAvailableMixin
 from ._video_helpers import (
     VTYPE_INTERCOM_RELAY,
     VTYPE_NVR_CAMERA,
     video_command_method,
     video_device_info,
 )
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 
 class _VideoSwitch(SinumDeviceAvailableMixin, CoordinatorEntity[SinumCoordinator], SwitchEntity):

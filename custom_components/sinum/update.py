@@ -10,9 +10,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._entity_helpers import hub_prefixed_name
 from ._parent_helpers import find_parent
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, hub_prefixed_name
+from .coordinator import SinumCoordinator
 
 _UPDATING_STATUSES = {"downloading", "updating"}
 

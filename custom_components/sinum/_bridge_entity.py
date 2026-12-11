@@ -6,8 +6,9 @@ from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from ._entity_helpers import hub_prefixed_name
 from .const import BRIDGE_NAME, BRIDGE_VERSION, DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, hub_prefixed_name
+from .coordinator import SinumCoordinator
 
 
 def stored_bridge(coordinator: SinumCoordinator) -> dict[str, Any] | None:

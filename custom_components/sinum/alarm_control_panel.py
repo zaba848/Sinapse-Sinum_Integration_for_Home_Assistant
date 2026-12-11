@@ -43,9 +43,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SinumConfigEntry
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .api import SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 PARALLEL_UPDATES = 0
 

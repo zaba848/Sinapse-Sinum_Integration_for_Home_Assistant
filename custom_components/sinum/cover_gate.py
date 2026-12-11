@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import virtual_command_method
 from ._cover_helpers import _virtual_device_info
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .const import (
     GATE_STATE_CLOSED,
     GATE_STATE_CLOSING,
@@ -19,7 +20,7 @@ from .const import (
     GATE_STATE_NO_MOVE,
     GATE_STATE_OPENING,
 )
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 # Without a close-status sensor the hub cannot tell where the gate is.
 _POSITION_UNKNOWN = (GATE_STATE_MOVING, GATE_STATE_NO_MOVE)

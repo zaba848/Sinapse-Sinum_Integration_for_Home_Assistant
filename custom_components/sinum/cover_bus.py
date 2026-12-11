@@ -25,8 +25,9 @@ from ._cover_helpers import (
     _label,
     _restore_cover_from_last_state,
 )
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 
 
 class SinumBusBlindCover(

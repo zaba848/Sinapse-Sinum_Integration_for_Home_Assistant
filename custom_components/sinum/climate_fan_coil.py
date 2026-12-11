@@ -22,8 +22,9 @@ from ._climate_helpers import (
     _state_action_from_text,
     _target_temperature_mode_value,
 )
+from ._entity_helpers import via_device_for
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, via_device_for
+from .coordinator import SinumCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 

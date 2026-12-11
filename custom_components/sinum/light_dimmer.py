@@ -8,6 +8,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import virtual_command_method
+from ._entity_helpers import SinumDeviceAvailableMixin
 from ._light_commands import RgbCommand, rgb_turn_on_commands, send_rgb_commands
 from ._light_helpers import (
     _color_mode,
@@ -16,7 +17,7 @@ from ._light_helpers import (
     _supported_color_modes,
 )
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 from .light_dimmer_bus import SinumBusDimmerLight  # noqa: F401
 
 

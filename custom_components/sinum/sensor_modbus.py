@@ -7,8 +7,9 @@ from typing import Any
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 from .sensor_modbus_descriptions import (
     _SENSOR_MAP,
     _SLINK_SENSOR_MAP,

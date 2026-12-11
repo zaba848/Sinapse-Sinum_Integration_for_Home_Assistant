@@ -12,6 +12,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ._bus_registry import bus_label, bus_store
+from ._entity_helpers import SinumDeviceAvailableMixin, via_device_for
 from .binary_sensor_bus_descriptions import (
     _CDM_FLAG_SENSORS,
     _CDM_TYPE_TO_DESCRIPTION,
@@ -24,7 +25,7 @@ from .binary_sensor_bus_descriptions import (
     SinumBinarySensorDescription,
 )
 from .const import DOMAIN, MANUFACTURER, WTYPE_TEMPERATURE_REGULATOR
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin, via_device_for
+from .coordinator import SinumCoordinator
 
 
 def _fan_coil_gear_active(d: dict[str, Any], gear: str) -> bool | None:

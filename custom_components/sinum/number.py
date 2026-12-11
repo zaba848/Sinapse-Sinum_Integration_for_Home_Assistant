@@ -13,9 +13,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import SinumConfigEntry
 from ._backlight import SinumBacklightBrightness, backlight_devices
 from ._bus_registry import CDM_BUS
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .api import SinumConnectionError, SinumNotSupportedError
 from .const import DOMAIN, MANUFACTURER, STYPE_ANALOG_OUTPUT, STYPE_PWM, WTYPE_RADIATOR_ACTUATOR
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 from .number_bus import (  # noqa: F401
     SinumAnalogOutputNumber,
     SinumPwmNumber,

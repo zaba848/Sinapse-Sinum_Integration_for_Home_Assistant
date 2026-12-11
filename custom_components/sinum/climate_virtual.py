@@ -25,9 +25,10 @@ from ._climate_helpers import (
     _scaled_or_default,
     _target_temperature_mode_value,
 )
+from ._entity_helpers import SinumDeviceAvailableMixin
 from .climate_heat_pump import SinumHeatPumpManagerClimate  # noqa: F401
 from .const import DOMAIN, MANUFACTURER, TEMP_MAX, TEMP_MIN, VTYPE_HEAT_PUMP_MANAGER
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 
 
 def _add_virtual_climate(

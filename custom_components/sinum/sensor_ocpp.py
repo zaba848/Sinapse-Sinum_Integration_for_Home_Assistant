@@ -24,9 +24,10 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from ._entity_helpers import SinumDeviceAvailableMixin
 from ._ocpp_helpers import car_chargers, ocpp_device_info
 from .const import OCPP_CONNECTOR_STATUSES
-from .coordinator import SinumCoordinator, SinumDeviceAvailableMixin
+from .coordinator import SinumCoordinator
 from .sensor_modbus import _scaled_native_value
 from .sensor_modbus_descriptions import SinumModbusSensorDescription
 
