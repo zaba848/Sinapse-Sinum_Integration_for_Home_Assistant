@@ -5,4 +5,4 @@ ruff==0.16.10
 mypy==2.4.0
 radon==6.0.1
 # Executes the embedded Lua scripts in tests (tests/test_lua_scripts_runtime.py)
-lupa==2.8
+lupa==2.9
